@@ -1,0 +1,13 @@
+active(d133).
+active(d132).
+active(d168).
+active(d110).
+active(d42).
+active(d39).
+active(d19).
+active(d70).
+active(d185).
+active(d77).
+active(d179).
+active(d7).
+active(d188).
