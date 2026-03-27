@@ -1,10 +1,10 @@
 import re
 from pyswip import Prolog
-from typing import List 
+from typing import List, Tuple
 import numpy as np
 from sklearn.metrics import mean_squared_error
 
-def parse_facts(text: str) -> list[str]:
+def parse_facts(text: str) -> List[str]:
     """Extract Prolog facts from raw text."""
     return [
         fact.strip().rstrip('.')
@@ -39,7 +39,7 @@ class RuleEvaluator:
 def compute_optimal_leaf_values(
     residuals: np.ndarray,
     binary_predictions: np.ndarray,
-) -> tuple[float, float]:
+) -> Tuple[float, float]:
     """
     Computes optimal leaf values for a binary decision stump in log-loss
     gradient boosting 
