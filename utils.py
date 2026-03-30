@@ -61,8 +61,11 @@ def compute_optimal_leaf_values(
     return w_false, w_true
 
 
-def find_best_rule(candidates, evaluator, examples, target):
+def find_best_rule(candidates, evaluator, examples, target, prev_prob=None):
     """Evaluates candidate rules and returns the one minimizing MSE on residuals."""
+    if prev_prob is None:
+        prev_prob = np.zeros(len(target))
+    residuals = target - prev_prob
     best_rule = None
     best_weights = None
     min_error = np.inf
@@ -70,12 +73,12 @@ def find_best_rule(candidates, evaluator, examples, target):
     for item in candidates:
         try:
             pred_mask = evaluator.apply_rule(item["rule"], examples)
-            
-            weights = compute_optimal_leaf_values(target, pred_mask)
-            
+
+            weights = compute_optimal_leaf_values(residuals, pred_mask)
+
             # 3. Calculate Error
             p = evaluator.apply_weighted_rule(item["rule"], *weights, examples)
-            error = mean_squared_error(target, p)
+            error = mean_squared_error(residuals, p)
             
             if error < min_error:
                 min_error = error
