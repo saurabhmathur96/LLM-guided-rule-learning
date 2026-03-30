@@ -210,6 +210,73 @@ class GRAIL:
         return expit(self.predict_scores(evaluator, examples))
 
     # ------------------------------------------------------------------
+    # Pluggable sub-steps (override in subclasses for ablations/baselines)
+    # ------------------------------------------------------------------
+
+    def _sample_examples(
+        self,
+        bc: List[Dict],
+        residuals: np.ndarray,
+        target_labels: np.ndarray,
+    ) -> Tuple[List[Dict], List[Dict]]:
+        """
+        Sample bottom clauses to show the LLM.
+
+        sampling_strategy = "residual" (default):
+            Positive examples are sampled proportional to softmax(r_i) —
+            highest-residual missed positives first.
+            Negative examples are sampled proportional to softmax(-r_i) —
+            most confidently mislabelled negatives first.
+
+        sampling_strategy = "uniform":
+            Simple uniform random sampling (ablation baseline).
+        """
+        cfg = self.config.boosting
+        n = cfg.sample_size // 2
+        pos_idx = np.where(target_labels == 1)[0]
+        neg_idx = np.where(target_labels == 0)[0]
+
+        if cfg.sampling_strategy == "residual":
+            pos_p = softmax(residuals[pos_idx])
+            neg_p = softmax(-residuals[neg_idx])
+        else:  # uniform
+            pos_p = np.ones(len(pos_idx)) / len(pos_idx)
+            neg_p = np.ones(len(neg_idx)) / len(neg_idx)
+
+        sampled_pos = self._rng.choice(pos_idx, size=min(n, len(pos_idx)), replace=False, p=pos_p)
+        sampled_neg = self._rng.choice(neg_idx, size=min(n, len(neg_idx)), replace=False, p=neg_p)
+
+        logger.debug(
+            f"Sampled {len(sampled_pos)} pos / {len(sampled_neg)} neg "
+            f"(strategy={cfg.sampling_strategy})"
+        )
+        return [bc[i] for i in sampled_pos], [bc[i] for i in sampled_neg]
+
+    def _propose_candidates(
+        self,
+        pos_bcs: List[Dict],
+        neg_bcs: List[Dict],
+        llm_client: Optional[LLMClient],
+        domain_desc: Optional[str],
+    ) -> List[Dict]:
+        """
+        Generate candidate rules for this boosting step.
+
+        Default implementation queries the LLM.
+        Override in subclasses (e.g. RandomBoost) to replace the LLM.
+        """
+        cfg = self.config.boosting
+        return llm_client.generate_rules(
+            target=self.config.data.target,
+            pos_bcs=pos_bcs,
+            neg_bcs=neg_bcs,
+            existing_rules=self.rules,
+            domain_desc=domain_desc,
+            n_candidates=cfg.n_candidates,
+            max_retries=3,
+        )
+
+    # ------------------------------------------------------------------
     # Boosting step
     # ------------------------------------------------------------------
 
@@ -219,15 +286,15 @@ class GRAIL:
         examples: List[str],
         bc: List[Dict],
         target_labels: np.ndarray,
-        llm_client: LLMClient,
-        domain_desc: str,
+        llm_client: Optional[LLMClient] = None,
+        domain_desc: Optional[str] = None,
     ) -> Optional[Dict]:
         """
         One gradient boosting iteration.
 
         1. Compute pseudo-residuals r_i = y_i - σ(F_{t-1}(x_i)).
-        2. Sample high-residual positive and negative examples.
-        3. Prompt LLM with their bottom clauses for n_candidates rules.
+        2. Sample positive and negative bottom clauses (strategy configurable).
+        3. Propose n_candidates rules via _propose_candidates().
         4. Select the rule minimising MSE(r, φ(x)); store with leaf weights.
         5. Retry up to max_retries times if no valid rule is found.
 
@@ -235,57 +302,27 @@ class GRAIL:
             The newly added rule dict, or None if all retries failed.
         """
         cfg = self.config.boosting
-        pos_idx = np.where(target_labels == 1)[0]
-        neg_idx = np.where(target_labels == 0)[0]
 
         # --- Compute residuals ---
         F = self.predict_scores(evaluator, examples)
         p = expit(F)
         residuals = target_labels - p
 
-        mean_abs_r = float(np.abs(residuals).mean())
         logger.info(
             f"Step {len(self.rules) + 1}: "
-            f"mean |r| = {mean_abs_r:.4f}, "
-            f"F_0 = {self.F0:.4f}, lr = {cfg.learning_rate}"
+            f"mean |r| = {float(np.abs(residuals).mean()):.4f}, "
+            f"lr = {cfg.learning_rate}"
         )
 
-        # --- Residual-guided sampling ---
-        n_sample = cfg.sample_size // 2
+        # --- Sample bottom clauses ---
+        pos_bcs, neg_bcs = self._sample_examples(bc, residuals, target_labels)
 
-        pos_weights = softmax(residuals[pos_idx])
-        neg_weights = softmax(-residuals[neg_idx])
-
-        sampled_pos = self._rng.choice(
-            pos_idx, size=min(n_sample, len(pos_idx)), replace=False, p=pos_weights
-        )
-        sampled_neg = self._rng.choice(
-            neg_idx, size=min(n_sample, len(neg_idx)), replace=False, p=neg_weights
-        )
-
-        pos_bcs = [bc[i] for i in sampled_pos]
-        neg_bcs = [bc[i] for i in sampled_neg]
-
-        logger.debug(
-            f"Sampled {len(pos_bcs)} positive, {len(neg_bcs)} negative bottom clauses "
-            f"(max residual pos: {residuals[sampled_pos].max():.4f}, "
-            f"min residual neg: {residuals[sampled_neg].min():.4f})"
-        )
-
-        # --- LLM + selection loop ---
+        # --- Propose + select loop ---
         for retry in range(cfg.max_retries):
-            candidates = llm_client.generate_rules(
-                target=self.config.data.target,
-                pos_bcs=pos_bcs,
-                neg_bcs=neg_bcs,
-                existing_rules=self.rules,
-                domain_desc=domain_desc,
-                n_candidates=cfg.n_candidates,
-                max_retries=3,
-            )
+            candidates = self._propose_candidates(pos_bcs, neg_bcs, llm_client, domain_desc)
 
             if not candidates:
-                logger.warning(f"LLM returned no candidates (retry {retry + 1}/{cfg.max_retries})")
+                logger.warning(f"No candidates returned (retry {retry + 1}/{cfg.max_retries})")
                 continue
 
             best_rule, best_weights, min_mse = find_best_rule(
@@ -305,7 +342,6 @@ class GRAIL:
                     "mse": float(min_mse),
                     "iteration": len(self.rules) + 1,
                 })
-                # Cache coverage mask for future duplicate detection
                 mask = evaluator.apply_rule(best_rule["rule"], examples)
                 self._coverage_masks.append(mask)
                 self.rules.append(best_rule)

@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""
+Unified baseline runner.
+
+Runs one of the three baselines and writes results in the same JSON format
+as scripts/evaluate.py, enabling direct comparison.
+
+Usage:
+    # Direct LLM (one LLM call per test example)
+    python scripts/run_baseline.py --config configs/mutagen.yaml --baseline direct_llm
+
+    # One-shot rule generation (single LLM call, LR weights)
+    python scripts/run_baseline.py --config configs/mutagen.yaml --baseline one_shot
+
+    # Random boosting ablation (same loop as GRAIL, no LLM)
+    python scripts/run_baseline.py --config configs/mutagen.yaml --baseline random_boost --iterations 30
+
+    # Uniform-sampling ablation (GRAIL with random example selection)
+    python scripts/run_baseline.py --config configs/mutagen.yaml --baseline uniform_boost --iterations 30
+
+Output is written to:
+    results/<dataset>/<baseline_name>.json
+
+Each entry has the same schema as eval_test.json:
+    {"iteration": int, "auc_roc": float, "auc_pr": float, "log_loss": float}
+
+For direct_llm and one_shot (no iteration concept), a single entry is written
+with "iteration": 0.
+"""
+
+import argparse
+import json
+import logging
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from grail.config import ExperimentConfig
+from grail.evaluator import RuleEvaluator, parse_facts
+from grail.llm import LLMClient
+from grail.metrics import compute_metrics
+from baselines.direct_llm import DirectLLMBaseline
+from baselines.one_shot import OneShotBaseline
+from baselines.random_boost import RandomBoost
+
+
+def setup_logging(level: str = "INFO"):
+    logging.basicConfig(
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        level=getattr(logging, level.upper()),
+        datefmt="%H:%M:%S",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Per-baseline runners
+# ---------------------------------------------------------------------------
+
+def run_direct_llm(config: ExperimentConfig, args) -> list:
+    """One LLM call per test example; no rules learned."""
+    logger = logging.getLogger("direct_llm")
+
+    # Load test data
+    test_path = config.data.test_path
+    test_pos  = parse_facts((test_path / "pos.pl").read_text())
+    test_neg  = parse_facts((test_path / "neg.pl").read_text())
+    test_bk   = parse_facts((test_path / "bk.pl").read_text())
+    y_test    = np.concatenate([np.ones(len(test_pos)), np.zeros(len(test_neg))])
+    examples  = test_pos + test_neg
+
+    # Read domain description to derive target description
+    domain_desc = Path(config.data.desc_file).read_text()
+
+    baseline = DirectLLMBaseline(
+        llm_config=config.llm,
+        domain_name=config.data.name,
+        target_description=(
+            f"the example satisfies predicate '{config.data.target}'"
+        ),
+    )
+
+    logger.info(f"Running Direct LLM on {len(examples)} test examples…")
+    proba = baseline.predict_proba(
+        examples=examples,
+        bk_facts=test_bk,
+        max_retries=config.boosting.max_retries,
+    )
+
+    m = compute_metrics(y_test, proba)
+    m["iteration"] = 0
+    logger.info(
+        f"AUC-ROC={m['auc_roc']:.4f} | AUC-PR={m['auc_pr']:.4f} | "
+        f"LogLoss={m['log_loss']:.4f}"
+    )
+    return [m]
+
+
+def run_one_shot(config: ExperimentConfig, args) -> list:
+    """Single LLM call generates N rules; logistic regression weights."""
+    logger = logging.getLogger("one_shot")
+
+    # Load training data
+    train_path  = config.data.train_path
+    model_path  = config.data.model_path
+    pos_bc      = json.loads((model_path / "pos_bc.json").read_text())
+    neg_bc      = json.loads((model_path / "neg_bc.json").read_text())
+    bc          = pos_bc + neg_bc
+    target_labels = np.concatenate([np.ones(len(pos_bc)), np.zeros(len(neg_bc))])
+    examples    = [e["example"] for e in bc]
+    domain_desc = Path(config.data.desc_file).read_text()
+    train_facts = parse_facts((train_path / "bk.pl").read_text())
+    train_eval  = RuleEvaluator(train_facts)
+
+    # Test data
+    test_path  = config.data.test_path
+    test_pos   = parse_facts((test_path / "pos.pl").read_text())
+    test_neg   = parse_facts((test_path / "neg.pl").read_text())
+    test_facts = parse_facts((test_path / "bk.pl").read_text())
+    y_test     = np.concatenate([np.ones(len(test_pos)), np.zeros(len(test_neg))])
+    test_examples = test_pos + test_neg
+    test_eval  = RuleEvaluator(test_facts)
+
+    llm_client = LLMClient(config.llm)
+    n_rules = args.n_rules or (config.boosting.n_candidates * 4)
+
+    baseline = OneShotBaseline(config, n_rules=n_rules)
+    baseline.fit(
+        evaluator=train_eval,
+        examples=examples,
+        bc=bc,
+        target_labels=target_labels,
+        llm_client=llm_client,
+        domain_desc=domain_desc,
+    )
+
+    proba = baseline.predict_proba(test_eval, test_examples)
+    m = compute_metrics(y_test, proba)
+    m["iteration"] = 0
+    m["n_rules"] = len(baseline.rules)
+
+    logger.info(
+        f"AUC-ROC={m['auc_roc']:.4f} | AUC-PR={m['auc_pr']:.4f} | "
+        f"LogLoss={m['log_loss']:.4f} | n_rules={m['n_rules']}"
+    )
+
+    # Save rule summary alongside metrics
+    return [m], baseline.rule_summary()
+
+
+def run_boosting_baseline(
+    config: ExperimentConfig,
+    args,
+    use_llm: bool,
+) -> list:
+    """
+    Shared runner for random_boost and uniform_boost.
+
+    use_llm=False → RandomBoost (random literal sampling)
+    use_llm=True  → GRAIL with uniform sampling (sampling_strategy="uniform")
+    """
+    logger = logging.getLogger("random_boost" if not use_llm else "uniform_boost")
+
+    # Patch config for uniform sampling ablation
+    if not use_llm:
+        label = "random_boost"
+    else:
+        config.boosting.sampling_strategy = "uniform"
+        label = "uniform_boost"
+
+    np.random.seed(config.seed)
+
+    # Load training data
+    train_path  = config.data.train_path
+    model_path  = config.data.model_path
+    pos_bc      = json.loads((model_path / "pos_bc.json").read_text())
+    neg_bc      = json.loads((model_path / "neg_bc.json").read_text())
+    bc          = pos_bc + neg_bc
+    target_labels = np.concatenate([np.ones(len(pos_bc)), np.zeros(len(neg_bc))])
+    examples    = [e["example"] for e in bc]
+    domain_desc = Path(config.data.desc_file).read_text()
+    train_facts = parse_facts((train_path / "bk.pl").read_text())
+    train_eval  = RuleEvaluator(train_facts)
+
+    # Test data
+    test_path  = config.data.test_path
+    test_pos   = parse_facts((test_path / "pos.pl").read_text())
+    test_neg   = parse_facts((test_path / "neg.pl").read_text())
+    test_facts = parse_facts((test_path / "bk.pl").read_text())
+    y_test     = np.concatenate([np.ones(len(test_pos)), np.zeros(len(test_neg))])
+    test_examples = test_pos + test_neg
+    test_eval  = RuleEvaluator(test_facts)
+
+    # Initialise model
+    if not use_llm:
+        model = RandomBoost(config, max_body_literals=args.max_body_literals)
+    else:
+        from grail.boosting import GRAIL
+        model = GRAIL(config)
+
+    model.fit_init(target_labels)
+
+    n_iter = args.iterations or config.boosting.max_iterations
+    llm_client = LLMClient(config.llm) if use_llm else None
+
+    results = []
+    skipped = 0
+    for i in range(n_iter):
+        rule = model.step(
+            evaluator=train_eval,
+            examples=examples,
+            bc=bc,
+            target_labels=target_labels,
+            llm_client=llm_client,
+            domain_desc=domain_desc if use_llm else None,
+        )
+        if rule is None:
+            skipped += 1
+            continue
+
+        if len(model.rules) % config.eval_every == 0:
+            proba = model.predict_proba(test_eval, test_examples)
+            m = compute_metrics(y_test, proba)
+            m["iteration"] = len(model.rules)
+            results.append(m)
+            logger.info(
+                f"[{label}] iter={len(model.rules):3d} | "
+                f"AUC-ROC={m['auc_roc']:.4f} | "
+                f"AUC-PR={m['auc_pr']:.4f} | "
+                f"LogLoss={m['log_loss']:.4f}"
+            )
+
+    logger.info(f"Done. {len(model.rules)} rules, {skipped} skipped.")
+    return results
+
+
+# ---------------------------------------------------------------------------
+# Entry point
+# ---------------------------------------------------------------------------
+
+def main():
+    parser = argparse.ArgumentParser(description="GRAIL Baseline Runner")
+    parser.add_argument("--config",    required=True,
+                        help="Path to YAML config file")
+    parser.add_argument("--baseline",  required=True,
+                        choices=["direct_llm", "one_shot", "random_boost", "uniform_boost"],
+                        help="Which baseline to run")
+    parser.add_argument("--iterations", type=int, default=None,
+                        help="Boosting iterations (random_boost / uniform_boost only)")
+    parser.add_argument("--n-rules",   type=int, default=None, dest="n_rules",
+                        help="Number of rules for one_shot baseline")
+    parser.add_argument("--max-body-literals", type=int, default=3,
+                        dest="max_body_literals",
+                        help="Max literals per random rule (random_boost only)")
+    parser.add_argument("--log-level", default="INFO",
+                        choices=["DEBUG", "INFO", "WARNING", "ERROR"])
+    args = parser.parse_args()
+
+    setup_logging(args.log_level)
+    logger = logging.getLogger("run_baseline")
+
+    config = ExperimentConfig.from_yaml(args.config)
+    out_dir = Path(config.output_dir) / config.data.name
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    rules_summary = None
+
+    if args.baseline == "direct_llm":
+        results = run_direct_llm(config, args)
+    elif args.baseline == "one_shot":
+        out = run_one_shot(config, args)
+        results, rules_summary = out
+    elif args.baseline == "random_boost":
+        results = run_boosting_baseline(config, args, use_llm=False)
+    elif args.baseline == "uniform_boost":
+        results = run_boosting_baseline(config, args, use_llm=True)
+
+    # Save metrics
+    out_path = out_dir / f"{args.baseline}.json"
+    out_path.write_text(json.dumps(results, indent=2))
+    logger.info(f"Results saved → {out_path}")
+
+    # Save rule summary (one_shot only)
+    if rules_summary is not None:
+        rules_path = out_dir / f"{args.baseline}_rules.json"
+        rules_path.write_text(json.dumps(rules_summary, indent=2))
+        logger.info(f"Rule summary saved → {rules_path}")
+
+    # Print final summary
+    if results:
+        last = results[-1]
+        print(f"\n[{args.baseline}] Final: AUC-ROC={last['auc_roc']:.4f} | "
+              f"AUC-PR={last['auc_pr']:.4f} | LogLoss={last['log_loss']:.4f}")
+
+
+if __name__ == "__main__":
+    main()

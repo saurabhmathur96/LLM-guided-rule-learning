@@ -59,6 +59,9 @@ class BoostingConfig:
     # Rule selection
     allow_duplicates: bool = False  # Block rules with identical coverage masks
 
+    # Sampling strategy (ablation axis)
+    sampling_strategy: str = "residual"  # "residual" | "uniform"
+
 
 @dataclass
 class LLMConfig:
