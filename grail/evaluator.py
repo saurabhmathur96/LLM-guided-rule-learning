@@ -1,0 +1,124 @@
+"""
+Prolog-based rule evaluation for GRAIL.
+
+RuleEvaluator maintains a persistent Prolog instance loaded with background
+knowledge and supports temporary assertion/retraction of candidate rules for
+coverage-mask computation.
+
+The leaf-weight formula is derived from minimising the L2 loss:
+
+    min_{w0,w1} Σ_i (r_i - [w1·m_i + w0·(1-m_i)])²
+
+Setting partial derivatives to zero yields the closed-form solution:
+
+    w1 = mean(r_i : m_i = 1)
+    w0 = mean(r_i : m_i = 0)
+
+This is also used as a first-order Newton approximation for log-loss
+(analogous to the leaf-value computation in XGBoost / LightGBM).
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from typing import List, Optional, Tuple
+
+import numpy as np
+from pyswip import Prolog
+
+logger = logging.getLogger(__name__)
+
+
+def parse_facts(text: str) -> List[str]:
+    """
+    Extract Prolog facts from raw text, stripping comments and trailing dots.
+
+    Matches any non-empty, non-comment line ending with '.'.
+    """
+    facts = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped and not stripped.startswith("%"):
+            # Remove inline comments
+            code = re.sub(r'%.*$', '', stripped).strip()
+            if code.endswith("."):
+                facts.append(code.rstrip("."))
+    return [f for f in facts if f]
+
+
+class RuleEvaluator:
+    """
+    Evaluates first-order logic rules against a Prolog knowledge base.
+
+    Thread-safety: not thread-safe (PySwip uses a global Prolog instance).
+    Instantiate one evaluator per process.
+    """
+
+    def __init__(self, facts: List[str], library_path: Optional[str] = None):
+        self.prolog = Prolog()
+        if library_path is not None:
+            self.prolog.consult(str(library_path))
+        self.facts = facts
+        for fact in facts:
+            self.prolog.assertz(fact)
+
+    def apply_rule(self, rule_string: str, queries: List[str]) -> np.ndarray:
+        """
+        Temporarily asserts a rule, evaluates each query, retracts the rule.
+
+        Returns:
+            Binary np.ndarray of shape (len(queries),):
+            1 where the query succeeds under the rule, 0 otherwise.
+
+        Raises:
+            Exception: propagated from PySwip if the rule cannot be asserted
+            (caller should catch and treat as invalid candidate).
+        """
+        rule = rule_string.rstrip(".")
+        try:
+            self.prolog.assertz(rule)
+            predictions = [
+                1 if list(self.prolog.query(q.rstrip("."), maxresult=1)) else 0
+                for q in queries
+            ]
+            return np.array(predictions, dtype=np.int32)
+        finally:
+            try:
+                self.prolog.retract(rule)
+            except Exception:
+                # Rule may not have been asserted if assertz itself failed
+                pass
+
+    def apply_weighted_rule(
+        self,
+        rule_string: str,
+        w0: float,
+        w1: float,
+        queries: List[str],
+    ) -> np.ndarray:
+        """Returns w1 where the rule fires, w0 otherwise."""
+        mask = self.apply_rule(rule_string, queries)
+        return np.where(mask == 1, w1, w0).astype(float)
+
+
+def compute_optimal_leaf_values(
+    residuals: np.ndarray,
+    mask: np.ndarray,
+) -> Tuple[float, float]:
+    """
+    Closed-form optimal leaf values for a binary decision stump under L2 loss.
+
+    Minimises Σ_i (r_i - [w1·m_i + w0·(1-m_i)])² over (w0, w1).
+
+    Args:
+        residuals: Pseudo-residuals r_i = y_i - σ(F_{t-1}(x_i)).
+        mask:      Binary coverage mask; 1 where the rule fires.
+
+    Returns:
+        (w0, w1): leaf values for uncovered and covered partitions.
+    """
+    covered = mask == 1
+    w1 = float(residuals[covered].mean()) if covered.any() else 0.0
+    w0 = float(residuals[~covered].mean()) if (~covered).any() else 0.0
+    return w0, w1

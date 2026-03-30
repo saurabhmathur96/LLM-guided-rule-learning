@@ -2,7 +2,8 @@
 You are an expert in Inductive Logic Programming (ILP) and Prolog-style rule induction.
 
 ### TASK
-Induce exactly 5 first-order logic rules that are **maximally general** while correctly classifying the examples below.
+Induce exactly {n_candidates} first-order logic rules that are **maximally general**
+while correctly classifying the examples below.
 Target predicate: {target}
 
 ### CONSTRAINTS
@@ -10,12 +11,11 @@ Target predicate: {target}
 - Each rule MUST NOT be satisfiable by any negative example.
 - Rules should be non-redundant (prefer diverse coverage over overlapping rules).
 - Use only predicates that appear in the bottom clauses or are inferable from domain context.
-- You MAY use domain knowledge to interpret the meaning of existing predicates, 
-  recognise semantic relationships between them, and prefer variable bindings 
-  that reflect coherent real-world patterns, but all such reasoning must 
+- You MAY use domain knowledge to interpret the meaning of existing predicates,
+  recognise semantic relationships between them, and prefer variable bindings
+  that reflect coherent real-world patterns, but all such reasoning must
   express itself through the given predicates only.
 {existing_rules}
-
 ### DOMAIN CONTEXT
 {desc}
 
@@ -26,13 +26,13 @@ Target predicate: {target}
 {neg}
 
 ### OUTPUT FORMAT
-Return ONLY a valid JSON object matching this schema:
+Return ONLY a valid JSON object with exactly {n_candidates} rules:
 {{
-    "rules": 
-    [
+    "rules": [
         {{
-            "rule": "rule in prolog syntax",
-            "explanation": "One sentence a structural pattern this rule captures."
+            "head": "head of the rule in Prolog syntax, e.g. active(A)",
+            "body": "body literals, comma-separated, e.g. nitro(A,X), ind1(A,1.0)",
+            "explanation": "One sentence describing the structural pattern this rule captures."
         }}
-    ... ]
+    ]
 }}

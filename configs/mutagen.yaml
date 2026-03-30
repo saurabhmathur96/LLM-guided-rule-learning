@@ -1,0 +1,39 @@
+# GRAIL configuration — Mutagenesis benchmark
+# ─────────────────────────────────────────────
+# Run setup first:
+#   python scripts/setup_dataset.py --config configs/mutagen.yaml
+#
+# Then train:
+#   python scripts/train.py --config configs/mutagen.yaml --iterations 30 --eval
+#
+# Evaluate:
+#   python scripts/evaluate.py --config configs/mutagen.yaml
+
+data:
+  name: mutagen
+  target: "active(A)"
+  train_dir: data/mutagen/train
+  test_dir:  data/mutagen/test
+  desc_file: data/mutagen/desc.txt
+  model_dir: data/mutagen/model
+
+boosting:
+  learning_rate: 0.1       # Shrinkage η ∈ (0, 1]; lower = more regularisation
+  max_iterations: 30       # Maximum boosting rounds
+  n_candidates: 5          # LLM rules requested per iteration
+  sample_size: 10          # Total bottom clauses shown to LLM (5 pos + 5 neg)
+  max_retries: 3           # Re-prompt attempts when no valid rule is found
+  init_log_odds: true      # F_0 = log(n+/n-); set false for F_0 = 0
+  allow_duplicates: false  # Reject rules with identical coverage to existing ones
+
+llm:
+  provider: gemini               # "gemini" | "openai"
+  model: gemini-2.5-flash
+  temperature: 0.7
+  api_key_file: key.txt
+  prompt_template_file: prompt_template.txt
+
+experiment:
+  seed: 42
+  output_dir: results
+  eval_every: 1            # Evaluate test metrics every N successful iterations
