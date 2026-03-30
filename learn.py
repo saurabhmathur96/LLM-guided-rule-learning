@@ -1,5 +1,10 @@
+# DEPRECATED — superseded by scripts/train.py
+# Use: python scripts/train.py --config configs/mutagen.yaml --iterations 1
+#
+# This file is kept for reference only.
+
 import google.genai as genai
-from pathlib import Path 
+from pathlib import Path
 import json, random
 import sys 
 import numpy as np

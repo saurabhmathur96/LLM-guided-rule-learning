@@ -1,3 +1,8 @@
+# DEPRECATED — superseded by scripts/evaluate.py
+# Use: python scripts/evaluate.py --config configs/mutagen.yaml
+#
+# This file is kept for reference only.
+
 import argparse, json
 from pathlib import Path
 
