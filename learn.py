@@ -119,12 +119,11 @@ if __name__ == "__main__":
 
         if best_rule is None:
             print("No valid rule found in this iteration, skipping.")
-            continue
-
-        best_rule["w0"], best_rule["w1"] = best_weights
-        pprint.pprint(best_rule)
-        rules.append(best_rule)
-        rules_path.write_text(json.dumps(rules,indent=2))
+        else:
+            best_rule["w0"], best_rule["w1"] = best_weights
+            pprint.pprint(best_rule)
+            rules.append(best_rule)
+            rules_path.write_text(json.dumps(rules,indent=2))
         # with open("candidates.json", "w") as f:
         #     json.dump([{
         #         "rule": f"{rule.head} :- {rule.body}",
