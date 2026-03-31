@@ -1,0 +1,654 @@
+"""
+NeuralLP baseline for relational learning.
+
+Yang et al. (2017) "Differentiable Learning of Logical Rules for
+Knowledge Base Reasoning." NeurIPS 2017.
+https://arxiv.org/abs/1702.08367
+
+Adapts NeuralLP's chain-of-relation-matrices approach for binary
+classification over relational background knowledge.
+
+Algorithm (following Yang et al. §3):
+  1. Parse background knowledge into binary relation matrices
+     R_r ∈ {0,1}^{|E|×|E|}.  Multi-arity predicates pred(a0..ak) are
+     decomposed into binary relations pred_i_j(a_i, a_j) for selected
+     position pairs (following the path from compound/entity to properties).
+
+  2. Enumerate rule chains — sequences of relation names (r1, r2, ..., rL)
+     of length 1..max_depth.  Prune chains with zero support (no example
+     has a nonzero chain score), keeping at most max_chains chains.
+
+  3. For each training example, compute chain scores:
+       For unary target active(X):
+         score(chain_k, X) = sum_j [e_X^T R_{k1} R_{k2} ... R_{kL}]_j
+                           = number of entities reachable from X via chain k
+       For binary target advisedBy(X,Y):
+         score(chain_k, X, Y) = e_X^T R_{k1} ... R_{kL} e_Y
+     Build score matrix S ∈ R^{K×N}.
+
+  4. Learn attention weights α ∈ R^K and bias b ∈ R via Adam:
+       P(y=1|x_n) = σ(softmax(α) · S[:,n]  +  b)
+       Loss = mean BCE(P, y)  +  λ·‖α‖²
+
+  5. Predict: re-build R matrices from test facts, compute S_test,
+     return σ(softmax(α) · S_test + b).
+
+Differences from the original NeuralLP:
+  - NeuralLP learns weights PER STEP (α_r^{(t)} for each relation r at
+    each depth t) and combines all depths differentiably.  Our implementation
+    enumerates specific chains and learns one weight per chain, which is
+    equivalent to the "rule attention" interpretation of NeuralLP's output.
+  - No recurrent operator: we enumerate chains explicitly rather than using
+    the TensorLog-style T-step operator.
+  - Binary classification instead of knowledge graph completion.
+
+Paper role:
+  "NeuralLP" differentiable path-based baseline.  Contrasts with:
+    GRAIL:    iterative LLM-guided boosting (symbolic + oracle)
+    BoostSRL: functional gradient boosting (symbolic + exhaustive search)
+    AlephILP: sequential covering (symbolic, non-differentiable)
+    AlphaILP: fixed clause pool + softmax attention (clause-level)
+  NeuralLP operates at the path/chain level directly in the KG structure,
+  without symbolic clause generation.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from collections import defaultdict
+from itertools import product
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
+from scipy.sparse import csr_matrix, lil_matrix
+from scipy.special import expit, softmax
+
+logger = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Fact parsing
+# ---------------------------------------------------------------------------
+
+def _parse_fact(fact: str) -> Optional[Tuple[str, List[str]]]:
+    """
+    Parse a Prolog ground fact string into (predicate, [arg1, arg2, ...]).
+
+    Handles nested terms (e.g. lists) by treating the whole nested structure
+    as a single atom string.  Strips trailing '.'.  Returns None for rules
+    (lines containing ':-') and non-ground facts (args containing uppercase
+    letters or variables).
+    """
+    fact = fact.strip().rstrip(".")
+    # Skip Prolog rules
+    if ":-" in fact:
+        return None
+    m = re.match(r"^(\w+)\((.+)\)$", fact, re.DOTALL)
+    if not m:
+        return None
+    pred = m.group(1)
+    # Simple split on top-level commas only
+    args_str = m.group(2)
+    args = []
+    depth = 0
+    cur: List[str] = []
+    for ch in args_str:
+        if ch in "([":
+            depth += 1
+            cur.append(ch)
+        elif ch in ")]":
+            depth -= 1
+            cur.append(ch)
+        elif ch == "," and depth == 0:
+            args.append("".join(cur).strip())
+            cur = []
+        else:
+            cur.append(ch)
+    if cur:
+        args.append("".join(cur).strip())
+    return pred, args
+
+
+def _is_numeric(s: str) -> bool:
+    try:
+        float(s)
+        return True
+    except ValueError:
+        return False
+
+
+def _facts_to_triples(
+    facts: List[str],
+    add_inverses: bool = True,
+) -> List[Tuple[str, str, str]]:
+    """
+    Convert a list of Prolog ground facts to binary triples (subj, rel, obj).
+
+    Strategy per arity:
+      arity 1: pred(X)       → (X, "is_pred", "pred_true")
+      arity 2: pred(X, Y)    → (X, pred, Y)   [+ (Y, pred_inv, X) if add_inverses]
+      arity 3: pred(A, B, C) → (A, pred, B)  +  (B, pred_2, C)
+      arity 4: pred(A,B,C,D) → (A, pred, B)  +  (B, pred_2, C)  +  (C, pred_3, D)
+      arity 5+:               → chain (A,B), (B,C), (C,D), (D,E)
+
+    Numeric values are kept as entity strings (e.g. "22", "7").
+    Floating-point values (charges, energies) are discretised into 5 bins
+    to avoid entity explosion.
+
+    add_inverses: if True, add reverse relation (Y, pred+"_inv", X) for
+    arity-2 predicates so chains can traverse edges in both directions
+    (essential for path-based reasoning, e.g. uncle = brother ∘ parent_inv).
+    """
+    triples: List[Tuple[str, str, str]] = []
+    for fact in facts:
+        parsed = _parse_fact(fact)
+        if parsed is None:
+            continue
+        pred, args = parsed
+        if not args:
+            continue
+
+        # Discretise floats
+        clean: List[str] = []
+        for a in args:
+            if _is_numeric(a) and "." in a:
+                v = float(a)
+                if v < -1.0:
+                    clean.append(pred + "_flt_vlow")
+                elif v < -0.3:
+                    clean.append(pred + "_flt_low")
+                elif v < 0.0:
+                    clean.append(pred + "_flt_mid_low")
+                elif v < 0.3:
+                    clean.append(pred + "_flt_mid_high")
+                else:
+                    clean.append(pred + "_flt_high")
+            else:
+                clean.append(a)
+
+        n = len(clean)
+        if n == 1:
+            # Unary: X has property pred
+            triples.append((clean[0], "is_" + pred, pred + "_true"))
+        elif n == 2:
+            triples.append((clean[0], pred, clean[1]))
+            if add_inverses:
+                triples.append((clean[1], pred + "_inv", clean[0]))
+        else:
+            # Chain through consecutive argument positions
+            for i in range(n - 1):
+                rel = pred if i == 0 else pred + f"_{i+1}"
+                triples.append((clean[i], rel, clean[i + 1]))
+                if add_inverses:
+                    triples.append((clean[i + 1], rel + "_inv", clean[i]))
+
+    return triples
+
+
+# ---------------------------------------------------------------------------
+# Matrix builder
+# ---------------------------------------------------------------------------
+
+def _build_matrices(
+    triples: List[Tuple[str, str, str]],
+    entity_idx: Optional[Dict[str, int]] = None,
+    rel_idx: Optional[Dict[str, int]] = None,
+) -> Tuple[Dict[str, int], Dict[str, int], Dict[str, csr_matrix]]:
+    """
+    Build sparse adjacency matrices for each relation.
+
+    If entity_idx / rel_idx are provided (e.g. from training), new entities /
+    relations from test data are added dynamically.
+
+    Returns (entity_idx, rel_idx, matrices) where matrices[rel] is a
+    csr_matrix of shape (|E|, |E|).
+    """
+    if entity_idx is None:
+        entity_idx = {}
+    if rel_idx is None:
+        rel_idx = {}
+
+    # Collect edges per relation
+    edges: Dict[str, List[Tuple[int, int]]] = defaultdict(list)
+
+    def eidx(name: str) -> int:
+        if name not in entity_idx:
+            entity_idx[name] = len(entity_idx)
+        return entity_idx[name]
+
+    def ridx(name: str) -> int:
+        if name not in rel_idx:
+            rel_idx[name] = len(rel_idx)
+        return rel_idx[name]
+
+    for s, r, o in triples:
+        ridx(r)   # ensure relation is registered even if no edges yet
+        edges[r].append((eidx(s), eidx(o)))
+
+    n_entities = len(entity_idx)
+    matrices: Dict[str, csr_matrix] = {}
+    for rel, edge_list in edges.items():
+        rows = [e[0] for e in edge_list]
+        cols = [e[1] for e in edge_list]
+        data = np.ones(len(rows), dtype=np.float32)
+        mat = csr_matrix(
+            (data, (rows, cols)),
+            shape=(n_entities, n_entities),
+        )
+        matrices[rel] = mat
+
+    return entity_idx, rel_idx, matrices
+
+
+def _resize_matrix(mat: csr_matrix, new_size: int) -> csr_matrix:
+    """Expand a square csr_matrix to new_size × new_size (zero-padding)."""
+    if mat.shape[0] == new_size:
+        return mat
+    old = mat.shape[0]
+    # Build new matrix: same non-zeros, larger shape
+    cx = mat.tocoo()
+    return csr_matrix(
+        (cx.data, (cx.row, cx.col)),
+        shape=(new_size, new_size),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Chain enumeration and scoring
+# ---------------------------------------------------------------------------
+
+def _enumerate_chains(
+    rel_names: List[str],
+    max_depth: int,
+    max_chains: int,
+) -> List[Tuple[str, ...]]:
+    """
+    Enumerate all relation sequences of length 1..max_depth.
+    Returns at most max_chains sequences (depth-first order).
+    """
+    chains: List[Tuple[str, ...]] = []
+    for depth in range(1, max_depth + 1):
+        for chain in product(rel_names, repeat=depth):
+            chains.append(chain)
+            if len(chains) >= max_chains:
+                return chains
+    return chains
+
+
+def _score_chain(
+    chain: Tuple[str, ...],
+    matrices: Dict[str, csr_matrix],
+    start_vecs: csr_matrix,  # (n_examples, n_entities)
+    target_vecs: Optional[csr_matrix],  # (n_examples, n_entities) or None
+    n_entities: int,
+) -> np.ndarray:
+    """
+    Compute chain scores for a batch of examples.
+
+    start_vecs[i] = one-hot vector for the source entity of example i.
+    target_vecs[i] = one-hot vector for target entity (binary target), or
+                     None (unary target: score = sum over all reachable).
+
+    Returns array of shape (n_examples,).
+    """
+    # Walk the chain: result = start_vecs · R_{r1} · R_{r2} · ... · R_{rL}
+    result = start_vecs  # (n_examples, n_entities)
+
+    for rel in chain:
+        mat = matrices.get(rel)
+        if mat is None:
+            # Relation not present → zero scores
+            return np.zeros(result.shape[0], dtype=np.float32)
+        # Resize if test data has more entities than train
+        if mat.shape[0] < n_entities:
+            mat = _resize_matrix(mat, n_entities)
+        elif mat.shape[0] > n_entities:
+            # Trim
+            mat = mat[:n_entities, :n_entities]
+        result = result.dot(mat)  # still sparse (or dense after first step)
+
+    if target_vecs is None:
+        # Unary: sum over all endpoints → normalise by entity count
+        if hasattr(result, "toarray"):
+            arr = result.toarray()
+        else:
+            arr = np.asarray(result)
+        scores = arr.sum(axis=1)
+    else:
+        # Binary: dot with target vector
+        if hasattr(result, "toarray"):
+            arr = result.toarray()
+        else:
+            arr = np.asarray(result)
+        if hasattr(target_vecs, "toarray"):
+            tgt = target_vecs.toarray()
+        else:
+            tgt = np.asarray(target_vecs)
+        scores = (arr * tgt).sum(axis=1)
+
+    return scores.astype(np.float32)
+
+
+# ---------------------------------------------------------------------------
+# Adam optimiser for attention weights
+# ---------------------------------------------------------------------------
+
+def _train_weights(
+    S: np.ndarray,          # (K, N) binary score matrix
+    y: np.ndarray,          # (N,) binary labels
+    lr: float = 0.05,
+    epochs: int = 500,
+    l2: float = 1e-3,
+) -> Tuple[np.ndarray, float]:
+    """
+    Learn chain weights w ∈ R^K and bias b ∈ R via L2-regularised logistic
+    regression (Adam optimiser).
+
+    P(y=1|n) = σ(w · S[:,n] + b)
+    Loss = mean_n BCE(P_n, y_n) + l2 * ‖w‖²
+
+    Unlike softmax attention, individual weights can be negative, allowing
+    chains that are anti-correlated with the target to be down-weighted.
+
+    Returns (weights, bias).
+    """
+    K, N = S.shape
+    w = np.zeros(K, dtype=np.float64)
+    b = np.log(y.mean() / (1 - y.mean() + 1e-9))  # initialise at log-odds
+
+    # Adam state
+    m_w = np.zeros(K)
+    v_w = np.zeros(K)
+    m_b = 0.0
+    v_b = 0.0
+    beta1, beta2, eps = 0.9, 0.999, 1e-8
+
+    for t in range(1, epochs + 1):
+        logit = w @ S + b                         # (N,)
+        p = expit(logit)                          # (N,)
+        e = p - y                                 # (N,)  residual
+
+        # Gradients
+        gw = (S * e[None, :]).mean(axis=1) + l2 * w   # (K,) ∂L/∂w_k
+        gb = e.mean()
+
+        # Adam update for w
+        m_w = beta1 * m_w + (1 - beta1) * gw
+        v_w = beta2 * v_w + (1 - beta2) * gw ** 2
+        m_hat = m_w / (1 - beta1 ** t)
+        v_hat = v_w / (1 - beta2 ** t)
+        w -= lr * m_hat / (np.sqrt(v_hat) + eps)
+
+        # Adam update for b
+        m_b = beta1 * m_b + (1 - beta1) * gb
+        v_b = beta2 * v_b + (1 - beta2) * gb ** 2
+        mh = m_b / (1 - beta1 ** t)
+        vh = v_b / (1 - beta2 ** t)
+        b -= lr * mh / (np.sqrt(vh) + eps)
+
+    return w, b
+
+
+# ---------------------------------------------------------------------------
+# Example parsing helpers
+# ---------------------------------------------------------------------------
+
+def _parse_example(example: str) -> Tuple[Optional[str], Optional[str]]:
+    """
+    Parse an example string into (entity1, entity2_or_None).
+
+    'active(d1)'           → ('d1',  None)
+    'advisedBy(s1, p1)'   → ('s1',  'p1')
+    """
+    parsed = _parse_fact(example)
+    if parsed is None:
+        return None, None
+    _, args = parsed
+    if len(args) == 1:
+        return args[0], None
+    if len(args) >= 2:
+        return args[0], args[1]
+    return None, None
+
+
+def _build_example_vecs(
+    examples: List[str],
+    entity_idx: Dict[str, int],
+    n_entities: int,
+) -> Tuple[csr_matrix, Optional[csr_matrix]]:
+    """
+    Build sparse start and target one-hot matrices from examples.
+
+    Returns (start_vecs, target_vecs) where target_vecs is None for
+    unary targets.
+    """
+    n = len(examples)
+    e1_list, e2_list = [], []
+    has_target = False
+
+    for ex in examples:
+        e1, e2 = _parse_example(ex)
+        e1_list.append(entity_idx.get(e1, 0) if e1 else 0)
+        if e2 is not None:
+            e2_list.append(entity_idx.get(e2, 0) if e2 else 0)
+            has_target = True
+        else:
+            e2_list.append(0)
+
+    # Start vectors: sparse one-hot (n, n_entities)
+    rows = list(range(n))
+    start_vecs = csr_matrix(
+        (np.ones(n, dtype=np.float32), (rows, e1_list)),
+        shape=(n, n_entities),
+    )
+
+    if not has_target:
+        return start_vecs, None
+
+    target_vecs = csr_matrix(
+        (np.ones(n, dtype=np.float32), (rows, e2_list)),
+        shape=(n, n_entities),
+    )
+    return start_vecs, target_vecs
+
+
+# ---------------------------------------------------------------------------
+# Main class
+# ---------------------------------------------------------------------------
+
+class NeuralLP:
+    """
+    NeuralLP-inspired differentiable rule learning via relation chain scoring.
+
+    Learns weighted combination of relation chains (rule paths) for binary
+    classification over relational background knowledge.
+    """
+
+    def __init__(
+        self,
+        max_depth: int = 3,
+        max_chains: int = 200,
+        min_support: int = 1,
+        lr: float = 0.02,
+        epochs: int = 500,
+        l2: float = 1e-4,
+    ):
+        self.max_depth = max_depth
+        self.max_chains = max_chains
+        self.min_support = min_support
+        self.lr = lr
+        self.epochs = epochs
+        self.l2 = l2
+
+        # Learned parameters
+        self.weights_: Optional[np.ndarray] = None   # (K,) chain weights
+        self.bias_: float = 0.0
+        self.chains_: List[Tuple[str, ...]] = []
+
+        # Stored for test-time scoring
+        self._entity_idx: Dict[str, int] = {}
+        self._rel_idx: Dict[str, int] = {}
+
+    # ------------------------------------------------------------------
+    # Fit
+    # ------------------------------------------------------------------
+
+    def fit(
+        self,
+        train_facts: List[str],
+        examples: List[str],
+        target_labels: np.ndarray,
+        neg_facts: Optional[List[str]] = None,
+    ) -> "NeuralLP":
+        """
+        Learn chain attention weights from training data.
+
+        Parameters
+        ----------
+        train_facts   : list of Prolog ground fact strings from train BK
+        examples      : list of example strings (same order as target_labels)
+        target_labels : binary labels (1=positive, 0=negative)
+        neg_facts     : additional BK facts for negative examples (optional)
+        """
+        all_facts = list(train_facts)
+        if neg_facts:
+            all_facts += list(neg_facts)
+
+        # 1. Parse facts to binary triples
+        triples = _facts_to_triples(all_facts)
+        logger.debug(f"NeuralLP: {len(triples)} binary triples from {len(all_facts)} facts")
+
+        # 2. Build entity/relation indices and matrices
+        self._entity_idx, self._rel_idx, matrices = _build_matrices(triples)
+        n_entities = len(self._entity_idx)
+        rel_names = list(matrices.keys())
+        logger.info(
+            f"NeuralLP: {n_entities} entities | {len(rel_names)} relations | "
+            f"{len(examples)} examples"
+        )
+
+        # 3. Build example start/target vectors
+        start_vecs, target_vecs = _build_example_vecs(
+            examples, self._entity_idx, n_entities
+        )
+
+        # 4. Enumerate chains
+        all_chains = _enumerate_chains(rel_names, self.max_depth, self.max_chains * 5)
+        logger.debug(f"NeuralLP: {len(all_chains)} candidate chains before pruning")
+
+        # 5. Compute score matrix, prune zero-support chains
+        chain_scores: List[np.ndarray] = []
+        kept_chains: List[Tuple[str, ...]] = []
+
+        for chain in all_chains:
+            s = _score_chain(chain, matrices, start_vecs, target_vecs, n_entities)
+            if s.max() > 0 and (s > 0).sum() >= self.min_support:
+                chain_scores.append(s)
+                kept_chains.append(chain)
+            if len(kept_chains) >= self.max_chains:
+                break
+
+        if not kept_chains:
+            logger.warning("NeuralLP: no chains with support ≥ min_support. "
+                           "Using uniform prediction.")
+            self.chains_ = []
+            self.weights_ = np.array([])
+            self.bias_ = 0.0
+            return self
+
+        logger.info(
+            f"NeuralLP: {len(kept_chains)} chains after pruning "
+            f"(max_depth={self.max_depth})"
+        )
+
+        S = np.stack(chain_scores, axis=0).astype(np.float64)  # (K, N)
+
+        # Binarise: any nonzero chain score → 1 (chain reaches target from source).
+        # This avoids column-normalisation artefacts where chains with large raw
+        # scores (e.g. 4 reachable entities) dominate those with score=1.
+        S_bin = (S > 0).astype(np.float64)
+
+        # 6. Train chain weights via L2-regularised logistic regression
+        weights, bias = _train_weights(
+            S_bin, target_labels.astype(np.float64),
+            lr=self.lr, epochs=self.epochs, l2=self.l2,
+        )
+
+        self.chains_ = kept_chains
+        self.weights_ = weights
+        self.bias_ = bias
+
+        # Log top chains by |weight|
+        top_k = min(5, len(kept_chains))
+        top_idx = np.argsort(np.abs(weights))[::-1][:top_k]
+        logger.info("Top chains by |weight|:")
+        for idx in top_idx:
+            chain_str = " → ".join(self.chains_[idx])
+            logger.info(f"  weight={weights[idx]:+.4f}  {chain_str}")
+
+        return self
+
+    # ------------------------------------------------------------------
+    # Predict
+    # ------------------------------------------------------------------
+
+    def predict_proba(
+        self,
+        test_facts: List[str],
+        examples: List[str],
+    ) -> np.ndarray:
+        """
+        Predict P(positive | example) for test examples.
+
+        Parameters
+        ----------
+        test_facts : list of Prolog ground fact strings from test BK
+        examples   : list of test example strings
+        """
+        if self.weights_ is None or len(self.weights_) == 0:
+            pos_rate = 0.5
+            return np.full(len(examples), pos_rate, dtype=np.float32)
+
+        # Build test matrices (reuse train entity/rel indices, extend as needed)
+        triples = _facts_to_triples(list(test_facts))
+        entity_idx_test = dict(self._entity_idx)  # copy, may extend
+        _, _, matrices_test = _build_matrices(
+            triples,
+            entity_idx=entity_idx_test,
+            rel_idx=dict(self._rel_idx),
+        )
+        n_entities = len(entity_idx_test)
+
+        start_vecs, target_vecs = _build_example_vecs(
+            examples, entity_idx_test, n_entities
+        )
+
+        # Score chains
+        chain_scores: List[np.ndarray] = []
+        for chain in self.chains_:
+            s = _score_chain(chain, matrices_test, start_vecs, target_vecs, n_entities)
+            chain_scores.append(s)
+
+        S = np.stack(chain_scores, axis=0).astype(np.float64)  # (K, N)
+        S_bin = (S > 0).astype(np.float64)
+
+        logits = self.weights_ @ S_bin + self.bias_
+        return expit(logits).astype(np.float32)
+
+    # ------------------------------------------------------------------
+    # Summary
+    # ------------------------------------------------------------------
+
+    def rule_summary(self) -> List[Dict]:
+        if self.weights_ is None or len(self.weights_) == 0:
+            return []
+        top_idx = np.argsort(np.abs(self.weights_))[::-1]
+        return [
+            {
+                "chain": list(self.chains_[i]),
+                "weight": float(self.weights_[i]),
+                "rule_string": " → ".join(self.chains_[i]),
+            }
+            for i in top_idx
+        ]

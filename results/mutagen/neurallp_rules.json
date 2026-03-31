@@ -1,0 +1,304 @@
+[
+  {
+    "chain": [
+      "ring_size_5"
+    ],
+    "weight": 3.4335058269317207,
+    "rule_string": "ring_size_5"
+  },
+  {
+    "chain": [
+      "hetero_aromatic_5_ring"
+    ],
+    "weight": -3.3306237760261475,
+    "rule_string": "hetero_aromatic_5_ring"
+  },
+  {
+    "chain": [
+      "phenanthrene"
+    ],
+    "weight": 2.924980048666308,
+    "rule_string": "phenanthrene"
+  },
+  {
+    "chain": [
+      "carbon_5_aromatic_ring"
+    ],
+    "weight": 2.469854631773218,
+    "rule_string": "carbon_5_aromatic_ring"
+  },
+  {
+    "chain": [
+      "anthracene"
+    ],
+    "weight": 2.403467909062648,
+    "rule_string": "anthracene"
+  },
+  {
+    "chain": [
+      "ball3"
+    ],
+    "weight": 2.3105709029327253,
+    "rule_string": "ball3"
+  },
+  {
+    "chain": [
+      "ring_size_6",
+      "carbon_6_ring_inv"
+    ],
+    "weight": 2.1912109216163187,
+    "rule_string": "ring_size_6 \u2192 carbon_6_ring_inv"
+  },
+  {
+    "chain": [
+      "carbon_6_ring"
+    ],
+    "weight": 2.1912109216163187,
+    "rule_string": "carbon_6_ring"
+  },
+  {
+    "chain": [
+      "methyl"
+    ],
+    "weight": -1.9640113363492773,
+    "rule_string": "methyl"
+  },
+  {
+    "chain": [
+      "hetero_aromatic_6_ring"
+    ],
+    "weight": -1.8337849062989757,
+    "rule_string": "hetero_aromatic_6_ring"
+  },
+  {
+    "chain": [
+      "ring_size_6",
+      "hetero_aromatic_6_ring_inv"
+    ],
+    "weight": -1.8337849062989757,
+    "rule_string": "ring_size_6 \u2192 hetero_aromatic_6_ring_inv"
+  },
+  {
+    "chain": [
+      "logp",
+      "atm_3_inv"
+    ],
+    "weight": 1.5882688527464361,
+    "rule_string": "logp \u2192 atm_3_inv"
+  },
+  {
+    "chain": [
+      "logp",
+      "atm_4"
+    ],
+    "weight": 1.5882688527464361,
+    "rule_string": "logp \u2192 atm_4"
+  },
+  {
+    "chain": [
+      "logp",
+      "bond_3_inv"
+    ],
+    "weight": 1.5882688527464361,
+    "rule_string": "logp \u2192 bond_3_inv"
+  },
+  {
+    "chain": [
+      "nitro",
+      "nitro_inv"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "nitro \u2192 nitro_inv"
+  },
+  {
+    "chain": [
+      "logp",
+      "logp_inv"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "logp \u2192 logp_inv"
+  },
+  {
+    "chain": [
+      "atm",
+      "atm_2"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "atm \u2192 atm_2"
+  },
+  {
+    "chain": [
+      "atm",
+      "atm_inv"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "atm \u2192 atm_inv"
+  },
+  {
+    "chain": [
+      "bond",
+      "atm_inv"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "bond \u2192 atm_inv"
+  },
+  {
+    "chain": [
+      "lumo",
+      "lumo_inv"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "lumo \u2192 lumo_inv"
+  },
+  {
+    "chain": [
+      "bond",
+      "bond_2"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "bond \u2192 bond_2"
+  },
+  {
+    "chain": [
+      "bond",
+      "bond_inv"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "bond \u2192 bond_inv"
+  },
+  {
+    "chain": [
+      "bond",
+      "bond_3"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "bond \u2192 bond_3"
+  },
+  {
+    "chain": [
+      "bond",
+      "bond_2_inv"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "bond \u2192 bond_2_inv"
+  },
+  {
+    "chain": [
+      "ind1"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "ind1"
+  },
+  {
+    "chain": [
+      "nitro"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "nitro"
+  },
+  {
+    "chain": [
+      "atm",
+      "bond_2"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "atm \u2192 bond_2"
+  },
+  {
+    "chain": [
+      "atm",
+      "bond_inv"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "atm \u2192 bond_inv"
+  },
+  {
+    "chain": [
+      "atm",
+      "bond_2_inv"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "atm \u2192 bond_2_inv"
+  },
+  {
+    "chain": [
+      "atm",
+      "bond_3"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "atm \u2192 bond_3"
+  },
+  {
+    "chain": [
+      "bond",
+      "atm_2"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "bond \u2192 atm_2"
+  },
+  {
+    "chain": [
+      "inda"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "inda"
+  },
+  {
+    "chain": [
+      "bond"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "bond"
+  },
+  {
+    "chain": [
+      "atm"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "atm"
+  },
+  {
+    "chain": [
+      "lumo"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "lumo"
+  },
+  {
+    "chain": [
+      "logp"
+    ],
+    "weight": -0.04494437505390042,
+    "rule_string": "logp"
+  },
+  {
+    "chain": [
+      "ring_size_6",
+      "ring_size_6_inv"
+    ],
+    "weight": -0.014472669509732038,
+    "rule_string": "ring_size_6 \u2192 ring_size_6_inv"
+  },
+  {
+    "chain": [
+      "ring_size_6",
+      "benzene_inv"
+    ],
+    "weight": -0.014472669509732038,
+    "rule_string": "ring_size_6 \u2192 benzene_inv"
+  },
+  {
+    "chain": [
+      "ring_size_6"
+    ],
+    "weight": -0.014472669509732038,
+    "rule_string": "ring_size_6"
+  },
+  {
+    "chain": [
+      "benzene"
+    ],
+    "weight": -0.014472669509732038,
+    "rule_string": "benzene"
+  }
+]

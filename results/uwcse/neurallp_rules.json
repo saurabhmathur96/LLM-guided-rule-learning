@@ -1,0 +1,42 @@
+[
+  {
+    "chain": [
+      "publication_inv",
+      "publication"
+    ],
+    "weight": 3.8961174005380617,
+    "rule_string": "publication_inv \u2192 publication"
+  },
+  {
+    "chain": [
+      "tempadvisedBy"
+    ],
+    "weight": 2.708564923781572,
+    "rule_string": "tempadvisedBy"
+  },
+  {
+    "chain": [
+      "ta_2",
+      "taughtBy_2_inv"
+    ],
+    "weight": -2.035292075833313,
+    "rule_string": "ta_2 \u2192 taughtBy_2_inv"
+  },
+  {
+    "chain": [
+      "ta_inv",
+      "taughtBy"
+    ],
+    "weight": 0.3487978492237981,
+    "rule_string": "ta_inv \u2192 taughtBy"
+  },
+  {
+    "chain": [
+      "inPhase",
+      "inPhase_inv",
+      "tempadvisedBy"
+    ],
+    "weight": -0.07329904748160265,
+    "rule_string": "inPhase \u2192 inPhase_inv \u2192 tempadvisedBy"
+  }
+]
