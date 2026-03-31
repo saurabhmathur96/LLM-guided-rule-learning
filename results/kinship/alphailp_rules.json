@@ -1,0 +1,77 @@
+[
+  {
+    "rule": "uncle(A,B) :- brother(V0, V1), brother(A, V0)",
+    "attention": 0.4731301655403966,
+    "alpha": 4.101940187943651
+  },
+  {
+    "rule": "uncle(A,B) :- brother(V1, V0), brother(A, V1)",
+    "attention": 0.4731301655403966,
+    "alpha": 4.101940187943651
+  },
+  {
+    "rule": "uncle(A,B) :- brother(A, V0)",
+    "attention": 0.004130859802545744,
+    "alpha": -0.6389447841660981
+  },
+  {
+    "rule": "uncle(A,B) :- brother(A, V1)",
+    "attention": 0.004130859802545744,
+    "alpha": -0.6389447841660981
+  },
+  {
+    "rule": "uncle(A,B) :- brother(V0, A)",
+    "attention": 0.004137275050231147,
+    "alpha": -0.6373929834064327
+  },
+  {
+    "rule": "uncle(A,B) :- brother(V1, A)",
+    "attention": 0.004137275050231147,
+    "alpha": -0.6373929834064327
+  },
+  {
+    "rule": "uncle(A,B) :- sister(V0, A)",
+    "attention": 0.004130859802545744,
+    "alpha": -0.6389447841660981
+  },
+  {
+    "rule": "uncle(A,B) :- sister(V1, A)",
+    "attention": 0.004130859802545744,
+    "alpha": -0.6389447841660981
+  },
+  {
+    "rule": "uncle(A,B) :- brother(V0, V1), brother(A, V1)",
+    "attention": 0.004130859802545744,
+    "alpha": -0.6389447841660981
+  },
+  {
+    "rule": "uncle(A,B) :- brother(V0, V1), brother(V0, A)",
+    "attention": 0.004137275050231147,
+    "alpha": -0.6373929834064327
+  },
+  {
+    "rule": "uncle(A,B) :- brother(V0, V1), brother(V1, A)",
+    "attention": 0.004137275050231147,
+    "alpha": -0.6373929834064327
+  },
+  {
+    "rule": "uncle(A,B) :- brother(V0, V1), sibling(A, V0)",
+    "attention": 0.004137275050231147,
+    "alpha": -0.6373929834064327
+  },
+  {
+    "rule": "uncle(A,B) :- brother(V0, V1), sibling(V0, A)",
+    "attention": 0.004137275050231147,
+    "alpha": -0.6373929834064327
+  },
+  {
+    "rule": "uncle(A,B) :- brother(V0, V1), sister(V1, A)",
+    "attention": 0.004130859802545744,
+    "alpha": -0.6389447841660981
+  },
+  {
+    "rule": "uncle(A,B) :- brother(V1, V0), brother(A, V0)",
+    "attention": 0.004130859802545744,
+    "alpha": -0.6389447841660981
+  }
+]

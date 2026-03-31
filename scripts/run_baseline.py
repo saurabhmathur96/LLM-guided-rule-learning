@@ -26,6 +26,10 @@ Usage:
     python scripts/run_baseline.py --config configs/mutagen.yaml --baseline boostsrl --iterations 30
     python scripts/run_baseline.py --config configs/mutagen.yaml --baseline boostsrl --iterations 30 --beam-width 5 --max-body-literals 3
 
+    # AlphaILP-inspired (differentiable ILP: fixed clause pool + softmax attention + Adam)
+    python scripts/run_baseline.py --config configs/mutagen.yaml --baseline alphailp
+    python scripts/run_baseline.py --config configs/mutagen.yaml --baseline alphailp --pool-size 30 --beam-width 5 --epochs 1000
+
 Output is written to:
     results/<dataset>/<baseline_name>.json
 
@@ -54,6 +58,7 @@ from baselines.direct_llm import DirectLLMBaseline
 from baselines.one_shot import OneShotBaseline
 from baselines.random_boost import RandomBoost
 from baselines.aleph_ilp import AlephILP
+from baselines.alphailp import AlphaILP
 from baselines.boostsrl import BoostSRL
 
 
@@ -391,6 +396,66 @@ def run_boostsrl(config: ExperimentConfig, args) -> list:
     return results, rule_summary
 
 
+def run_alphailp(config: ExperimentConfig, args) -> tuple:
+    """
+    AlphaILP-inspired differentiable ILP.
+
+    Generates a fixed pool of candidate clauses, builds a coverage matrix,
+    then learns soft clause-attention weights via Adam + BCE loss (following
+    Shindo et al.'s αlphaILP, adapted for relational BK without neural
+    perception).  Single-shot (no iteration): returns one metric entry.
+    """
+    logger = logging.getLogger("alphailp")
+
+    # Training data
+    train_path    = config.data.train_path
+    model_path    = config.data.model_path
+    pos_bc        = json.loads((model_path / "pos_bc.json").read_text())
+    neg_bc        = json.loads((model_path / "neg_bc.json").read_text())
+    bc            = pos_bc + neg_bc
+    target_labels = np.concatenate([np.ones(len(pos_bc)), np.zeros(len(neg_bc))])
+    examples      = [e["example"] for e in bc]
+    train_facts   = parse_facts((train_path / "bk.pl").read_text())
+    train_eval    = RuleEvaluator(train_facts)
+
+    # Test data
+    test_path     = config.data.test_path
+    test_pos      = parse_facts((test_path / "pos.pl").read_text())
+    test_neg      = parse_facts((test_path / "neg.pl").read_text())
+    test_facts    = parse_facts((test_path / "bk.pl").read_text())
+    y_test        = np.concatenate([np.ones(len(test_pos)), np.zeros(len(test_neg))])
+    test_examples = test_pos + test_neg
+    test_eval     = RuleEvaluator(test_facts)
+
+    pool_size  = args.pool_size or (config.boosting.n_candidates * 6)
+    epochs     = args.epochs or 500
+
+    model = AlphaILP(
+        pool_size=pool_size,
+        beam_width=args.beam_width,
+        max_body_literals=args.max_body_literals,
+        epochs=epochs,
+    )
+    model.fit(
+        evaluator=train_eval,
+        examples=examples,
+        target_labels=target_labels,
+        pos_bcs=pos_bc,
+    )
+
+    proba = model.predict_proba(test_eval, test_examples)
+    m = compute_metrics(y_test, proba)
+    m["iteration"] = 0
+    m["pool_size"] = len(model.clauses)
+
+    logger.info(
+        f"AUC-ROC={m['auc_roc']:.4f} | AUC-PR={m['auc_pr']:.4f} | "
+        f"LogLoss={m['log_loss']:.4f} | pool={m['pool_size']}"
+    )
+
+    return [m], model.rule_summary()
+
+
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
@@ -401,7 +466,8 @@ def main():
                         help="Path to YAML config file")
     parser.add_argument("--baseline",  required=True,
                         choices=["direct_llm", "one_shot", "random_boost",
-                                 "uniform_boost", "aleph_ilp", "boostsrl"],
+                                 "uniform_boost", "aleph_ilp", "boostsrl",
+                                 "alphailp"],
                         help="Which baseline to run")
     parser.add_argument("--iterations", type=int, default=None,
                         help="Boosting iterations (random_boost / uniform_boost only)")
@@ -417,6 +483,10 @@ def main():
     parser.add_argument("--min-pos-coverage", type=int, default=2,
                         dest="min_pos_coverage",
                         help="Min positives a rule must cover (aleph_ilp; default: 2)")
+    parser.add_argument("--pool-size", type=int, default=None, dest="pool_size",
+                        help="Clause pool size for alphailp (default: n_candidates*6)")
+    parser.add_argument("--epochs", type=int, default=None,
+                        help="Gradient descent epochs for alphailp (default: 500)")
     parser.add_argument("--log-level", default="INFO",
                         choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     args = parser.parse_args()
@@ -443,6 +513,8 @@ def main():
         results, rules_summary = run_aleph_ilp(config, args)
     elif args.baseline == "boostsrl":
         results, rules_summary = run_boostsrl(config, args)
+    elif args.baseline == "alphailp":
+        results, rules_summary = run_alphailp(config, args)
 
     # Save metrics
     out_path = out_dir / f"{args.baseline}.json"

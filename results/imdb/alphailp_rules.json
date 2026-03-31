@@ -1,0 +1,7 @@
+[
+  {
+    "rule": "workedUnder(A,B) :- acted_in(A, V1), directed(B, V1)",
+    "attention": 1.0,
+    "alpha": 0.0
+  }
+]
