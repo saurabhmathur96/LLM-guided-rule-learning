@@ -6,7 +6,6 @@ weak-learner oracle within functional gradient boosting over first-order logic.
 """
 
 from .config import ExperimentConfig, DataConfig, BoostingConfig, LLMConfig
-from .boosting import GRAIL
 from .evaluator import RuleEvaluator, parse_facts
 from .metrics import compute_metrics
 
@@ -15,8 +14,15 @@ __all__ = [
     "DataConfig",
     "BoostingConfig",
     "LLMConfig",
-    "GRAIL",
     "RuleEvaluator",
     "parse_facts",
     "compute_metrics",
 ]
+
+
+def __getattr__(name: str):
+    """Lazy import of GRAIL class to avoid requiring LLM deps at import time."""
+    if name == "GRAIL":
+        from .boosting import GRAIL
+        return GRAIL
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
