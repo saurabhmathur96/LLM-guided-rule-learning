@@ -1,0 +1,14 @@
+[
+  {
+    "rule": "uncle(A,B) :- brother(A, V0), parent(V0, B)",
+    "w0": -0.33333333333333326,
+    "w1": 0.6666666666666667,
+    "explanation": "BoostSRL beam search (MSE=0.000000)"
+  },
+  {
+    "rule": "uncle(A,B) :- brother(A, V0), father(A, V2)",
+    "w0": -0.3259675290670226,
+    "w1": 0.4072763690129549,
+    "explanation": "BoostSRL beam search (MSE=0.079651)"
+  }
+]

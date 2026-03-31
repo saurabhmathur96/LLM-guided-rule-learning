@@ -1,0 +1,14 @@
+[
+  {
+    "auc_roc": 1.0,
+    "auc_pr": 1.0,
+    "log_loss": 0.664554014067254,
+    "iteration": 1
+  },
+  {
+    "auc_roc": 1.0,
+    "auc_pr": 1.0,
+    "log_loss": 0.6508317231207112,
+    "iteration": 2
+  }
+]

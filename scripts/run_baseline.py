@@ -22,6 +22,10 @@ Usage:
     python scripts/run_baseline.py --config configs/mutagen.yaml --baseline aleph_ilp
     python scripts/run_baseline.py --config configs/mutagen.yaml --baseline aleph_ilp --max-rules 20 --beam-width 5
 
+    # BoostSRL (gradient boosting + residual-scored beam search, no LLM)
+    python scripts/run_baseline.py --config configs/mutagen.yaml --baseline boostsrl --iterations 30
+    python scripts/run_baseline.py --config configs/mutagen.yaml --baseline boostsrl --iterations 30 --beam-width 5 --max-body-literals 3
+
 Output is written to:
     results/<dataset>/<baseline_name>.json
 
@@ -50,6 +54,7 @@ from baselines.direct_llm import DirectLLMBaseline
 from baselines.one_shot import OneShotBaseline
 from baselines.random_boost import RandomBoost
 from baselines.aleph_ilp import AlephILP
+from baselines.boostsrl import BoostSRL
 
 
 def setup_logging(level: str = "INFO"):
@@ -304,6 +309,88 @@ def run_aleph_ilp(config: ExperimentConfig, args) -> list:
     return eval_history, model.rule_summary()
 
 
+def run_boostsrl(config: ExperimentConfig, args) -> list:
+    """
+    BoostSRL: functional gradient boosting + residual-scored beam search.
+
+    Same loop as GRAIL, but candidate rules are found by exhaustive beam
+    search over variable-ized literals scored by MSE on pseudo-residuals.
+    Iterative eval written after each boosting step.
+    """
+    logger = logging.getLogger("boostsrl")
+    np.random.seed(config.seed)
+
+    # Training data
+    train_path    = config.data.train_path
+    model_path    = config.data.model_path
+    pos_bc        = json.loads((model_path / "pos_bc.json").read_text())
+    neg_bc        = json.loads((model_path / "neg_bc.json").read_text())
+    bc            = pos_bc + neg_bc
+    target_labels = np.concatenate([np.ones(len(pos_bc)), np.zeros(len(neg_bc))])
+    examples      = [e["example"] for e in bc]
+    train_facts   = parse_facts((train_path / "bk.pl").read_text())
+    train_eval    = RuleEvaluator(train_facts)
+
+    # Test data
+    test_path     = config.data.test_path
+    test_pos      = parse_facts((test_path / "pos.pl").read_text())
+    test_neg      = parse_facts((test_path / "neg.pl").read_text())
+    test_facts    = parse_facts((test_path / "bk.pl").read_text())
+    y_test        = np.concatenate([np.ones(len(test_pos)), np.zeros(len(test_neg))])
+    test_examples = test_pos + test_neg
+    test_eval     = RuleEvaluator(test_facts)
+
+    model = BoostSRL(
+        config,
+        beam_width=args.beam_width,
+        max_body_literals=args.max_body_literals,
+    )
+    model.fit_init(target_labels)
+
+    n_iter = args.iterations or config.boosting.max_iterations
+    results = []
+    skipped = 0
+
+    for _i in range(n_iter):
+        rule = model.step(
+            evaluator=train_eval,
+            examples=examples,
+            bc=bc,
+            target_labels=target_labels,
+        )
+        if rule is None:
+            skipped += 1
+            continue
+
+        if len(model.rules) % config.eval_every == 0:
+            proba = model.predict_proba(test_eval, test_examples)
+            m = compute_metrics(y_test, proba)
+            m["iteration"] = len(model.rules)
+            results.append(m)
+            logger.info(
+                f"[boostsrl] iter={len(model.rules):3d} | "
+                f"AUC-ROC={m['auc_roc']:.4f} | "
+                f"AUC-PR={m['auc_pr']:.4f} | "
+                f"LogLoss={m['log_loss']:.4f}"
+            )
+
+    logger.info(f"Done. {len(model.rules)} rules, {skipped} skipped.")
+
+    # Ensure a final eval entry
+    if not results or results[-1]["iteration"] != len(model.rules):
+        proba = model.predict_proba(test_eval, test_examples)
+        m = compute_metrics(y_test, proba)
+        m["iteration"] = len(model.rules)
+        results.append(m)
+
+    rule_summary = [
+        {"rule": r["rule"], "w0": r["w0"], "w1": r["w1"],
+         "explanation": r.get("explanation", "")}
+        for r in model.rules
+    ]
+    return results, rule_summary
+
+
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
@@ -314,7 +401,7 @@ def main():
                         help="Path to YAML config file")
     parser.add_argument("--baseline",  required=True,
                         choices=["direct_llm", "one_shot", "random_boost",
-                                 "uniform_boost", "aleph_ilp"],
+                                 "uniform_boost", "aleph_ilp", "boostsrl"],
                         help="Which baseline to run")
     parser.add_argument("--iterations", type=int, default=None,
                         help="Boosting iterations (random_boost / uniform_boost only)")
@@ -354,6 +441,8 @@ def main():
         results = run_boosting_baseline(config, args, use_llm=True)
     elif args.baseline == "aleph_ilp":
         results, rules_summary = run_aleph_ilp(config, args)
+    elif args.baseline == "boostsrl":
+        results, rules_summary = run_boostsrl(config, args)
 
     # Save metrics
     out_path = out_dir / f"{args.baseline}.json"

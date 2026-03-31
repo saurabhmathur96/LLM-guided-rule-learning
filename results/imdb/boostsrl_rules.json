@@ -1,0 +1,8 @@
+[
+  {
+    "rule": "workedUnder(A,B) :- acted_in(A, V1), directed(B, V1)",
+    "w0": -0.4000000000000001,
+    "w1": 0.6,
+    "explanation": "BoostSRL beam search (MSE=0.000000)"
+  }
+]
