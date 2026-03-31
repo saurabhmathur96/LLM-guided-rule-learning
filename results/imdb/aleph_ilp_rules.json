@@ -1,0 +1,9 @@
+[
+  {
+    "rule": "workedUnder(A,B) :- acted_in(A, V1), directed(B, V1)",
+    "tp": 18,
+    "fp": 0,
+    "score": 1.0,
+    "prob": 0.95
+  }
+]

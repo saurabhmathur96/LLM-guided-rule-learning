@@ -1,0 +1,9 @@
+[
+  {
+    "rule": "uncle(A,B) :- brother(A, V0), parent(V0, B)",
+    "tp": 9,
+    "fp": 0,
+    "score": 1.0,
+    "prob": 0.9090909090909091
+  }
+]
