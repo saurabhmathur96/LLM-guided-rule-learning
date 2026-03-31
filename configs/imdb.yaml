@@ -1,0 +1,52 @@
+# GRAIL configuration — IMDB benchmark
+# ─────────────────────────────────────────────────────────────
+# Target: workedUnder(Actor, Director)
+# A holds when the actor appeared in a movie the director made.
+#
+# Train: 7 directors, 12 actors, 19 movies → 18 pos / 30 neg
+# Test:  same directors, 5 new actors, 7 new movies → 10 pos / 19 neg
+#
+# Ground-truth rule:
+#   workedUnder(A, D) :- acted_in(A, M), directed(D, M).
+#
+# LLM advantage: strong world knowledge of director styles,
+# genre associations, and actor-director collaborations.
+#
+# Setup:
+#   python scripts/setup_dataset.py --config configs/imdb.yaml
+#
+# Train:
+#   python scripts/train.py --config configs/imdb.yaml --iterations 20 --eval
+#
+# Evaluate:
+#   python scripts/evaluate.py --config configs/imdb.yaml
+
+data:
+  name: imdb
+  target: "workedUnder(A,B)"
+  train_dir: data/imdb/train
+  test_dir:  data/imdb/test
+  desc_file: data/imdb/desc.txt
+  model_dir: data/imdb/model
+
+boosting:
+  learning_rate: 0.1
+  max_iterations: 20
+  n_candidates: 5
+  sample_size: 10
+  max_retries: 3
+  init_log_odds: true
+  allow_duplicates: false
+  sampling_strategy: residual
+
+llm:
+  provider: gemini
+  model: gemini-2.5-flash
+  temperature: 0.7
+  api_key_file: key.txt
+  prompt_template_file: prompt_template.txt
+
+experiment:
+  seed: 42
+  output_dir: results
+  eval_every: 1
