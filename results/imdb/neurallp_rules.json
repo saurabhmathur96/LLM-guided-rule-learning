@@ -1,0 +1,18 @@
+[
+  {
+    "chain": [
+      "acted_in",
+      "directed_inv"
+    ],
+    "weight": 4.951819782966279,
+    "rule_string": "acted_in \u2192 directed_inv"
+  },
+  {
+    "chain": [
+      "hasGender",
+      "hasGender_inv"
+    ],
+    "weight": 0.21734508702480076,
+    "rule_string": "hasGender \u2192 hasGender_inv"
+  }
+]

@@ -1,0 +1,203 @@
+[
+  {
+    "chain": [
+      "nitro",
+      "nitro_inv"
+    ],
+    "weight": 1.8044592177031342,
+    "rule_string": "nitro \u2192 nitro_inv"
+  },
+  {
+    "chain": [
+      "nitro"
+    ],
+    "weight": 1.8044592177031342,
+    "rule_string": "nitro"
+  },
+  {
+    "chain": [
+      "ring_size_6",
+      "benzene_inv"
+    ],
+    "weight": 0.6022524596139005,
+    "rule_string": "ring_size_6 \u2192 benzene_inv"
+  },
+  {
+    "chain": [
+      "benzene",
+      "ring_size_6_inv"
+    ],
+    "weight": 0.6022524596139005,
+    "rule_string": "benzene \u2192 ring_size_6_inv"
+  },
+  {
+    "chain": [
+      "benzene",
+      "benzene_inv"
+    ],
+    "weight": 0.6022524596139005,
+    "rule_string": "benzene \u2192 benzene_inv"
+  },
+  {
+    "chain": [
+      "ring_size_6",
+      "ring_size_6_inv"
+    ],
+    "weight": 0.6022524596139005,
+    "rule_string": "ring_size_6 \u2192 ring_size_6_inv"
+  },
+  {
+    "chain": [
+      "ring_size_6"
+    ],
+    "weight": 0.6022524596139005,
+    "rule_string": "ring_size_6"
+  },
+  {
+    "chain": [
+      "benzene"
+    ],
+    "weight": 0.6022524596139005,
+    "rule_string": "benzene"
+  },
+  {
+    "chain": [
+      "lumo",
+      "lumo_inv"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "lumo \u2192 lumo_inv"
+  },
+  {
+    "chain": [
+      "logp",
+      "logp_inv"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "logp \u2192 logp_inv"
+  },
+  {
+    "chain": [
+      "atm",
+      "bond_3"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "atm \u2192 bond_3"
+  },
+  {
+    "chain": [
+      "atm",
+      "atm_inv"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "atm \u2192 atm_inv"
+  },
+  {
+    "chain": [
+      "atm",
+      "atm_2"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "atm \u2192 atm_2"
+  },
+  {
+    "chain": [
+      "atm",
+      "bond_2_inv"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "atm \u2192 bond_2_inv"
+  },
+  {
+    "chain": [
+      "bond",
+      "atm_inv"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "bond \u2192 atm_inv"
+  },
+  {
+    "chain": [
+      "atm",
+      "bond_2"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "atm \u2192 bond_2"
+  },
+  {
+    "chain": [
+      "atm",
+      "bond_inv"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "atm \u2192 bond_inv"
+  },
+  {
+    "chain": [
+      "bond",
+      "atm_2"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "bond \u2192 atm_2"
+  },
+  {
+    "chain": [
+      "bond",
+      "bond_2"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "bond \u2192 bond_2"
+  },
+  {
+    "chain": [
+      "bond",
+      "bond_2_inv"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "bond \u2192 bond_2_inv"
+  },
+  {
+    "chain": [
+      "bond",
+      "bond_3"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "bond \u2192 bond_3"
+  },
+  {
+    "chain": [
+      "bond",
+      "bond_inv"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "bond \u2192 bond_inv"
+  },
+  {
+    "chain": [
+      "logp"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "logp"
+  },
+  {
+    "chain": [
+      "lumo"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "lumo"
+  },
+  {
+    "chain": [
+      "atm"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "atm"
+  },
+  {
+    "chain": [
+      "bond"
+    ],
+    "weight": -0.14308352661546894,
+    "rule_string": "bond"
+  }
+]
