@@ -1,0 +1,48 @@
+# GRAIL configuration — Kinship benchmark
+# ─────────────────────────────────────────
+# Two-family isomorphic dataset. Target: uncle/2.
+# Train on the English family (15 people), test on the Italian family (15 people).
+#
+# The ground-truth rule the system should discover:
+#   uncle(X, Y) :- parent(P, Y), brother(X, P).
+# or equivalently:
+#   uncle(X, Y) :- parent(P, Y), sibling(X, P), male(X).
+#
+# Setup:
+#   python scripts/setup_dataset.py --config configs/kinship.yaml
+#
+# Train:
+#   python scripts/train.py --config configs/kinship.yaml --iterations 15 --eval
+#
+# Evaluate:
+#   python scripts/evaluate.py --config configs/kinship.yaml
+
+data:
+  name: kinship
+  target: "uncle(A,B)"
+  train_dir: data/kinship/train
+  test_dir:  data/kinship/test
+  desc_file: data/kinship/desc.txt
+  model_dir: data/kinship/model
+
+boosting:
+  learning_rate: 0.1
+  max_iterations: 15       # Kinship is simpler; fewer iterations needed
+  n_candidates: 5
+  sample_size: 8           # Smaller sample (only 9 pos / 18 neg training examples)
+  max_retries: 3
+  init_log_odds: true
+  allow_duplicates: false
+  sampling_strategy: residual
+
+llm:
+  provider: gemini
+  model: gemini-2.5-flash
+  temperature: 0.7
+  api_key_file: key.txt
+  prompt_template_file: prompt_template.txt
+
+experiment:
+  seed: 42
+  output_dir: results
+  eval_every: 1
