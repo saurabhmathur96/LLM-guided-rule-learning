@@ -285,6 +285,7 @@ def run_aleph_ilp(config: ExperimentConfig, args) -> list:
         beam_width=args.beam_width,
         max_body_literals=args.max_body_literals,
         min_pos_coverage=args.min_pos_coverage,
+        min_freq=args.min_freq,
     )
 
     eval_history = model.fit(
@@ -483,6 +484,9 @@ def main():
     parser.add_argument("--min-pos-coverage", type=int, default=2,
                         dest="min_pos_coverage",
                         help="Min positives a rule must cover (aleph_ilp; default: 2)")
+    parser.add_argument("--min-freq", type=int, default=1, dest="min_freq",
+                        help="Min BC frequency for candidate literals (aleph_ilp; "
+                             "increase to 2-3 for large datasets; default: 1)")
     parser.add_argument("--pool-size", type=int, default=None, dest="pool_size",
                         help="Clause pool size for alphailp (default: n_candidates*6)")
     parser.add_argument("--epochs", type=int, default=None,

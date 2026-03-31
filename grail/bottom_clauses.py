@@ -202,13 +202,23 @@ def _build_body(
     prolog: Prolog,
     rule_preds: Dict[str, int],
     max_depth: int,
+    high_freq_consts: Optional[Set[str]] = None,
 ) -> List[str]:
     """
     Collect relevant ground facts for an example via two-phase BFS.
 
     Phase 1: fast text scan of ground_facts for frontier constants.
     Phase 2: Prolog queries for derived (rule-defined) predicates only.
+
+    Args:
+        high_freq_consts: Set of "type constants" (e.g. element symbols like
+            'c', 'h', 'n') that appear in many facts.  These are included
+            in body facts that match, but are NOT added to the BFS frontier,
+            preventing the frontier from exploding to include all compounds.
     """
+    if high_freq_consts is None:
+        high_freq_consts = set()
+
     seen_consts = set(initial_constants)
     frontier = set(initial_constants)
     body: List[str] = []
@@ -226,9 +236,10 @@ def _build_body(
             if frontier & _constants_in(fact):
                 seen_facts.add(fact)
                 body.append(fact)
-                new = _constants_in(fact) - seen_consts
+                # Do NOT expand from high-frequency type constants
+                new = _constants_in(fact) - seen_consts - high_freq_consts
                 next_frontier.update(new)
-                seen_consts.update(new)
+                seen_consts.update(_constants_in(fact))
 
         # Phase 2: derived predicates via Prolog queries
         for const in frontier:
@@ -238,9 +249,9 @@ def _build_body(
                         continue
                     seen_facts.add(fact)
                     body.append(fact)
-                    new = _constants_in(fact) - seen_consts
+                    new = _constants_in(fact) - seen_consts - high_freq_consts
                     next_frontier.update(new)
-                    seen_consts.update(new)
+                    seen_consts.update(_constants_in(fact))
 
         frontier = next_frontier
 
@@ -251,11 +262,37 @@ def _build_body(
 # Public API
 # ---------------------------------------------------------------------------
 
+def _compute_high_freq_consts(
+    ground_facts: List[str],
+    threshold_frac: float = 0.05,
+) -> Set[str]:
+    """
+    Identify "type constants" — constants that appear in more than
+    threshold_frac of all ground facts.  These are shared categorical
+    values (e.g. element symbols 'c', 'h', 'n', bond type integers)
+    that appear in many facts from different entities and should not
+    be used as BFS expansion points.
+
+    Args:
+        threshold_frac: fraction of total facts; constants appearing
+            in > threshold_frac * N facts are classified as type
+            constants (default: 5%).
+    """
+    from collections import Counter
+    cnt: Counter = Counter()
+    for fact in ground_facts:
+        for c in _constants_in(fact):
+            cnt[c] += 1
+    threshold = max(2, int(len(ground_facts) * threshold_frac))
+    return {c for c, n in cnt.items() if n > threshold}
+
+
 def get_bottom_clauses(
     bk_text: str,
     pos_text: str,
     neg_text: str,
     max_depth: int = 2,
+    high_freq_threshold: float = 0.05,
 ) -> List[Dict]:
     """
     Generate approximate bottom clauses for positive examples.
@@ -269,6 +306,10 @@ def get_bottom_clauses(
         pos_text:  Positive training examples, one Prolog fact per line.
         neg_text:  Negative examples (not used here; kept for API compat).
         max_depth: BFS depth for context collection (default 2).
+        high_freq_threshold: Fraction of total facts above which a constant is
+                   treated as a "type constant" and not used for BFS expansion
+                   (default 0.05 = 5%).  Prevents element symbols (c, h, n …)
+                   from exploding the frontier in molecular datasets.
 
     Returns:
         List of dicts, one per example:
@@ -280,6 +321,9 @@ def get_bottom_clauses(
     """
     ground_facts, rules = _parse_bk(bk_text)
     _, rule_preds = _extract_known_predicates(ground_facts, rules)
+    high_freq = _compute_high_freq_consts(ground_facts, high_freq_threshold)
+    if high_freq:
+        logger.debug(f"High-freq type constants (excluded from BFS frontier): {sorted(high_freq)[:20]}")
 
     # Parse examples
     examples: List[str] = []
@@ -307,7 +351,7 @@ def get_bottom_clauses(
     results: List[Dict] = []
     for i, example in enumerate(examples):
         constants = _constants_in(example)
-        body = _build_body(constants, ground_facts, prolog, rule_preds, max_depth)
+        body = _build_body(constants, ground_facts, prolog, rule_preds, max_depth, high_freq)
         results.append({"example": example, "head": example, "body": body})
         logger.debug(f"  [{i+1}/{len(examples)}] {example} → {len(body)} body literals")
 
