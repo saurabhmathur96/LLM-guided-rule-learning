@@ -1,0 +1,26 @@
+data:
+  name: uwcse
+  target: "advisedBy(A, B)"
+  train_dir: data/uwcse/train
+  test_dir:  data/uwcse/test
+  desc_file: data/uwcse/desc.txt
+  model_dir: data/uwcse/model
+
+boosting:
+  learning_rate: 0.1
+  max_iterations: 20
+  n_candidates: 5
+  sample_size: 10
+  max_retries: 3
+  init_log_odds: true
+  allow_duplicates: false
+  sampling_strategy: residual
+
+llm:
+  provider: gemini
+  model: gemini-2.5-flash
+  temperature: 0.7
+
+seed: 42
+output_dir: results
+eval_every: 1
