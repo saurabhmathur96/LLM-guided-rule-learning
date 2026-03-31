@@ -1,0 +1,24 @@
+This dataset describes kinship relations among individuals in a family.
+Each individual is described by their gender and their parent-child relationships.
+The dataset spans three generations of a single family.
+
+Primitive predicates (ground facts):
+
+  male(X)        — X is male
+  female(X)      — X is female
+  parent(X, Y)   — X is a parent of Y
+
+Derived predicates (defined as Prolog rules in background knowledge):
+
+  father(X, Y)      — X is the father of Y         [ parent(X,Y), male(X) ]
+  mother(X, Y)      — X is the mother of Y         [ parent(X,Y), female(X) ]
+  sibling(X, Y)     — X and Y share a parent       [ parent(P,X), parent(P,Y), X\=Y ]
+  brother(X, Y)     — X is a male sibling of Y     [ sibling(X,Y), male(X) ]
+  sister(X, Y)      — X is a female sibling of Y   [ sibling(X,Y), female(X) ]
+  grandparent(X, Y) — X is a grandparent of Y      [ parent(X,P), parent(P,Y) ]
+
+Target predicate:
+
+  uncle(X, Y) — X is an uncle of Y.
+  X is an uncle of Y if and only if X is male and X is a sibling of one
+  of Y's parents. Equivalently: uncle(X,Y) :- parent(P,Y), brother(X,P).
