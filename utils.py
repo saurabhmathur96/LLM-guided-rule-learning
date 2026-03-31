@@ -1,6 +1,7 @@
+from __future__ import annotations
 import re
 from pyswip import Prolog
-from typing import List 
+from typing import List
 import numpy as np
 from sklearn.metrics import mean_squared_error
 
