@@ -1,0 +1,62 @@
+[
+  {
+    "rule": "advisedBy(A,B) :- tempadvisedBy(A, B)",
+    "attention": 0.9850427992469967,
+    "alpha": 5.111654530737442
+  },
+  {
+    "rule": "advisedBy(A,B) :- publication(V0, A)",
+    "attention": 0.0020576373179180918,
+    "alpha": -1.0594721689818947
+  },
+  {
+    "rule": "advisedBy(A,B) :- tempadvisedBy(V0, B)",
+    "attention": 0.0012970138448245073,
+    "alpha": -1.52096598072706
+  },
+  {
+    "rule": "advisedBy(A,B) :- taughtBy(V11, B, V1)",
+    "attention": 0.001336615223804016,
+    "alpha": -1.49089009452525
+  },
+  {
+    "rule": "advisedBy(A,B) :- ta(V2, A, V1)",
+    "attention": 0.00144491633429803,
+    "alpha": -1.412979140754512
+  },
+  {
+    "rule": "advisedBy(A,B) :- yearsInProgram(A, 3)",
+    "attention": 0.0014119361903431557,
+    "alpha": -1.4360686134280531
+  },
+  {
+    "rule": "advisedBy(A,B) :- yearsInProgram(A, 6)",
+    "attention": 0.001259947671056049,
+    "alpha": -1.5499603713098014
+  },
+  {
+    "rule": "advisedBy(A,B) :- yearsInProgram(A, 4)",
+    "attention": 0.001352846004745218,
+    "alpha": -1.4788200354229544
+  },
+  {
+    "rule": "advisedBy(A,B) :- yearsInProgram(A, 1)",
+    "attention": 0.0011094348855078024,
+    "alpha": -1.6771797869753449
+  },
+  {
+    "rule": "advisedBy(A,B) :- yearsInProgram(A, 5)",
+    "attention": 0.001362431402726467,
+    "alpha": -1.4717596608378065
+  },
+  {
+    "rule": "advisedBy(A,B) :- yearsInProgram(A, 7)",
+    "attention": 0.0012582875248690966,
+    "alpha": -1.5512788712101633
+  },
+  {
+    "rule": "advisedBy(A,B) :- yearsInProgram(A, 2)",
+    "attention": 0.0010661343529109535,
+    "alpha": -1.716991208075242
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "rule": "advisedBy(A,B) :- publication(V0, A), publication(V0, B)",
+    "tp": 25,
+    "fp": 4,
+    "score": 0.9090909090909091,
+    "prob": 0.8387096774193549
+  }
+]
