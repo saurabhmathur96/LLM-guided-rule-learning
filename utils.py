@@ -13,8 +13,17 @@ def parse_facts(text: str) -> List[str]:
 
 
 
+def _predicate_signature(term: str) -> str:
+    """Extract 'name/arity' from a Prolog term like 'sameauthor(a,b)' -> 'sameauthor/2'."""
+    m = re.match(r'(\w+)\(([^)]*)\)', term.strip().rstrip('.'))
+    if m:
+        arity = len(m.group(2).split(','))
+        return f"{m.group(1)}/{arity}"
+    return None
+
+
 class RuleEvaluator:
-    def __init__(self, facts, library_path=None):
+    def __init__(self, facts, library_path=None, examples=None):
         self.prolog = Prolog()
 
         if library_path is not None:
@@ -22,7 +31,20 @@ class RuleEvaluator:
 
         self.facts = facts
         for fact in facts:
-            self.prolog.assertz(fact.rstrip('.')) 
+            self.prolog.assertz(fact.rstrip('.'))
+
+        # Declare predicates from examples as dynamic so that
+        # queries for undefined predicates fail gracefully
+        if examples:
+            declared = set()
+            for ex in examples:
+                sig = _predicate_signature(ex)
+                if sig and sig not in declared:
+                    declared.add(sig)
+                    try:
+                        list(self.prolog.query(f"dynamic({sig})"))
+                    except Exception:
+                        pass 
     
     def apply_rule(self, rule_string: str, queries: List[str]):
         self.prolog.assertz(rule_string.rstrip('.'))

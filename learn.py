@@ -70,7 +70,8 @@ if __name__ == "__main__":
 
     # load facts
     facts = parse_facts((base_path / "train" / "bk.pl").read_text())
-    evaluator = RuleEvaluator(facts)
+    examples = [each["example"] for each in pos_bc + neg_bc]
+    evaluator = RuleEvaluator(facts, examples=examples)
         
     # compute regression output by evaluating rules
     current_reg = np.zeros(len(bc))
@@ -115,6 +116,10 @@ if __name__ == "__main__":
             for each in kb.rules
         ]
         best_rule, best_weights, min_error = find_best_rule(candidates, evaluator, examples, target_labels, prev_prob)
+
+        if best_rule is None:
+            print("No valid rule found in this iteration, skipping.")
+            continue
 
         best_rule["w0"], best_rule["w1"] = best_weights
         pprint.pprint(best_rule)
