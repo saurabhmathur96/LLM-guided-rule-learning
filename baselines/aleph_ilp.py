@@ -155,15 +155,25 @@ def _is_numeric(s: str) -> bool:
 # Candidate literal extraction
 # ---------------------------------------------------------------------------
 
-def _extract_candidate_literals(pos_bcs: List[Dict]) -> List[str]:
+def _extract_candidate_literals(
+    pos_bcs: List[Dict],
+    min_freq: int = 1,
+) -> List[str]:
     """
     Build the set of distinct variable-ized literals from all positive BCs.
 
     Each BC is variable-ized w.r.t. its own head example, then all
     variable-ized body literals are pooled.  Literals containing only
     anonymous variables ('_') are discarded (they carry no relational info).
+
+    Args:
+        pos_bcs:  List of positive bottom clause dicts.
+        min_freq: Minimum number of BCs a literal must appear in to be kept.
+                  Increasing this prunes rare literals and speeds up beam search
+                  at the cost of possibly missing uncommon but correct patterns.
+                  Recommended: 1 (default) for small datasets, 2-3 for large.
     """
-    seen: set = set()
+    counts: Dict[str, int] = {}
     for bc in pos_bcs:
         example = bc.get("example", bc.get("head", ""))
         body = bc.get("body", [])
@@ -173,13 +183,16 @@ def _extract_candidate_literals(pos_bcs: List[Dict]) -> List[str]:
             _, var_lits = _variableize_bc(example, body)
         except Exception:
             continue
+        bc_seen: set = set()
         for lit in var_lits:
-            # Skip literals that are all anonymous ('_')
             _, args = _parse_atom(lit)
             if args and all(a == "_" for a in args):
                 continue
-            seen.add(lit)
-    return sorted(seen)
+            if lit not in bc_seen:
+                counts[lit] = counts.get(lit, 0) + 1
+                bc_seen.add(lit)
+
+    return sorted(lit for lit, cnt in counts.items() if cnt >= min_freq)
 
 
 # ---------------------------------------------------------------------------
@@ -326,12 +339,14 @@ class AlephILP:
         max_body_literals: int = 3,
         min_pos_coverage: int = 2,
         min_link_count: int = 1,
+        min_freq: int = 1,
     ):
         self.max_rules = max_rules
         self.beam_width = beam_width
         self.max_body_literals = max_body_literals
         self.min_pos_coverage = min_pos_coverage
         self.min_link_count = min_link_count
+        self.min_freq = min_freq
 
         self.rules: List[Dict] = []
         self.train_prior: float = 0.5
@@ -362,10 +377,11 @@ class AlephILP:
         neg_mask = target_labels == 0
 
         # Build variable-ized hypothesis language from positive BCs
-        candidate_literals = _extract_candidate_literals(pos_bcs)
+        candidate_literals = _extract_candidate_literals(pos_bcs, min_freq=self.min_freq)
         logger.info(
             f"AlephILP: {n_pos} pos / {n_neg} neg | "
-            f"{len(candidate_literals)} variable-ized candidates | "
+            f"{len(candidate_literals)} variable-ized candidates "
+            f"(min_freq={self.min_freq}) | "
             f"beam_width={self.beam_width} | max_body={self.max_body_literals}"
         )
 
