@@ -18,6 +18,10 @@ Usage:
     # Uniform-sampling ablation (GRAIL with random example selection)
     python scripts/run_baseline.py --config configs/mutagen.yaml --baseline uniform_boost --iterations 30
 
+    # Traditional ILP (Aleph-style sequential covering + beam search)
+    python scripts/run_baseline.py --config configs/mutagen.yaml --baseline aleph_ilp
+    python scripts/run_baseline.py --config configs/mutagen.yaml --baseline aleph_ilp --max-rules 20 --beam-width 5
+
 Output is written to:
     results/<dataset>/<baseline_name>.json
 
@@ -45,6 +49,7 @@ from grail.metrics import compute_metrics
 from baselines.direct_llm import DirectLLMBaseline
 from baselines.one_shot import OneShotBaseline
 from baselines.random_boost import RandomBoost
+from baselines.aleph_ilp import AlephILP
 
 
 def setup_logging(level: str = "INFO"):
@@ -236,6 +241,69 @@ def run_boosting_baseline(
     return results
 
 
+def run_aleph_ilp(config: ExperimentConfig, args) -> list:
+    """
+    Traditional ILP: sequential covering + beam search (Aleph-style).
+
+    Learns definite clauses greedily; predicts using Laplace-smoothed
+    per-rule probabilities.  Iterative eval written after each rule.
+    """
+    logger = logging.getLogger("aleph_ilp")
+
+    # Training data
+    train_path  = config.data.train_path
+    model_path  = config.data.model_path
+    pos_bc      = json.loads((model_path / "pos_bc.json").read_text())
+    neg_bc      = json.loads((model_path / "neg_bc.json").read_text())
+    bc          = pos_bc + neg_bc
+    target_labels = np.concatenate([np.ones(len(pos_bc)), np.zeros(len(neg_bc))])
+    examples    = [e["example"] for e in bc]
+    train_facts = parse_facts((train_path / "bk.pl").read_text())
+    train_eval  = RuleEvaluator(train_facts)
+
+    # Test data
+    test_path  = config.data.test_path
+    test_pos   = parse_facts((test_path / "pos.pl").read_text())
+    test_neg   = parse_facts((test_path / "neg.pl").read_text())
+    test_facts = parse_facts((test_path / "bk.pl").read_text())
+    y_test     = np.concatenate([np.ones(len(test_pos)), np.zeros(len(test_neg))])
+    test_examples = test_pos + test_neg
+    test_eval  = RuleEvaluator(test_facts)
+
+    model = AlephILP(
+        max_rules=args.max_rules or config.boosting.max_iterations,
+        beam_width=args.beam_width,
+        max_body_literals=args.max_body_literals,
+        min_pos_coverage=args.min_pos_coverage,
+    )
+
+    eval_history = model.fit(
+        evaluator=train_eval,
+        examples=examples,
+        target_labels=target_labels,
+        pos_bcs=pos_bc,
+        eval_every=config.eval_every,
+        test_evaluator=test_eval,
+        test_examples=test_examples,
+        y_test=y_test,
+    )
+
+    # If eval_every > 1, ensure a final evaluation always appears
+    if not eval_history or eval_history[-1]["iteration"] != len(model.rules):
+        proba = model.predict_proba(test_eval, test_examples)
+        from grail.metrics import compute_metrics
+        m = compute_metrics(y_test, proba)
+        m["iteration"] = len(model.rules)
+        eval_history.append(m)
+        logger.info(
+            f"Final: AUC-ROC={m['auc_roc']:.4f} | "
+            f"AUC-PR={m['auc_pr']:.4f} | "
+            f"LogLoss={m['log_loss']:.4f}"
+        )
+
+    return eval_history, model.rule_summary()
+
+
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
@@ -245,7 +313,8 @@ def main():
     parser.add_argument("--config",    required=True,
                         help="Path to YAML config file")
     parser.add_argument("--baseline",  required=True,
-                        choices=["direct_llm", "one_shot", "random_boost", "uniform_boost"],
+                        choices=["direct_llm", "one_shot", "random_boost",
+                                 "uniform_boost", "aleph_ilp"],
                         help="Which baseline to run")
     parser.add_argument("--iterations", type=int, default=None,
                         help="Boosting iterations (random_boost / uniform_boost only)")
@@ -253,7 +322,14 @@ def main():
                         help="Number of rules for one_shot baseline")
     parser.add_argument("--max-body-literals", type=int, default=3,
                         dest="max_body_literals",
-                        help="Max literals per random rule (random_boost only)")
+                        help="Max body literals per rule (random_boost / aleph_ilp)")
+    parser.add_argument("--max-rules", type=int, default=None, dest="max_rules",
+                        help="Max rules to learn (aleph_ilp; default: max_iterations)")
+    parser.add_argument("--beam-width", type=int, default=5, dest="beam_width",
+                        help="Beam width for search (aleph_ilp; default: 5)")
+    parser.add_argument("--min-pos-coverage", type=int, default=2,
+                        dest="min_pos_coverage",
+                        help="Min positives a rule must cover (aleph_ilp; default: 2)")
     parser.add_argument("--log-level", default="INFO",
                         choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     args = parser.parse_args()
@@ -276,6 +352,8 @@ def main():
         results = run_boosting_baseline(config, args, use_llm=False)
     elif args.baseline == "uniform_boost":
         results = run_boosting_baseline(config, args, use_llm=True)
+    elif args.baseline == "aleph_ilp":
+        results, rules_summary = run_aleph_ilp(config, args)
 
     # Save metrics
     out_path = out_dir / f"{args.baseline}.json"
