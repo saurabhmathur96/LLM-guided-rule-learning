@@ -2,25 +2,25 @@
   {
     "chain": [
       "sister",
-      "parent"
+      "father"
     ],
-    "weight": -2.3142232519306565,
-    "rule_string": "sister \u2192 parent"
+    "weight": -2.4816024206320115,
+    "rule_string": "sister \u2192 father"
   },
   {
     "chain": [
       "sister",
-      "father"
+      "parent"
     ],
-    "weight": -2.3142232519306565,
-    "rule_string": "sister \u2192 father"
+    "weight": -2.4816024206320115,
+    "rule_string": "sister \u2192 parent"
   },
   {
     "chain": [
       "brother",
       "father"
     ],
-    "weight": 2.162668628779761,
+    "weight": 2.307538018525653,
     "rule_string": "brother \u2192 father"
   },
   {
@@ -29,7 +29,7 @@
       "grandparent_inv",
       "grandparent"
     ],
-    "weight": -1.7015544299932848,
+    "weight": -1.808552818814675,
     "rule_string": "parent \u2192 grandparent_inv \u2192 grandparent"
   },
   {
@@ -37,7 +37,7 @@
       "brother",
       "parent"
     ],
-    "weight": 1.6806507924454759,
+    "weight": 1.8040771989229998,
     "rule_string": "brother \u2192 parent"
   },
   {
@@ -46,41 +46,24 @@
       "grandparent",
       "sister_inv"
     ],
-    "weight": 0.9682869937271378,
+    "weight": 1.0173949968240756,
     "rule_string": "parent_inv \u2192 grandparent \u2192 sister_inv"
+  },
+  {
+    "chain": [
+      "sister_inv",
+      "parent"
+    ],
+    "weight": 0.7843092999101684,
+    "rule_string": "sister_inv \u2192 parent"
   },
   {
     "chain": [
       "sibling_inv",
       "mother"
     ],
-    "weight": 0.6348301301468587,
+    "weight": 0.7843092999101684,
     "rule_string": "sibling_inv \u2192 mother"
-  },
-  {
-    "chain": [
-      "sister_inv",
-      "mother"
-    ],
-    "weight": 0.6348301301468587,
-    "rule_string": "sister_inv \u2192 mother"
-  },
-  {
-    "chain": [
-      "sister_inv",
-      "parent"
-    ],
-    "weight": 0.6348301301468587,
-    "rule_string": "sister_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "father",
-      "mother"
-    ],
-    "weight": 0.6348301301468587,
-    "rule_string": "parent_inv \u2192 father \u2192 mother"
   },
   {
     "chain": [
@@ -88,68 +71,40 @@
       "parent",
       "mother"
     ],
-    "weight": 0.6348301301468587,
+    "weight": 0.7843092999101684,
     "rule_string": "parent_inv \u2192 parent \u2192 mother"
   },
   {
     "chain": [
-      "parent_inv",
-      "mother",
+      "sister_inv",
       "mother"
     ],
-    "weight": 0.6348301301468587,
-    "rule_string": "parent_inv \u2192 mother \u2192 mother"
-  },
-  {
-    "chain": [
-      "sibling",
-      "mother"
-    ],
-    "weight": 0.6348301301468587,
-    "rule_string": "sibling \u2192 mother"
+    "weight": 0.7843092999101684,
+    "rule_string": "sister_inv \u2192 mother"
   },
   {
     "chain": [
       "brother",
       "mother"
     ],
-    "weight": 0.6348301301468587,
+    "weight": 0.7843092999101684,
     "rule_string": "brother \u2192 mother"
   },
   {
     "chain": [
-      "parent_inv",
-      "grandparent",
-      "brother"
+      "sibling",
+      "mother"
     ],
-    "weight": 0.5036922365246795,
-    "rule_string": "parent_inv \u2192 grandparent \u2192 brother"
+    "weight": 0.7843092999101684,
+    "rule_string": "sibling \u2192 mother"
   },
   {
     "chain": [
       "parent_inv",
-      "grandparent",
-      "sibling_inv"
-    ],
-    "weight": 0.4421757431239551,
-    "rule_string": "parent_inv \u2192 grandparent \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "mother_inv",
       "grandparent"
     ],
-    "weight": 0.4421757431239551,
-    "rule_string": "mother_inv \u2192 grandparent"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "grandparent",
-      "sibling"
-    ],
-    "weight": 0.4421757431239551,
-    "rule_string": "parent_inv \u2192 grandparent \u2192 sibling"
+    "weight": 0.5359474283954597,
+    "rule_string": "parent_inv \u2192 grandparent"
   },
   {
     "chain": [
@@ -157,7 +112,7 @@
       "parent",
       "parent"
     ],
-    "weight": 0.4421757431239551,
+    "weight": 0.5359474283954597,
     "rule_string": "parent_inv \u2192 parent \u2192 parent"
   },
   {
@@ -165,16 +120,34 @@
       "father_inv",
       "grandparent"
     ],
-    "weight": 0.4421757431239551,
+    "weight": 0.5359474283954597,
     "rule_string": "father_inv \u2192 grandparent"
   },
   {
     "chain": [
       "parent_inv",
+      "grandparent",
+      "sibling_inv"
+    ],
+    "weight": 0.5359474283954597,
+    "rule_string": "parent_inv \u2192 grandparent \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "grandparent",
+      "sibling"
+    ],
+    "weight": 0.5359474283954597,
+    "rule_string": "parent_inv \u2192 grandparent \u2192 sibling"
+  },
+  {
+    "chain": [
+      "mother_inv",
       "grandparent"
     ],
-    "weight": 0.4421757431239551,
-    "rule_string": "parent_inv \u2192 grandparent"
+    "weight": 0.5359474283954597,
+    "rule_string": "mother_inv \u2192 grandparent"
   },
   {
     "chain": [
@@ -182,24 +155,33 @@
       "mother",
       "parent"
     ],
-    "weight": 0.4421757431239551,
+    "weight": 0.5359474283954597,
     "rule_string": "parent_inv \u2192 mother \u2192 parent"
   },
   {
     "chain": [
       "parent_inv",
-      "father",
+      "sibling",
       "parent"
     ],
-    "weight": 0.4421757431239551,
-    "rule_string": "parent_inv \u2192 father \u2192 parent"
+    "weight": -0.5328633155894964,
+    "rule_string": "parent_inv \u2192 sibling \u2192 parent"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "sibling_inv",
+      "parent"
+    ],
+    "weight": -0.5328633155894964,
+    "rule_string": "parent_inv \u2192 sibling_inv \u2192 parent"
   },
   {
     "chain": [
       "sibling",
       "parent"
     ],
-    "weight": 0.4315544753330589,
+    "weight": 0.5207020314473256,
     "rule_string": "sibling \u2192 parent"
   },
   {
@@ -207,97 +189,34 @@
       "sibling_inv",
       "parent"
     ],
-    "weight": 0.4315544753330589,
+    "weight": 0.5207020314473256,
     "rule_string": "sibling_inv \u2192 parent"
   },
   {
     "chain": [
-      "parent_inv",
-      "sibling_inv",
-      "parent"
-    ],
-    "weight": -0.31634843455823164,
-    "rule_string": "parent_inv \u2192 sibling_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "sibling",
-      "parent"
-    ],
-    "weight": -0.31634843455823164,
-    "rule_string": "parent_inv \u2192 sibling \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "father_inv",
-      "grandparent"
-    ],
-    "weight": -0.306637807855297,
-    "rule_string": "parent_inv \u2192 father_inv \u2192 grandparent"
-  },
-  {
-    "chain": [
-      "grandparent_inv",
-      "grandparent",
-      "sibling"
-    ],
-    "weight": -0.306637807855297,
-    "rule_string": "grandparent_inv \u2192 grandparent \u2192 sibling"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "mother_inv",
-      "grandparent"
-    ],
-    "weight": -0.306637807855297,
-    "rule_string": "parent_inv \u2192 mother_inv \u2192 grandparent"
-  },
-  {
-    "chain": [
-      "grandparent_inv",
-      "grandparent",
-      "sibling_inv"
-    ],
-    "weight": -0.306637807855297,
-    "rule_string": "grandparent_inv \u2192 grandparent \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "grandparent_inv",
-      "mother",
-      "parent"
-    ],
-    "weight": -0.306637807855297,
-    "rule_string": "grandparent_inv \u2192 mother \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "parent_inv",
-      "grandparent"
-    ],
-    "weight": -0.306637807855297,
-    "rule_string": "parent_inv \u2192 parent_inv \u2192 grandparent"
-  },
-  {
-    "chain": [
       "grandparent_inv",
       "grandparent"
     ],
-    "weight": -0.306637807855297,
+    "weight": -0.5196293561869603,
     "rule_string": "grandparent_inv \u2192 grandparent"
   },
   {
     "chain": [
-      "grandparent_inv",
-      "parent",
-      "parent"
+      "parent_inv",
+      "parent_inv",
+      "grandparent"
     ],
-    "weight": -0.306637807855297,
-    "rule_string": "grandparent_inv \u2192 parent \u2192 parent"
+    "weight": -0.5196293561869603,
+    "rule_string": "parent_inv \u2192 parent_inv \u2192 grandparent"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "grandparent",
+      "brother"
+    ],
+    "weight": 0.5108480402971753,
+    "rule_string": "parent_inv \u2192 grandparent \u2192 brother"
   },
   {
     "chain": [
@@ -305,26 +224,17 @@
       "brother",
       "parent"
     ],
-    "weight": -0.3012041794579572,
+    "weight": -0.5044945751274058,
     "rule_string": "parent_inv \u2192 brother \u2192 parent"
   },
   {
     "chain": [
-      "grandparent_inv",
-      "grandparent",
-      "sister"
+      "parent_inv",
+      "brother_inv",
+      "father"
     ],
-    "weight": -0.30100570561524576,
-    "rule_string": "grandparent_inv \u2192 grandparent \u2192 sister"
-  },
-  {
-    "chain": [
-      "grandparent_inv",
-      "grandparent",
-      "brother_inv"
-    ],
-    "weight": -0.30100570561524576,
-    "rule_string": "grandparent_inv \u2192 grandparent \u2192 brother_inv"
+    "weight": -0.4657540076140524,
+    "rule_string": "parent_inv \u2192 brother_inv \u2192 father"
   },
   {
     "chain": [
@@ -332,17 +242,8 @@
       "brother_inv",
       "parent"
     ],
-    "weight": -0.275335024435518,
+    "weight": -0.4657540076140524,
     "rule_string": "parent_inv \u2192 brother_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "sibling_inv",
-      "father"
-    ],
-    "weight": -0.275335024435518,
-    "rule_string": "parent_inv \u2192 sibling_inv \u2192 father"
   },
   {
     "chain": [
@@ -350,17 +251,26 @@
       "sibling",
       "father"
     ],
-    "weight": -0.275335024435518,
+    "weight": -0.4657540076140524,
     "rule_string": "parent_inv \u2192 sibling \u2192 father"
   },
   {
     "chain": [
       "parent_inv",
-      "brother_inv",
+      "sibling_inv",
       "father"
     ],
-    "weight": -0.275335024435518,
-    "rule_string": "parent_inv \u2192 brother_inv \u2192 father"
+    "weight": -0.4657540076140524,
+    "rule_string": "parent_inv \u2192 sibling_inv \u2192 father"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "sister_inv",
+      "parent"
+    ],
+    "weight": -0.4562907304725055,
+    "rule_string": "parent_inv \u2192 sister_inv \u2192 parent"
   },
   {
     "chain": [
@@ -368,7 +278,7 @@
       "sister_inv",
       "mother"
     ],
-    "weight": -0.2739822347789668,
+    "weight": -0.4562907304725055,
     "rule_string": "parent_inv \u2192 sister_inv \u2192 mother"
   },
   {
@@ -377,7 +287,7 @@
       "sibling",
       "mother"
     ],
-    "weight": -0.2739822347789668,
+    "weight": -0.4562907304725055,
     "rule_string": "parent_inv \u2192 sibling \u2192 mother"
   },
   {
@@ -386,26 +296,8 @@
       "sibling_inv",
       "mother"
     ],
-    "weight": -0.2739822347789668,
+    "weight": -0.4562907304725055,
     "rule_string": "parent_inv \u2192 sibling_inv \u2192 mother"
-  },
-  {
-    "chain": [
-      "grandparent_inv",
-      "mother",
-      "mother"
-    ],
-    "weight": -0.2739822347789668,
-    "rule_string": "grandparent_inv \u2192 mother \u2192 mother"
-  },
-  {
-    "chain": [
-      "grandparent_inv",
-      "parent",
-      "mother"
-    ],
-    "weight": -0.2739822347789668,
-    "rule_string": "grandparent_inv \u2192 parent \u2192 mother"
   },
   {
     "chain": [
@@ -413,382 +305,16 @@
       "brother",
       "mother"
     ],
-    "weight": -0.2739822347789668,
+    "weight": -0.4562907304725055,
     "rule_string": "parent_inv \u2192 brother \u2192 mother"
   },
   {
     "chain": [
       "parent_inv",
-      "sister_inv",
-      "parent"
-    ],
-    "weight": -0.2739822347789668,
-    "rule_string": "parent_inv \u2192 sister_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "grandparent_inv",
-      "parent",
-      "father"
-    ],
-    "weight": -0.2706568270576092,
-    "rule_string": "grandparent_inv \u2192 parent \u2192 father"
-  },
-  {
-    "chain": [
-      "grandparent_inv",
-      "mother",
-      "father"
-    ],
-    "weight": -0.2706568270576092,
-    "rule_string": "grandparent_inv \u2192 mother \u2192 father"
-  },
-  {
-    "chain": [
-      "parent"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent"
-  },
-  {
-    "chain": [
-      "father",
-      "sibling_inv"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "father \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "father",
-      "sibling"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "father \u2192 sibling"
-  },
-  {
-    "chain": [
-      "parent",
-      "sister",
-      "sibling"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 sister \u2192 sibling"
-  },
-  {
-    "chain": [
-      "parent",
-      "sister",
-      "sibling_inv"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 sister \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "sister",
-      "brother"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 sister \u2192 brother"
-  },
-  {
-    "chain": [
-      "parent",
-      "parent_inv",
-      "father"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 parent_inv \u2192 father"
-  },
-  {
-    "chain": [
-      "parent",
-      "parent_inv",
-      "mother"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 parent_inv \u2192 mother"
-  },
-  {
-    "chain": [
-      "father",
-      "brother"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "father \u2192 brother"
-  },
-  {
-    "chain": [
-      "parent",
-      "parent_inv",
-      "parent"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 parent_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling",
-      "brother"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 sibling \u2192 brother"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling",
-      "sibling_inv"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 sibling \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling_inv",
-      "brother"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 sibling_inv \u2192 brother"
-  },
-  {
-    "chain": [
-      "parent",
-      "mother_inv",
-      "parent"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 mother_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling",
-      "sibling"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 sibling \u2192 sibling"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling_inv",
-      "sibling_inv"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 sibling_inv \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling_inv",
-      "sibling"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 sibling_inv \u2192 sibling"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother_inv",
-      "brother"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 brother_inv \u2192 brother"
-  },
-  {
-    "chain": [
-      "parent",
-      "mother_inv",
-      "mother"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 mother_inv \u2192 mother"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother",
-      "sibling"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 brother \u2192 sibling"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother",
-      "sibling_inv"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 brother \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother",
-      "brother"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 brother \u2192 brother"
-  },
-  {
-    "chain": [
-      "parent",
-      "father_inv",
-      "parent"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 father_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother_inv",
-      "sibling"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 brother_inv \u2192 sibling"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother_inv",
-      "sibling_inv"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 brother_inv \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 brother"
-  },
-  {
-    "chain": [
-      "parent",
-      "father_inv",
-      "father"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 father_inv \u2192 father"
-  },
-  {
-    "chain": [
-      "father"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "father"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling_inv"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling"
-    ],
-    "weight": -0.22963624579337907,
-    "rule_string": "parent \u2192 sibling"
-  },
-  {
-    "chain": [
-      "grandparent_inv",
-      "grandparent",
-      "sister_inv"
-    ],
-    "weight": -0.22835984482378058,
-    "rule_string": "grandparent_inv \u2192 grandparent \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "grandparent_inv",
-      "grandparent",
-      "brother"
-    ],
-    "weight": -0.22835984482378058,
-    "rule_string": "grandparent_inv \u2192 grandparent \u2192 brother"
-  },
-  {
-    "chain": [
-      "parent",
-      "sister_inv"
-    ],
-    "weight": -0.21386335519626293,
-    "rule_string": "parent \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother_inv",
-      "sister_inv"
-    ],
-    "weight": -0.21386335519626293,
-    "rule_string": "parent \u2192 brother_inv \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling",
-      "sister_inv"
-    ],
-    "weight": -0.21386335519626293,
-    "rule_string": "parent \u2192 sibling \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother",
-      "sister_inv"
-    ],
-    "weight": -0.21386335519626293,
-    "rule_string": "parent \u2192 brother \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "sister",
-      "sister_inv"
-    ],
-    "weight": -0.21386335519626293,
-    "rule_string": "parent \u2192 sister \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling_inv",
-      "sister_inv"
-    ],
-    "weight": -0.21386335519626293,
-    "rule_string": "parent \u2192 sibling_inv \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "father",
-      "sister_inv"
-    ],
-    "weight": -0.21386335519626293,
-    "rule_string": "father \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "parent_inv",
       "sister",
       "parent"
     ],
-    "weight": -0.20851459966037664,
+    "weight": -0.35400820561229346,
     "rule_string": "parent_inv \u2192 sister \u2192 parent"
   },
   {
@@ -797,7 +323,7 @@
       "sister",
       "father"
     ],
-    "weight": -0.20851459966037664,
+    "weight": -0.35400820561229346,
     "rule_string": "parent_inv \u2192 sister \u2192 father"
   },
   {
@@ -806,26 +332,41 @@
       "brother",
       "father"
     ],
-    "weight": -0.20664045289693436,
+    "weight": -0.3458980623624104,
     "rule_string": "parent_inv \u2192 brother \u2192 father"
   },
   {
     "chain": [
-      "parent_inv",
-      "grandparent",
-      "sister"
+      "parent",
+      "parent",
+      "sibling_inv"
     ],
-    "weight": -0.185581352454361,
-    "rule_string": "parent_inv \u2192 grandparent \u2192 sister"
+    "weight": -0.2308644236814455,
+    "rule_string": "parent \u2192 parent \u2192 sibling_inv"
   },
   {
     "chain": [
-      "parent_inv",
-      "grandparent",
-      "brother_inv"
+      "father",
+      "parent"
     ],
-    "weight": -0.185581352454361,
-    "rule_string": "parent_inv \u2192 grandparent \u2192 brother_inv"
+    "weight": -0.2308644236814455,
+    "rule_string": "father \u2192 parent"
+  },
+  {
+    "chain": [
+      "parent",
+      "parent",
+      "sibling"
+    ],
+    "weight": -0.2308644236814455,
+    "rule_string": "parent \u2192 parent \u2192 sibling"
+  },
+  {
+    "chain": [
+      "grandparent"
+    ],
+    "weight": -0.2308644236814455,
+    "rule_string": "grandparent"
   },
   {
     "chain": [
@@ -833,95 +374,16 @@
       "father_inv",
       "grandparent"
     ],
-    "weight": -0.1553865329632547,
+    "weight": -0.2308644236814455,
     "rule_string": "parent \u2192 father_inv \u2192 grandparent"
   },
   {
     "chain": [
-      "grandparent",
-      "sibling"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 sibling"
-  },
-  {
-    "chain": [
       "parent",
       "parent"
     ],
-    "weight": -0.1553865329632547,
+    "weight": -0.2308644236814455,
     "rule_string": "parent \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent",
-      "mother_inv",
-      "grandparent"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "parent \u2192 mother_inv \u2192 grandparent"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "father_inv",
-      "father"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 father_inv \u2192 father"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "mother_inv",
-      "parent"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 mother_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "mother_inv",
-      "mother"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 mother_inv \u2192 mother"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "sibling_inv"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "father_inv",
-      "parent"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 father_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling_inv",
-      "parent"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "parent \u2192 sibling_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling",
-      "parent"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "parent \u2192 sibling \u2192 parent"
   },
   {
     "chain": [
@@ -929,7 +391,7 @@
       "brother",
       "parent"
     ],
-    "weight": -0.1553865329632547,
+    "weight": -0.2308644236814455,
     "rule_string": "parent \u2192 brother \u2192 parent"
   },
   {
@@ -938,361 +400,450 @@
       "parent_inv",
       "grandparent"
     ],
-    "weight": -0.1553865329632547,
+    "weight": -0.2308644236814455,
     "rule_string": "parent \u2192 parent_inv \u2192 grandparent"
   },
   {
     "chain": [
       "grandparent",
-      "parent_inv",
-      "parent"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 parent_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent",
-      "parent",
       "sibling"
     ],
-    "weight": -0.1553865329632547,
-    "rule_string": "parent \u2192 parent \u2192 sibling"
+    "weight": -0.2308644236814455,
+    "rule_string": "grandparent \u2192 sibling"
   },
   {
     "chain": [
       "parent",
-      "parent",
-      "sibling_inv"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "parent \u2192 parent \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "parent_inv",
-      "father"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 parent_inv \u2192 father"
-  },
-  {
-    "chain": [
-      "grandparent",
       "sibling",
-      "sibling_inv"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 sibling \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "sibling",
-      "sibling"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 sibling \u2192 sibling"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "grandparent_inv",
-      "grandparent"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 grandparent_inv \u2192 grandparent"
-  },
-  {
-    "chain": [
-      "grandparent"
-    ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent"
-  },
-  {
-    "chain": [
-      "father",
       "parent"
     ],
-    "weight": -0.1553865329632547,
-    "rule_string": "father \u2192 parent"
+    "weight": -0.2308644236814455,
+    "rule_string": "parent \u2192 sibling \u2192 parent"
   },
   {
     "chain": [
       "grandparent",
-      "parent_inv",
-      "mother"
+      "sibling_inv"
     ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 parent_inv \u2192 mother"
+    "weight": -0.2308644236814455,
+    "rule_string": "grandparent \u2192 sibling_inv"
   },
   {
     "chain": [
-      "grandparent",
+      "parent",
+      "sibling_inv",
+      "parent"
+    ],
+    "weight": -0.2308644236814455,
+    "rule_string": "parent \u2192 sibling_inv \u2192 parent"
+  },
+  {
+    "chain": [
+      "parent",
+      "mother_inv",
+      "grandparent"
+    ],
+    "weight": -0.2308644236814455,
+    "rule_string": "parent \u2192 mother_inv \u2192 grandparent"
+  },
+  {
+    "chain": [
+      "parent",
       "sibling_inv",
       "sibling"
     ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 sibling_inv \u2192 sibling"
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 sibling_inv \u2192 sibling"
   },
   {
     "chain": [
-      "grandparent",
+      "parent",
+      "brother",
+      "sibling"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 brother \u2192 sibling"
+  },
+  {
+    "chain": [
+      "parent",
+      "sibling_inv",
+      "brother"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 sibling_inv \u2192 brother"
+  },
+  {
+    "chain": [
+      "parent",
+      "sibling",
+      "sibling_inv"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 sibling \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "parent",
       "sibling_inv",
       "sibling_inv"
     ],
-    "weight": -0.1553865329632547,
-    "rule_string": "grandparent \u2192 sibling_inv \u2192 sibling_inv"
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 sibling_inv \u2192 sibling_inv"
   },
   {
     "chain": [
-      "parent_inv",
-      "mother",
-      "sibling"
-    ],
-    "weight": -0.15321611425481885,
-    "rule_string": "parent_inv \u2192 mother \u2192 sibling"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "mother",
+      "parent",
+      "sibling",
       "brother"
     ],
-    "weight": -0.15321611425481885,
-    "rule_string": "parent_inv \u2192 mother \u2192 brother"
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 sibling \u2192 brother"
   },
   {
     "chain": [
-      "parent_inv",
       "parent"
     ],
-    "weight": -0.15321611425481885,
-    "rule_string": "parent_inv \u2192 parent"
+    "weight": -0.22580918002840533,
+    "rule_string": "parent"
   },
   {
     "chain": [
+      "parent",
+      "sibling",
+      "sibling"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 sibling \u2192 sibling"
+  },
+  {
+    "chain": [
+      "parent",
+      "sister",
       "brother"
     ],
-    "weight": -0.15321611425481885,
-    "rule_string": "brother"
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 sister \u2192 brother"
   },
   {
     "chain": [
+      "parent",
+      "sister",
+      "sibling_inv"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 sister \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "sister",
+      "sibling"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 sister \u2192 sibling"
+  },
+  {
+    "chain": [
+      "parent",
+      "parent_inv",
+      "father"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 parent_inv \u2192 father"
+  },
+  {
+    "chain": [
+      "parent",
       "parent_inv",
       "mother"
     ],
-    "weight": -0.15321611425481885,
-    "rule_string": "parent_inv \u2192 mother"
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 parent_inv \u2192 mother"
   },
   {
     "chain": [
+      "parent",
       "parent_inv",
+      "parent"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 parent_inv \u2192 parent"
+  },
+  {
+    "chain": [
+      "father",
+      "brother"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "father \u2192 brother"
+  },
+  {
+    "chain": [
+      "father",
+      "sibling_inv"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "father \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "father",
+      "sibling"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "father \u2192 sibling"
+  },
+  {
+    "chain": [
+      "parent",
+      "brother",
+      "sibling_inv"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 brother \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "brother",
+      "brother"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 brother \u2192 brother"
+  },
+  {
+    "chain": [
+      "parent",
+      "sibling"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 sibling"
+  },
+  {
+    "chain": [
+      "parent",
+      "sibling_inv"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "mother_inv",
+      "mother"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 mother_inv \u2192 mother"
+  },
+  {
+    "chain": [
+      "parent",
+      "mother_inv",
+      "parent"
+    ],
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 mother_inv \u2192 parent"
+  },
+  {
+    "chain": [
       "father"
     ],
-    "weight": -0.15321611425481885,
-    "rule_string": "parent_inv \u2192 father"
+    "weight": -0.22580918002840533,
+    "rule_string": "father"
   },
   {
     "chain": [
-      "sibling_inv"
-    ],
-    "weight": -0.15321611425481885,
-    "rule_string": "sibling_inv"
-  },
-  {
-    "chain": [
-      "parent_inv",
       "parent",
-      "sibling_inv"
-    ],
-    "weight": -0.15321611425481885,
-    "rule_string": "parent_inv \u2192 parent \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "parent",
+      "brother_inv",
       "sibling"
     ],
-    "weight": -0.15321611425481885,
-    "rule_string": "parent_inv \u2192 parent \u2192 sibling"
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 brother_inv \u2192 sibling"
   },
   {
     "chain": [
-      "parent_inv",
-      "father",
+      "parent",
+      "brother_inv",
       "sibling_inv"
     ],
-    "weight": -0.15321611425481885,
-    "rule_string": "parent_inv \u2192 father \u2192 sibling_inv"
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 brother_inv \u2192 sibling_inv"
   },
   {
     "chain": [
-      "parent_inv",
-      "father",
-      "sibling"
-    ],
-    "weight": -0.15321611425481885,
-    "rule_string": "parent_inv \u2192 father \u2192 sibling"
-  },
-  {
-    "chain": [
+      "parent",
       "father_inv",
       "parent"
     ],
-    "weight": -0.15321611425481885,
-    "rule_string": "father_inv \u2192 parent"
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 father_inv \u2192 parent"
   },
   {
     "chain": [
-      "father_inv",
-      "father"
+      "parent",
+      "brother_inv",
+      "brother"
     ],
-    "weight": -0.15321611425481885,
-    "rule_string": "father_inv \u2192 father"
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 brother_inv \u2192 brother"
   },
   {
     "chain": [
-      "sibling"
-    ],
-    "weight": -0.15321611425481885,
-    "rule_string": "sibling"
-  },
-  {
-    "chain": [
-      "parent_inv",
       "parent",
       "brother"
     ],
-    "weight": -0.15321611425481885,
-    "rule_string": "parent_inv \u2192 parent \u2192 brother"
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 brother"
   },
   {
     "chain": [
-      "parent_inv",
-      "mother",
-      "sibling_inv"
+      "parent",
+      "father_inv",
+      "father"
     ],
-    "weight": -0.15321611425481885,
-    "rule_string": "parent_inv \u2192 mother \u2192 sibling_inv"
+    "weight": -0.22580918002840533,
+    "rule_string": "parent \u2192 father_inv \u2192 father"
   },
   {
     "chain": [
       "mother_inv",
-      "mother"
-    ],
-    "weight": -0.15321611425481885,
-    "rule_string": "mother_inv \u2192 mother"
-  },
-  {
-    "chain": [
-      "mother_inv",
       "parent"
     ],
-    "weight": -0.15321611425481885,
+    "weight": -0.21351277913751224,
     "rule_string": "mother_inv \u2192 parent"
   },
   {
     "chain": [
       "parent_inv",
-      "father",
+      "parent",
       "brother"
     ],
-    "weight": -0.15321611425481885,
-    "rule_string": "parent_inv \u2192 father \u2192 brother"
+    "weight": -0.21351277913751224,
+    "rule_string": "parent_inv \u2192 parent \u2192 brother"
   },
   {
     "chain": [
-      "grandparent",
-      "sister_inv",
+      "parent_inv",
+      "parent",
       "sibling"
     ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 sister_inv \u2192 sibling"
+    "weight": -0.21351277913751224,
+    "rule_string": "parent_inv \u2192 parent \u2192 sibling"
   },
   {
     "chain": [
-      "grandparent",
-      "sister_inv",
-      "brother_inv"
+      "brother"
     ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 sister_inv \u2192 brother_inv"
+    "weight": -0.21351277913751224,
+    "rule_string": "brother"
   },
   {
     "chain": [
-      "grandparent",
-      "sister_inv",
-      "sister"
+      "mother_inv",
+      "mother"
     ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 sister_inv \u2192 sister"
+    "weight": -0.21351277913751224,
+    "rule_string": "mother_inv \u2192 mother"
   },
   {
     "chain": [
-      "grandparent",
-      "sister_inv",
+      "parent_inv",
+      "mother",
+      "brother"
+    ],
+    "weight": -0.21351277913751224,
+    "rule_string": "parent_inv \u2192 mother \u2192 brother"
+  },
+  {
+    "chain": [
       "sibling_inv"
     ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 sister_inv \u2192 sibling_inv"
+    "weight": -0.21351277913751224,
+    "rule_string": "sibling_inv"
   },
   {
     "chain": [
-      "grandparent",
-      "brother",
       "sibling"
     ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 brother \u2192 sibling"
+    "weight": -0.21351277913751224,
+    "rule_string": "sibling"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "father"
+    ],
+    "weight": -0.21351277913751224,
+    "rule_string": "parent_inv \u2192 father"
+  },
+  {
+    "chain": [
+      "father_inv",
+      "parent"
+    ],
+    "weight": -0.21351277913751224,
+    "rule_string": "father_inv \u2192 parent"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "parent",
+      "sibling_inv"
+    ],
+    "weight": -0.21351277913751224,
+    "rule_string": "parent_inv \u2192 parent \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "mother",
+      "sibling"
+    ],
+    "weight": -0.21351277913751224,
+    "rule_string": "parent_inv \u2192 mother \u2192 sibling"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "mother"
+    ],
+    "weight": -0.21351277913751224,
+    "rule_string": "parent_inv \u2192 mother"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "mother",
+      "sibling_inv"
+    ],
+    "weight": -0.21351277913751224,
+    "rule_string": "parent_inv \u2192 mother \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "father_inv",
+      "father"
+    ],
+    "weight": -0.21351277913751224,
+    "rule_string": "father_inv \u2192 father"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "parent"
+    ],
+    "weight": -0.21351277913751224,
+    "rule_string": "parent_inv \u2192 parent"
   },
   {
     "chain": [
       "grandparent",
-      "brother",
       "brother_inv"
     ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 brother \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "brother",
-      "sister"
-    ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 brother \u2192 sister"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "sibling",
-      "brother_inv"
-    ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 sibling \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "parent",
-      "brother_inv"
-    ],
-    "weight": -0.14223960976793334,
-    "rule_string": "parent \u2192 parent \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "sibling_inv",
-      "sister"
-    ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 sibling_inv \u2192 sister"
+    "weight": -0.2078002949482919,
+    "rule_string": "grandparent \u2192 brother_inv"
   },
   {
     "chain": [
@@ -1300,58 +851,372 @@
       "parent",
       "sister"
     ],
-    "weight": -0.14223960976793334,
+    "weight": -0.2078002949482919,
     "rule_string": "parent \u2192 parent \u2192 sister"
   },
   {
     "chain": [
       "grandparent",
-      "sibling",
       "sister"
     ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 sibling \u2192 sister"
+    "weight": -0.2078002949482919,
+    "rule_string": "grandparent \u2192 sister"
   },
   {
     "chain": [
-      "grandparent",
+      "parent",
+      "parent",
       "brother_inv"
     ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 brother_inv"
+    "weight": -0.2078002949482919,
+    "rule_string": "parent \u2192 parent \u2192 brother_inv"
   },
   {
     "chain": [
-      "grandparent",
+      "father",
+      "sister_inv"
+    ],
+    "weight": -0.20400095156085757,
+    "rule_string": "father \u2192 sister_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "sister_inv"
+    ],
+    "weight": -0.20400095156085757,
+    "rule_string": "parent \u2192 sister_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "sister",
+      "sister_inv"
+    ],
+    "weight": -0.20400095156085757,
+    "rule_string": "parent \u2192 sister \u2192 sister_inv"
+  },
+  {
+    "chain": [
+      "parent",
       "sibling_inv",
-      "brother_inv"
+      "sister_inv"
     ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 sibling_inv \u2192 brother_inv"
+    "weight": -0.20400095156085757,
+    "rule_string": "parent \u2192 sibling_inv \u2192 sister_inv"
   },
   {
     "chain": [
-      "grandparent",
+      "parent",
+      "sibling",
+      "sister_inv"
+    ],
+    "weight": -0.20400095156085757,
+    "rule_string": "parent \u2192 sibling \u2192 sister_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "brother_inv",
+      "sister_inv"
+    ],
+    "weight": -0.20400095156085757,
+    "rule_string": "parent \u2192 brother_inv \u2192 sister_inv"
+  },
+  {
+    "chain": [
+      "parent",
       "brother",
+      "sister_inv"
+    ],
+    "weight": -0.20400095156085757,
+    "rule_string": "parent \u2192 brother \u2192 sister_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "sister_inv",
+      "mother"
+    ],
+    "weight": -0.19770733147300393,
+    "rule_string": "parent \u2192 sister_inv \u2192 mother"
+  },
+  {
+    "chain": [
+      "parent",
+      "brother",
+      "mother"
+    ],
+    "weight": -0.19770733147300393,
+    "rule_string": "parent \u2192 brother \u2192 mother"
+  },
+  {
+    "chain": [
+      "parent",
+      "sibling_inv",
+      "mother"
+    ],
+    "weight": -0.19770733147300393,
+    "rule_string": "parent \u2192 sibling_inv \u2192 mother"
+  },
+  {
+    "chain": [
+      "parent",
+      "mother"
+    ],
+    "weight": -0.19770733147300393,
+    "rule_string": "parent \u2192 mother"
+  },
+  {
+    "chain": [
+      "parent",
+      "sister_inv",
+      "parent"
+    ],
+    "weight": -0.19770733147300393,
+    "rule_string": "parent \u2192 sister_inv \u2192 parent"
+  },
+  {
+    "chain": [
+      "parent",
+      "sibling",
+      "mother"
+    ],
+    "weight": -0.19770733147300393,
+    "rule_string": "parent \u2192 sibling \u2192 mother"
+  },
+  {
+    "chain": [
+      "father",
+      "mother"
+    ],
+    "weight": -0.19770733147300393,
+    "rule_string": "father \u2192 mother"
+  },
+  {
+    "chain": [
+      "parent",
+      "mother",
+      "sibling"
+    ],
+    "weight": -0.19770733147300393,
+    "rule_string": "parent \u2192 mother \u2192 sibling"
+  },
+  {
+    "chain": [
+      "parent",
+      "mother",
       "sibling_inv"
     ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 brother \u2192 sibling_inv"
+    "weight": -0.19770733147300393,
+    "rule_string": "parent \u2192 mother \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "mother",
+      "sister_inv"
+    ],
+    "weight": -0.19698776537215312,
+    "rule_string": "parent_inv \u2192 mother \u2192 sister_inv"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "parent",
+      "sister_inv"
+    ],
+    "weight": -0.19698776537215312,
+    "rule_string": "parent_inv \u2192 parent \u2192 sister_inv"
+  },
+  {
+    "chain": [
+      "sister_inv"
+    ],
+    "weight": -0.19698776537215312,
+    "rule_string": "sister_inv"
   },
   {
     "chain": [
       "grandparent",
+      "brother"
+    ],
+    "weight": -0.1791553566848703,
+    "rule_string": "grandparent \u2192 brother"
+  },
+  {
+    "chain": [
+      "parent",
+      "parent",
+      "brother"
+    ],
+    "weight": -0.1791553566848703,
+    "rule_string": "parent \u2192 parent \u2192 brother"
+  },
+  {
+    "chain": [
+      "father",
+      "father"
+    ],
+    "weight": -0.16904366061573994,
+    "rule_string": "father \u2192 father"
+  },
+  {
+    "chain": [
+      "parent",
+      "brother_inv",
+      "parent"
+    ],
+    "weight": -0.16904366061573994,
+    "rule_string": "parent \u2192 brother_inv \u2192 parent"
+  },
+  {
+    "chain": [
+      "parent",
+      "father",
       "sister"
     ],
-    "weight": -0.14223960976793334,
-    "rule_string": "grandparent \u2192 sister"
+    "weight": -0.16904366061573994,
+    "rule_string": "parent \u2192 father \u2192 sister"
+  },
+  {
+    "chain": [
+      "parent",
+      "father"
+    ],
+    "weight": -0.16904366061573994,
+    "rule_string": "parent \u2192 father"
+  },
+  {
+    "chain": [
+      "parent",
+      "sister",
+      "parent"
+    ],
+    "weight": -0.16904366061573994,
+    "rule_string": "parent \u2192 sister \u2192 parent"
+  },
+  {
+    "chain": [
+      "parent",
+      "brother",
+      "father"
+    ],
+    "weight": -0.16904366061573994,
+    "rule_string": "parent \u2192 brother \u2192 father"
+  },
+  {
+    "chain": [
+      "parent",
+      "father",
+      "brother_inv"
+    ],
+    "weight": -0.16904366061573994,
+    "rule_string": "parent \u2192 father \u2192 brother_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "father",
+      "sibling_inv"
+    ],
+    "weight": -0.16904366061573994,
+    "rule_string": "parent \u2192 father \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "father",
+      "sibling"
+    ],
+    "weight": -0.16904366061573994,
+    "rule_string": "parent \u2192 father \u2192 sibling"
+  },
+  {
+    "chain": [
+      "parent",
+      "sibling_inv",
+      "father"
+    ],
+    "weight": -0.16904366061573994,
+    "rule_string": "parent \u2192 sibling_inv \u2192 father"
+  },
+  {
+    "chain": [
+      "parent",
+      "sister",
+      "father"
+    ],
+    "weight": -0.16904366061573994,
+    "rule_string": "parent \u2192 sister \u2192 father"
+  },
+  {
+    "chain": [
+      "parent",
+      "brother_inv",
+      "father"
+    ],
+    "weight": -0.16904366061573994,
+    "rule_string": "parent \u2192 brother_inv \u2192 father"
+  },
+  {
+    "chain": [
+      "parent",
+      "sibling",
+      "father"
+    ],
+    "weight": -0.16904366061573994,
+    "rule_string": "parent \u2192 sibling \u2192 father"
+  },
+  {
+    "chain": [
+      "parent",
+      "mother",
+      "brother"
+    ],
+    "weight": -0.13003380467640077,
+    "rule_string": "parent \u2192 mother \u2192 brother"
+  },
+  {
+    "chain": [
+      "grandparent",
+      "sister_inv"
+    ],
+    "weight": -0.13003380467640077,
+    "rule_string": "grandparent \u2192 sister_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "mother",
+      "sister_inv"
+    ],
+    "weight": -0.13003380467640077,
+    "rule_string": "parent \u2192 mother \u2192 sister_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "parent",
+      "sister_inv"
+    ],
+    "weight": -0.13003380467640077,
+    "rule_string": "parent \u2192 parent \u2192 sister_inv"
+  },
+  {
+    "chain": [
+      "sibling_inv",
+      "father"
+    ],
+    "weight": 0.12846448585189557,
+    "rule_string": "sibling_inv \u2192 father"
   },
   {
     "chain": [
       "sibling",
       "father"
     ],
-    "weight": 0.13659064621208478,
+    "weight": 0.12846448585189557,
     "rule_string": "sibling \u2192 father"
   },
   {
@@ -1359,7 +1224,7 @@
       "brother_inv",
       "father"
     ],
-    "weight": 0.13659064621208478,
+    "weight": 0.12846448585189557,
     "rule_string": "brother_inv \u2192 father"
   },
   {
@@ -1367,217 +1232,113 @@
       "brother_inv",
       "parent"
     ],
-    "weight": 0.13659064621208478,
+    "weight": 0.12846448585189557,
     "rule_string": "brother_inv \u2192 parent"
   },
   {
     "chain": [
-      "sibling_inv",
-      "father"
+      "parent",
+      "mother",
+      "brother_inv"
     ],
-    "weight": 0.13659064621208478,
-    "rule_string": "sibling_inv \u2192 father"
+    "weight": -0.12574868357739294,
+    "rule_string": "parent \u2192 mother \u2192 brother_inv"
   },
   {
     "chain": [
       "parent",
       "mother",
-      "sibling"
+      "sister"
     ],
-    "weight": -0.133263282362857,
-    "rule_string": "parent \u2192 mother \u2192 sibling"
+    "weight": -0.12574868357739294,
+    "rule_string": "parent \u2192 mother \u2192 sister"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "grandparent",
+      "brother_inv"
+    ],
+    "weight": -0.10367212810852144,
+    "rule_string": "parent_inv \u2192 grandparent \u2192 brother_inv"
+  },
+  {
+    "chain": [
+      "parent_inv",
+      "grandparent",
+      "sister"
+    ],
+    "weight": -0.10367212810852144,
+    "rule_string": "parent_inv \u2192 grandparent \u2192 sister"
   },
   {
     "chain": [
       "parent",
-      "brother",
-      "mother"
+      "brother_inv"
     ],
-    "weight": -0.133263282362857,
-    "rule_string": "parent \u2192 brother \u2192 mother"
-  },
-  {
-    "chain": [
-      "father",
-      "mother"
-    ],
-    "weight": -0.133263282362857,
-    "rule_string": "father \u2192 mother"
+    "weight": -0.09801433928852478,
+    "rule_string": "parent \u2192 brother_inv"
   },
   {
     "chain": [
       "parent",
-      "mother"
+      "sister"
     ],
-    "weight": -0.133263282362857,
-    "rule_string": "parent \u2192 mother"
-  },
-  {
-    "chain": [
-      "parent",
-      "mother",
-      "sibling_inv"
-    ],
-    "weight": -0.133263282362857,
-    "rule_string": "parent \u2192 mother \u2192 sibling_inv"
+    "weight": -0.09801433928852478,
+    "rule_string": "parent \u2192 sister"
   },
   {
     "chain": [
       "parent",
       "sister_inv",
-      "mother"
-    ],
-    "weight": -0.133263282362857,
-    "rule_string": "parent \u2192 sister_inv \u2192 mother"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling",
-      "mother"
-    ],
-    "weight": -0.133263282362857,
-    "rule_string": "parent \u2192 sibling \u2192 mother"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling_inv",
-      "mother"
-    ],
-    "weight": -0.133263282362857,
-    "rule_string": "parent \u2192 sibling_inv \u2192 mother"
-  },
-  {
-    "chain": [
-      "parent",
-      "sister_inv",
-      "parent"
-    ],
-    "weight": -0.133263282362857,
-    "rule_string": "parent \u2192 sister_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother",
       "brother_inv"
     ],
-    "weight": -0.12389414827932693,
-    "rule_string": "parent \u2192 brother \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "father",
-      "brother_inv"
-    ],
-    "weight": -0.12389414827932693,
-    "rule_string": "father \u2192 brother_inv"
+    "weight": -0.09801433928852478,
+    "rule_string": "parent \u2192 sister_inv \u2192 brother_inv"
   },
   {
     "chain": [
       "father",
       "sister"
     ],
-    "weight": -0.12389414827932693,
+    "weight": -0.09801433928852478,
     "rule_string": "father \u2192 sister"
   },
   {
     "chain": [
       "parent",
-      "sister_inv",
-      "sibling"
-    ],
-    "weight": -0.12389414827932693,
-    "rule_string": "parent \u2192 sister_inv \u2192 sibling"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling_inv",
-      "brother_inv"
-    ],
-    "weight": -0.12389414827932693,
-    "rule_string": "parent \u2192 sibling_inv \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "parent",
       "sibling_inv",
       "sister"
     ],
-    "weight": -0.12389414827932693,
+    "weight": -0.09801433928852478,
     "rule_string": "parent \u2192 sibling_inv \u2192 sister"
   },
   {
     "chain": [
       "parent",
       "sibling",
-      "brother_inv"
-    ],
-    "weight": -0.12389414827932693,
-    "rule_string": "parent \u2192 sibling \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling",
       "sister"
     ],
-    "weight": -0.12389414827932693,
+    "weight": -0.09801433928852478,
     "rule_string": "parent \u2192 sibling \u2192 sister"
   },
   {
     "chain": [
       "parent",
-      "sister"
-    ],
-    "weight": -0.12389414827932693,
-    "rule_string": "parent \u2192 sister"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother_inv"
-    ],
-    "weight": -0.12389414827932693,
-    "rule_string": "parent \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "sister_inv",
-      "sister"
-    ],
-    "weight": -0.12389414827932693,
-    "rule_string": "parent \u2192 sister_inv \u2192 sister"
-  },
-  {
-    "chain": [
-      "parent",
-      "sister_inv",
-      "brother_inv"
-    ],
-    "weight": -0.12389414827932693,
-    "rule_string": "parent \u2192 sister_inv \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "parent",
       "sister_inv",
       "sibling_inv"
     ],
-    "weight": -0.12389414827932693,
+    "weight": -0.09801433928852478,
     "rule_string": "parent \u2192 sister_inv \u2192 sibling_inv"
   },
   {
     "chain": [
       "parent",
-      "brother_inv",
+      "sibling_inv",
       "brother_inv"
     ],
-    "weight": -0.12389414827932693,
-    "rule_string": "parent \u2192 brother_inv \u2192 brother_inv"
+    "weight": -0.09801433928852478,
+    "rule_string": "parent \u2192 sibling_inv \u2192 brother_inv"
   },
   {
     "chain": [
@@ -1585,255 +1346,79 @@
       "brother",
       "sister"
     ],
-    "weight": -0.12389414827932693,
+    "weight": -0.09801433928852478,
     "rule_string": "parent \u2192 brother \u2192 sister"
   },
   {
     "chain": [
       "parent",
+      "brother",
+      "brother_inv"
+    ],
+    "weight": -0.09801433928852478,
+    "rule_string": "parent \u2192 brother \u2192 brother_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "brother_inv",
+      "brother_inv"
+    ],
+    "weight": -0.09801433928852478,
+    "rule_string": "parent \u2192 brother_inv \u2192 brother_inv"
+  },
+  {
+    "chain": [
+      "parent",
+      "sister_inv",
+      "sibling"
+    ],
+    "weight": -0.09801433928852478,
+    "rule_string": "parent \u2192 sister_inv \u2192 sibling"
+  },
+  {
+    "chain": [
+      "parent",
+      "sister_inv",
+      "sister"
+    ],
+    "weight": -0.09801433928852478,
+    "rule_string": "parent \u2192 sister_inv \u2192 sister"
+  },
+  {
+    "chain": [
+      "parent",
       "sister",
       "brother_inv"
     ],
-    "weight": -0.12389414827932693,
+    "weight": -0.09801433928852478,
     "rule_string": "parent \u2192 sister \u2192 brother_inv"
   },
   {
     "chain": [
-      "grandparent",
-      "sister",
-      "sibling_inv"
-    ],
-    "weight": -0.12227309343145396,
-    "rule_string": "grandparent \u2192 sister \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "brother_inv",
-      "sibling"
-    ],
-    "weight": -0.12227309343145396,
-    "rule_string": "grandparent \u2192 brother_inv \u2192 sibling"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "sister",
-      "brother"
-    ],
-    "weight": -0.12227309343145396,
-    "rule_string": "grandparent \u2192 sister \u2192 brother"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "brother"
-    ],
-    "weight": -0.12227309343145396,
-    "rule_string": "grandparent \u2192 brother"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "sibling_inv",
-      "brother"
-    ],
-    "weight": -0.12227309343145396,
-    "rule_string": "grandparent \u2192 sibling_inv \u2192 brother"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "sister",
-      "sibling"
-    ],
-    "weight": -0.12227309343145396,
-    "rule_string": "grandparent \u2192 sister \u2192 sibling"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "brother_inv",
-      "sibling_inv"
-    ],
-    "weight": -0.12227309343145396,
-    "rule_string": "grandparent \u2192 brother_inv \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "brother_inv",
-      "brother"
-    ],
-    "weight": -0.12227309343145396,
-    "rule_string": "grandparent \u2192 brother_inv \u2192 brother"
-  },
-  {
-    "chain": [
       "parent",
-      "parent",
-      "brother"
-    ],
-    "weight": -0.12227309343145396,
-    "rule_string": "parent \u2192 parent \u2192 brother"
-  },
-  {
-    "chain": [
-      "grandparent",
       "sibling",
-      "brother"
+      "brother_inv"
     ],
-    "weight": -0.12227309343145396,
-    "rule_string": "grandparent \u2192 sibling \u2192 brother"
+    "weight": -0.09801433928852478,
+    "rule_string": "parent \u2192 sibling \u2192 brother_inv"
   },
   {
     "chain": [
-      "parent",
-      "sister",
-      "father"
-    ],
-    "weight": -0.11940738384619323,
-    "rule_string": "parent \u2192 sister \u2192 father"
-  },
-  {
-    "chain": [
-      "parent",
-      "sister",
-      "parent"
-    ],
-    "weight": -0.11940738384619323,
-    "rule_string": "parent \u2192 sister \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling_inv",
-      "father"
-    ],
-    "weight": -0.11940738384619323,
-    "rule_string": "parent \u2192 sibling_inv \u2192 father"
-  },
-  {
-    "chain": [
-      "father",
-      "father"
-    ],
-    "weight": -0.11940738384619323,
-    "rule_string": "father \u2192 father"
-  },
-  {
-    "chain": [
-      "parent",
-      "father",
-      "sibling_inv"
-    ],
-    "weight": -0.11940738384619323,
-    "rule_string": "parent \u2192 father \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "father"
-    ],
-    "weight": -0.11940738384619323,
-    "rule_string": "parent \u2192 father"
-  },
-  {
-    "chain": [
-      "parent",
       "father",
       "brother_inv"
     ],
-    "weight": -0.11940738384619323,
-    "rule_string": "parent \u2192 father \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother_inv",
-      "father"
-    ],
-    "weight": -0.11940738384619323,
-    "rule_string": "parent \u2192 brother_inv \u2192 father"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother_inv",
-      "parent"
-    ],
-    "weight": -0.11940738384619323,
-    "rule_string": "parent \u2192 brother_inv \u2192 parent"
-  },
-  {
-    "chain": [
-      "parent",
-      "brother",
-      "father"
-    ],
-    "weight": -0.11940738384619323,
-    "rule_string": "parent \u2192 brother \u2192 father"
+    "weight": -0.09801433928852478,
+    "rule_string": "father \u2192 brother_inv"
   },
   {
     "chain": [
       "parent",
       "father",
-      "sibling"
+      "brother"
     ],
-    "weight": -0.11940738384619323,
-    "rule_string": "parent \u2192 father \u2192 sibling"
-  },
-  {
-    "chain": [
-      "parent",
-      "father",
-      "sister"
-    ],
-    "weight": -0.11940738384619323,
-    "rule_string": "parent \u2192 father \u2192 sister"
-  },
-  {
-    "chain": [
-      "parent",
-      "sibling",
-      "father"
-    ],
-    "weight": -0.11940738384619323,
-    "rule_string": "parent \u2192 sibling \u2192 father"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "father",
-      "sister_inv"
-    ],
-    "weight": -0.11867877725171214,
-    "rule_string": "parent_inv \u2192 father \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "parent",
-      "sister_inv"
-    ],
-    "weight": -0.11867877725171214,
-    "rule_string": "parent_inv \u2192 parent \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "mother",
-      "sister_inv"
-    ],
-    "weight": -0.11867877725171214,
-    "rule_string": "parent_inv \u2192 mother \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "sister_inv"
-    ],
-    "weight": -0.11867877725171214,
-    "rule_string": "sister_inv"
+    "weight": -0.09638764724967407,
+    "rule_string": "parent \u2192 father \u2192 brother"
   },
   {
     "chain": [
@@ -1841,152 +1426,26 @@
       "parent",
       "father"
     ],
-    "weight": 0.09285181835864614,
+    "weight": 0.08452052569373744,
     "rule_string": "parent_inv \u2192 parent \u2192 father"
   },
   {
     "chain": [
       "parent_inv",
-      "father",
-      "father"
+      "parent",
+      "brother_inv"
     ],
-    "weight": 0.09285181835864614,
-    "rule_string": "parent_inv \u2192 father \u2192 father"
+    "weight": -0.0748312212287843,
+    "rule_string": "parent_inv \u2192 parent \u2192 brother_inv"
   },
   {
     "chain": [
       "parent_inv",
       "mother",
-      "father"
-    ],
-    "weight": 0.09285181835864614,
-    "rule_string": "parent_inv \u2192 mother \u2192 father"
-  },
-  {
-    "chain": [
-      "sibling",
-      "sibling"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "sibling \u2192 sibling"
-  },
-  {
-    "chain": [
-      "brother_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "brother_inv"
-  },
-  {
-    "chain": [
-      "sister_inv",
-      "sibling"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "sister_inv \u2192 sibling"
-  },
-  {
-    "chain": [
-      "sister_inv",
-      "sibling_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "sister_inv \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "sister_inv",
       "sister"
     ],
-    "weight": -0.09049030615611191,
-    "rule_string": "sister_inv \u2192 sister"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "father",
-      "brother_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent_inv \u2192 father \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "father",
-      "sister"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent_inv \u2192 father \u2192 sister"
-  },
-  {
-    "chain": [
-      "parent",
-      "grandparent_inv",
-      "mother"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent \u2192 grandparent_inv \u2192 mother"
-  },
-  {
-    "chain": [
-      "parent",
-      "father_inv",
-      "brother_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent \u2192 father_inv \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "father_inv",
-      "sibling_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent \u2192 father_inv \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "sibling",
-      "brother_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "sibling \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "sibling",
-      "sibling_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "sibling \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "sibling",
-      "sister"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "sibling \u2192 sister"
-  },
-  {
-    "chain": [
-      "parent",
-      "father_inv",
-      "brother"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent \u2192 father_inv \u2192 brother"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "parent",
-      "brother_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent_inv \u2192 parent \u2192 brother_inv"
+    "weight": -0.0748312212287843,
+    "rule_string": "parent_inv \u2192 mother \u2192 sister"
   },
   {
     "chain": [
@@ -1994,92 +1453,8 @@
       "grandparent",
       "father_inv"
     ],
-    "weight": -0.09049030615611191,
+    "weight": -0.0748312212287843,
     "rule_string": "parent_inv \u2192 grandparent \u2192 father_inv"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "mother",
-      "sister"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent_inv \u2192 mother \u2192 sister"
-  },
-  {
-    "chain": [
-      "parent",
-      "father_inv",
-      "sibling"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent \u2192 father_inv \u2192 sibling"
-  },
-  {
-    "chain": [
-      "sibling_inv",
-      "sibling_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "sibling_inv \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "sibling_inv",
-      "sister"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "sibling_inv \u2192 sister"
-  },
-  {
-    "chain": [
-      "sibling_inv",
-      "brother_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "sibling_inv \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "sister_inv",
-      "brother_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "sister_inv \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "sibling_inv",
-      "sibling"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "sibling_inv \u2192 sibling"
-  },
-  {
-    "chain": [
-      "brother",
-      "brother_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "brother \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "parent",
-      "sister"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent_inv \u2192 parent \u2192 sister"
-  },
-  {
-    "chain": [
-      "parent",
-      "grandparent_inv",
-      "father"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent \u2192 grandparent_inv \u2192 father"
   },
   {
     "chain": [
@@ -2087,34 +1462,33 @@
       "grandparent",
       "parent_inv"
     ],
-    "weight": -0.09049030615611191,
+    "weight": -0.0748312212287843,
     "rule_string": "parent_inv \u2192 grandparent \u2192 parent_inv"
   },
   {
     "chain": [
-      "brother",
-      "sister"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "brother \u2192 sister"
-  },
-  {
-    "chain": [
-      "parent_inv",
-      "mother",
       "brother_inv"
     ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent_inv \u2192 mother \u2192 brother_inv"
+    "weight": -0.0748312212287843,
+    "rule_string": "brother_inv"
   },
   {
     "chain": [
       "parent",
-      "parent_inv",
-      "sibling"
+      "father_inv",
+      "brother"
     ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent \u2192 parent_inv \u2192 sibling"
+    "weight": -0.0748312212287843,
+    "rule_string": "parent \u2192 father_inv \u2192 brother"
+  },
+  {
+    "chain": [
+      "parent",
+      "father_inv",
+      "sibling_inv"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "parent \u2192 father_inv \u2192 sibling_inv"
   },
   {
     "chain": [
@@ -2122,175 +1496,225 @@
       "grandparent_inv",
       "parent"
     ],
-    "weight": -0.09049030615611191,
+    "weight": -0.0748312212287843,
     "rule_string": "parent \u2192 grandparent_inv \u2192 parent"
   },
   {
     "chain": [
       "parent",
-      "parent_inv",
+      "grandparent_inv",
+      "mother"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "parent \u2192 grandparent_inv \u2192 mother"
+  },
+  {
+    "chain": [
+      "parent",
+      "grandparent_inv",
+      "father"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "parent \u2192 grandparent_inv \u2192 father"
+  },
+  {
+    "chain": [
+      "parent",
+      "father_inv",
       "brother_inv"
     ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent \u2192 parent_inv \u2192 brother_inv"
+    "weight": -0.0748312212287843,
+    "rule_string": "parent \u2192 father_inv \u2192 brother_inv"
   },
   {
     "chain": [
       "parent",
-      "parent_inv",
-      "brother"
+      "father_inv",
+      "sibling"
     ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent \u2192 parent_inv \u2192 brother"
+    "weight": -0.0748312212287843,
+    "rule_string": "parent \u2192 father_inv \u2192 sibling"
   },
   {
     "chain": [
-      "parent",
       "parent_inv",
+      "parent",
+      "sister"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "parent_inv \u2192 parent \u2192 sister"
+  },
+  {
+    "chain": [
+      "sister_inv",
+      "sister"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "sister_inv \u2192 sister"
+  },
+  {
+    "chain": [
+      "brother",
+      "brother_inv"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "brother \u2192 brother_inv"
+  },
+  {
+    "chain": [
+      "sister_inv",
+      "sibling"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "sister_inv \u2192 sibling"
+  },
+  {
+    "chain": [
+      "brother",
       "sibling_inv"
     ],
-    "weight": -0.09049030615611191,
-    "rule_string": "parent \u2192 parent_inv \u2192 sibling_inv"
+    "weight": -0.0748312212287843,
+    "rule_string": "brother \u2192 sibling_inv"
   },
   {
     "chain": [
       "brother",
       "sibling"
     ],
-    "weight": -0.09049030615611191,
+    "weight": -0.0748312212287843,
     "rule_string": "brother \u2192 sibling"
   },
   {
     "chain": [
       "brother",
-      "sibling_inv"
-    ],
-    "weight": -0.09049030615611191,
-    "rule_string": "brother \u2192 sibling_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "mother",
-      "sister_inv"
-    ],
-    "weight": -0.08965727218204192,
-    "rule_string": "parent \u2192 mother \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "sibling_inv",
-      "sister_inv"
-    ],
-    "weight": -0.08965727218204192,
-    "rule_string": "grandparent \u2192 sibling_inv \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "sister",
-      "sister_inv"
-    ],
-    "weight": -0.08965727218204192,
-    "rule_string": "grandparent \u2192 sister \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "brother_inv",
-      "sister_inv"
-    ],
-    "weight": -0.08965727218204192,
-    "rule_string": "grandparent \u2192 brother_inv \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "parent",
-      "sister_inv"
-    ],
-    "weight": -0.08965727218204192,
-    "rule_string": "parent \u2192 parent \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "sister_inv"
-    ],
-    "weight": -0.08965727218204192,
-    "rule_string": "grandparent \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "sibling",
-      "sister_inv"
-    ],
-    "weight": -0.08965727218204192,
-    "rule_string": "grandparent \u2192 sibling \u2192 sister_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "mother",
-      "brother"
-    ],
-    "weight": -0.08965727218204192,
-    "rule_string": "parent \u2192 mother \u2192 brother"
-  },
-  {
-    "chain": [
-      "parent",
-      "mother",
       "sister"
     ],
-    "weight": -0.0878323302761142,
-    "rule_string": "parent \u2192 mother \u2192 sister"
+    "weight": -0.0748312212287843,
+    "rule_string": "brother \u2192 sister"
   },
   {
     "chain": [
       "parent",
+      "parent_inv",
+      "sibling"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "parent \u2192 parent_inv \u2192 sibling"
+  },
+  {
+    "chain": [
+      "parent",
+      "parent_inv",
+      "sibling_inv"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "parent \u2192 parent_inv \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "sibling_inv",
+      "brother_inv"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "sibling_inv \u2192 brother_inv"
+  },
+  {
+    "chain": [
+      "sibling_inv",
+      "sibling_inv"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "sibling_inv \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "sibling_inv",
+      "sibling"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "sibling_inv \u2192 sibling"
+  },
+  {
+    "chain": [
+      "sibling_inv",
+      "sister"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "sibling_inv \u2192 sister"
+  },
+  {
+    "chain": [
+      "parent",
+      "parent_inv",
+      "brother"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "parent \u2192 parent_inv \u2192 brother"
+  },
+  {
+    "chain": [
+      "parent",
+      "parent_inv",
+      "brother_inv"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "parent \u2192 parent_inv \u2192 brother_inv"
+  },
+  {
+    "chain": [
+      "sibling",
+      "brother_inv"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "sibling \u2192 brother_inv"
+  },
+  {
+    "chain": [
+      "sibling",
+      "sibling_inv"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "sibling \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "sibling",
+      "sibling"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "sibling \u2192 sibling"
+  },
+  {
+    "chain": [
+      "sibling",
+      "sister"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "sibling \u2192 sister"
+  },
+  {
+    "chain": [
+      "sister_inv",
+      "brother_inv"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "sister_inv \u2192 brother_inv"
+  },
+  {
+    "chain": [
+      "sister_inv",
+      "sibling_inv"
+    ],
+    "weight": -0.0748312212287843,
+    "rule_string": "sister_inv \u2192 sibling_inv"
+  },
+  {
+    "chain": [
+      "parent_inv",
       "mother",
       "brother_inv"
     ],
-    "weight": -0.0878323302761142,
-    "rule_string": "parent \u2192 mother \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "brother",
-      "brother"
-    ],
-    "weight": -0.07049367212867921,
-    "rule_string": "grandparent \u2192 brother \u2192 brother"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "brother_inv",
-      "brother_inv"
-    ],
-    "weight": -0.07049367212867921,
-    "rule_string": "grandparent \u2192 brother_inv \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "grandparent",
-      "sister",
-      "brother_inv"
-    ],
-    "weight": -0.07049367212867921,
-    "rule_string": "grandparent \u2192 sister \u2192 brother_inv"
-  },
-  {
-    "chain": [
-      "parent",
-      "father",
-      "brother"
-    ],
-    "weight": -0.07049367212867921,
-    "rule_string": "parent \u2192 father \u2192 brother"
+    "weight": -0.0748312212287843,
+    "rule_string": "parent_inv \u2192 mother \u2192 brother_inv"
   }
 ]
