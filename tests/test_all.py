@@ -492,6 +492,83 @@ class TestBaselineOnKinship:
         assert proba.shape == (len(examples),)
         assert np.all((proba >= 0) & (proba <= 1))
 
+    def test_boosted_rrt(self):
+        """BoostedRRT: grows trees, assigns non-trivial probabilities."""
+        from baselines.boostsrl import BoostedRRT, _grow_rrt, _apply_rrt, _rrt_leaf_rules
+        from grail.config import ExperimentConfig
+        train_facts, examples, labels, pos_bc, neg_bc, bc = self._load_data()
+        evaluator = RuleEvaluator(train_facts)
+        config = ExperimentConfig.from_yaml(
+            str(Path(__file__).parent.parent / "configs" / "kinship.yaml")
+        )
+
+        model = BoostedRRT(config, max_tree_depth=2, min_leaf=1)
+        model.fit_init(labels)
+
+        # Run 3 boosting steps
+        grown = 0
+        for _ in range(5):
+            tree = model.step(evaluator, examples, bc, labels)
+            if tree is not None:
+                grown += 1
+            if grown >= 3:
+                break
+
+        assert grown >= 1, "BoostedRRT should grow at least one tree"
+        assert len(model._trees) == grown
+
+        # Predictions should be valid probabilities
+        proba = model.predict_proba(evaluator, examples)
+        assert proba.shape == (len(examples),)
+        assert np.all((proba >= 0) & (proba <= 1))
+        # Should not be all the same value (tree must have found splits)
+        assert proba.std() > 1e-4, "Predictions should vary across examples"
+
+        # rule_summary should list leaves
+        summary = model.rule_summary()
+        assert len(summary) >= grown  # at least one leaf per tree
+
+        # save / load round-trip
+        import tempfile, json as _json
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
+            tmp = f.name
+        model.save(tmp)
+        state = _json.loads(open(tmp).read())
+        assert state["F0"] == model.F0
+        assert len(state["trees"]) == len(model._trees)
+
+    def test_rrt_node_structure(self):
+        """_grow_rrt produces valid tree structure."""
+        from baselines.boostsrl import _grow_rrt, _apply_rrt, _rrt_leaf_rules, _rrt_to_dict, _rrt_from_dict
+        train_facts, examples, labels, pos_bc, neg_bc, bc = self._load_data()
+        evaluator = RuleEvaluator(train_facts)
+
+        # Extract some candidate literals
+        from baselines.aleph_ilp import _extract_candidate_literals
+        from grail.evaluator import parse_facts
+        lits = _extract_candidate_literals(pos_bc[:4])
+        if not lits:
+            pytest.skip("No candidate literals available")
+
+        head = "uncle(A,B)"
+        residuals = np.random.default_rng(0).uniform(-0.5, 0.5, len(examples))
+        active = np.arange(len(examples))
+
+        tree = _grow_rrt(head, examples, residuals, evaluator, lits,
+                          [], active, 0, max_depth=2, min_leaf=1)
+
+        # Tree must be valid
+        assert tree is not None
+        # apply_rrt must return one value per example
+        vals = _apply_rrt(tree, head, evaluator, examples)
+        assert vals.shape == (len(examples),)
+
+        # round-trip serialisation
+        d = _rrt_to_dict(tree)
+        tree2 = _rrt_from_dict(d)
+        vals2 = _apply_rrt(tree2, head, evaluator, examples)
+        np.testing.assert_allclose(vals, vals2)
+
 
 # ===================================================================
 # Numerical stability and edge cases
