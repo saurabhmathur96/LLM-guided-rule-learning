@@ -14,11 +14,10 @@ Target predicate: {target}
   recognise semantic relationships between them, and prefer variable bindings 
   that reflect coherent real-world patterns, but all such reasoning must 
   express itself through the given predicates only.
-{existing_rules}
 
 ### DOMAIN CONTEXT
 {desc}
-
+{existing_rules}
 ### POSITIVE EXAMPLES — Bottom Clauses (what the rule must cover)
 {pos}
 

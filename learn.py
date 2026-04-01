@@ -63,9 +63,14 @@ if __name__ == "__main__":
     rules_path = model_path / "rules.json"
     if not rules_path.exists():
         rules = []
+        existing_rules_text = ""
     
     else:
         rules = json.loads(rules_path.read_text())
+        text_prefix = "\n### EXISTING RULES\n"
+        existing_rules_text = text_prefix + json.dumps([{"rule": each["rule"], "explanation": each["explanation"]}
+                                            for each in rules], indent=2) + '\n'
+        
     
 
     # load facts
@@ -89,10 +94,10 @@ if __name__ == "__main__":
     desc = (base_path / "desc.txt").read_text()
     prompt = TEMPLATE.format(
         target = target_predicate,
-        existing_rules="",
+        existing_rules=existing_rules_text,
         desc=desc,
-        pos='\n'.join([','.join(each["body"]) for each in pos_sample]),
-        neg='\n'.join([','.join(each["body"]) for each in neg_sample])
+        pos=json.dumps(pos_sample.tolist(), indent=2), # '\n- '.join([','.join(each["body"]) for each in pos_sample]),
+        neg=json.dumps(neg_sample.tolist(), indent=2) # '\n- '.join([','.join(each["body"]) for each in neg_sample])
     )
 
     client = genai.Client(api_key = KEY)
@@ -114,7 +119,7 @@ if __name__ == "__main__":
             }
             for each in kb.rules
         ]
-        best_rule, best_weights, min_error = find_best_rule(candidates, evaluator, examples, target_labels, prev_prob)
+        best_rule, best_weights, min_error = find_best_rule(candidates, evaluator, examples, target_labels)
 
         best_rule["w0"], best_rule["w1"] = best_weights
         pprint.pprint(best_rule)

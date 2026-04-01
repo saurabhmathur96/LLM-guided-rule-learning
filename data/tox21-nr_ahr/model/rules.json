@@ -1,0 +1,20 @@
+[
+  {
+    "rule": "nr_ahr(A) :- has_fused_rings(A),has_heterocycle(A,'N')",
+    "explanation": "This rule targets molecules with fused ring systems that specifically incorporate a nitrogen heteroatom.",
+    "w0": 0.09982253771073647,
+    "w1": 0.22373806275579808
+  },
+  {
+    "rule": "nr_ahr(A) :- is_aromatic(A),has_heterocycle(A,_)",
+    "explanation": "This rule targets aromatic molecules that include any type of heteroatom in a ring structure.",
+    "w0": 0.08613098514034122,
+    "w1": 0.18730553827006846
+  },
+  {
+    "rule": "nr_ahr(A) :- is_aromatic(A), has_ring_size(A,6), atom_count_geq(A,'C',10), rotatable_bond_count_geq(A,1)",
+    "explanation": "This rule targets aromatic molecules with a 6-membered ring, at least 10 carbon atoms, and at least one rotatable bond, which covers TOX27091 and TOX4704, while carefully avoiding identified negative examples.",
+    "w0": 0.07567746199603437,
+    "w1": 0.17381489841986456
+  }
+]
