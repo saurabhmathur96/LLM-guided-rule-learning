@@ -55,9 +55,11 @@ Paper role:
 from __future__ import annotations
 
 import logging
+import os
 import re
 from collections import defaultdict
 from itertools import product
+from multiprocessing.pool import ThreadPool
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -276,6 +278,26 @@ def _enumerate_chains(
     return chains
 
 
+def _prepare_matrices(
+    matrices: Dict[str, csr_matrix],
+    n_entities: int,
+) -> Dict[str, csr_matrix]:
+    """
+    Return a view of matrices with each relation matrix resized/trimmed to
+    exactly (n_entities, n_entities).  This is computed once per fit/predict
+    call so that _score_chain never needs to resize inside its hot loop.
+    """
+    prepared: Dict[str, csr_matrix] = {}
+    for rel, mat in matrices.items():
+        if mat.shape[0] == n_entities:
+            prepared[rel] = mat
+        elif mat.shape[0] < n_entities:
+            prepared[rel] = _resize_matrix(mat, n_entities)
+        else:
+            prepared[rel] = mat[:n_entities, :n_entities]
+    return prepared
+
+
 def _score_chain(
     chain: Tuple[str, ...],
     matrices: Dict[str, csr_matrix],
@@ -291,40 +313,38 @@ def _score_chain(
                      None (unary target: score = sum over all reachable).
 
     Returns array of shape (n_examples,).
+
+    Note: matrices should already be pre-sized to n_entities × n_entities
+    (via _prepare_matrices) so no resize logic is needed here.
     """
     # Walk the chain: result = start_vecs · R_{r1} · R_{r2} · ... · R_{rL}
-    result = start_vecs  # (n_examples, n_entities)
+    result = start_vecs  # (n_examples, n_entities), sparse
 
     for rel in chain:
         mat = matrices.get(rel)
         if mat is None:
             # Relation not present → zero scores
-            return np.zeros(result.shape[0], dtype=np.float32)
-        # Resize if test data has more entities than train
-        if mat.shape[0] < n_entities:
-            mat = _resize_matrix(mat, n_entities)
-        elif mat.shape[0] > n_entities:
-            # Trim
-            mat = mat[:n_entities, :n_entities]
-        result = result.dot(mat)  # still sparse (or dense after first step)
+            return np.zeros(start_vecs.shape[0], dtype=np.float32)
+        # Safety: resize if matrices were not pre-sized
+        ms = mat.shape[0]
+        if ms != n_entities:
+            mat = _resize_matrix(mat, n_entities) if ms < n_entities else mat[:n_entities, :n_entities]
+        result = result.dot(mat)  # sparse @ sparse → sparse (or dense)
+
+    # Convert once at the end
+    if hasattr(result, "toarray"):
+        arr = result.toarray()
+    else:
+        arr = np.asarray(result)
 
     if target_vecs is None:
-        # Unary: sum over all endpoints → normalise by entity count
-        if hasattr(result, "toarray"):
-            arr = result.toarray()
-        else:
-            arr = np.asarray(result)
+        # Unary: sum over all endpoints
         scores = arr.sum(axis=1)
     else:
-        # Binary: dot with target vector
-        if hasattr(result, "toarray"):
-            arr = result.toarray()
-        else:
-            arr = np.asarray(result)
-        if hasattr(target_vecs, "toarray"):
-            tgt = target_vecs.toarray()
-        else:
-            tgt = np.asarray(target_vecs)
+        # Binary: dot with target one-hot.
+        # target_vecs may be a pre-converted dense ndarray (fast path from
+        # fit/predict_proba) or still sparse (direct call); handle both.
+        tgt = target_vecs.toarray() if hasattr(target_vecs, "toarray") else np.asarray(target_vecs)
         scores = (arr * tgt).sum(axis=1)
 
     return scores.astype(np.float32)
@@ -354,6 +374,7 @@ def _train_weights(
     Returns (weights, bias).
     """
     K, N = S.shape
+    inv_N = 1.0 / N
     w = np.zeros(K, dtype=np.float64)
     b = np.log(y.mean() / (1 - y.mean() + 1e-9))  # initialise at log-odds
 
@@ -370,22 +391,24 @@ def _train_weights(
         e = p - y                                 # (N,)  residual
 
         # Gradients
-        gw = (S * e[None, :]).mean(axis=1) + l2 * w   # (K,) ∂L/∂w_k
+        # Use matrix-vector product S @ e instead of broadcasting S * e[None,:]
+        # to avoid allocating the full (K, N) temporary array.
+        gw = S @ e * inv_N + l2 * w               # (K,) ∂L/∂w_k
         gb = e.mean()
+
+        # Adam bias correction: 1 - beta^t
+        bc1 = 1.0 - beta1 ** t
+        bc2 = 1.0 - beta2 ** t
 
         # Adam update for w
         m_w = beta1 * m_w + (1 - beta1) * gw
         v_w = beta2 * v_w + (1 - beta2) * gw ** 2
-        m_hat = m_w / (1 - beta1 ** t)
-        v_hat = v_w / (1 - beta2 ** t)
-        w -= lr * m_hat / (np.sqrt(v_hat) + eps)
+        w -= lr * (m_w / bc1) / (np.sqrt(v_w / bc2) + eps)
 
         # Adam update for b
         m_b = beta1 * m_b + (1 - beta1) * gb
         v_b = beta2 * v_b + (1 - beta2) * gb ** 2
-        mh = m_b / (1 - beta1 ** t)
-        vh = v_b / (1 - beta2 ** t)
-        b -= lr * mh / (np.sqrt(vh) + eps)
+        b -= lr * (m_b / bc1) / (np.sqrt(v_b / bc2) + eps)
 
     return w, b
 
@@ -429,27 +452,41 @@ def _build_example_vecs(
 
     for ex in examples:
         e1, e2 = _parse_example(ex)
-        e1_list.append(entity_idx.get(e1, 0) if e1 else 0)
+        # Map unknown entities to a dedicated "unknown" index rather than
+        # silently colliding with entity 0.
+        unk = n_entities  # out-of-range index; will be zero in one-hot
+        e1_list.append(entity_idx.get(e1, unk) if e1 else unk)
         if e2 is not None:
-            e2_list.append(entity_idx.get(e2, 0) if e2 else 0)
+            e2_list.append(entity_idx.get(e2, unk) if e2 else unk)
             has_target = True
         else:
-            e2_list.append(0)
+            e2_list.append(unk)
 
     # Start vectors: sparse one-hot (n, n_entities)
-    rows = list(range(n))
-    start_vecs = csr_matrix(
-        (np.ones(n, dtype=np.float32), (rows, e1_list)),
-        shape=(n, n_entities),
-    )
+    # Unknown entities (unk = n_entities) are out-of-range and produce
+    # an all-zero row (entity absent from the graph → chain score = 0).
+    valid_s = [(r, c) for r, c in zip(range(n), e1_list) if c < n_entities]
+    if valid_s:
+        rs, cs = zip(*valid_s)
+        start_vecs = csr_matrix(
+            (np.ones(len(rs), dtype=np.float32), (list(rs), list(cs))),
+            shape=(n, n_entities),
+        )
+    else:
+        start_vecs = csr_matrix((n, n_entities), dtype=np.float32)
 
     if not has_target:
         return start_vecs, None
 
-    target_vecs = csr_matrix(
-        (np.ones(n, dtype=np.float32), (rows, e2_list)),
-        shape=(n, n_entities),
-    )
+    valid_t = [(r, c) for r, c in zip(range(n), e2_list) if c < n_entities]
+    if valid_t:
+        rt, ct = zip(*valid_t)
+        target_vecs = csr_matrix(
+            (np.ones(len(rt), dtype=np.float32), (list(rt), list(ct))),
+            shape=(n, n_entities),
+        )
+    else:
+        target_vecs = csr_matrix((n, n_entities), dtype=np.float32)
     return start_vecs, target_vecs
 
 
@@ -537,17 +574,46 @@ class NeuralLP:
         all_chains = _enumerate_chains(rel_names, self.max_depth, self.max_chains * 5)
         logger.debug(f"NeuralLP: {len(all_chains)} candidate chains before pruning")
 
-        # 5. Compute score matrix, prune zero-support chains
+        # Pre-size all matrices once so _score_chain avoids per-chain resizing.
+        matrices_prepared = _prepare_matrices(matrices, n_entities)
+
+        # Pre-convert sparse target_vecs to dense once; each _score_chain call
+        # would otherwise call .toarray() redundantly on the same object.
+        if target_vecs is not None:
+            target_vecs_dense: Optional[np.ndarray] = target_vecs.toarray()
+        else:
+            target_vecs_dense = None
+
+        # 5. Compute score matrix, prune zero-support chains.
+        # Score chains in parallel: scipy sparse matmul releases the GIL so
+        # threads genuinely overlap.  We chunk to allow early exit.
+        n_workers = min(4, max(1, (os.cpu_count() or 1)))
+        min_support = self.min_support
+
+        def _score_and_filter(chain: Tuple[str, ...]) -> Optional[np.ndarray]:
+            s = _score_chain(
+                chain, matrices_prepared, start_vecs, target_vecs_dense, n_entities
+            )
+            if s.max() > 0 and (s > 0).sum() >= min_support:
+                return s
+            return None
+
         chain_scores: List[np.ndarray] = []
         kept_chains: List[Tuple[str, ...]] = []
 
-        for chain in all_chains:
-            s = _score_chain(chain, matrices, start_vecs, target_vecs, n_entities)
-            if s.max() > 0 and (s > 0).sum() >= self.min_support:
-                chain_scores.append(s)
-                kept_chains.append(chain)
-            if len(kept_chains) >= self.max_chains:
-                break
+        chunk_size = max(32, len(all_chains) // (n_workers * 4))
+        with ThreadPool(processes=n_workers) as pool:
+            for chunk_start in range(0, len(all_chains), chunk_size):
+                if len(kept_chains) >= self.max_chains:
+                    break
+                chunk = all_chains[chunk_start: chunk_start + chunk_size]
+                results = pool.map(_score_and_filter, chunk)
+                for chain, s in zip(chunk, results):
+                    if s is not None:
+                        chain_scores.append(s)
+                        kept_chains.append(chain)
+                    if len(kept_chains) >= self.max_chains:
+                        break
 
         if not kept_chains:
             logger.warning("NeuralLP: no chains with support ≥ min_support. "
@@ -624,11 +690,24 @@ class NeuralLP:
             examples, entity_idx_test, n_entities
         )
 
-        # Score chains
-        chain_scores: List[np.ndarray] = []
-        for chain in self.chains_:
-            s = _score_chain(chain, matrices_test, start_vecs, target_vecs, n_entities)
-            chain_scores.append(s)
+        # Pre-size matrices and densify target_vecs once (same as in fit).
+        matrices_prepared = _prepare_matrices(matrices_test, n_entities)
+        if target_vecs is not None:
+            target_vecs_dense: Optional[np.ndarray] = target_vecs.toarray()
+        else:
+            target_vecs_dense = None
+
+        # Score chains in parallel — chains are independent of each other.
+        n_workers = min(4, max(1, (os.cpu_count() or 1)))
+
+        def _score_one(chain: Tuple[str, ...]) -> np.ndarray:
+            return _score_chain(
+                chain, matrices_prepared, start_vecs, target_vecs_dense, n_entities
+            )
+
+        chain_scores: List[np.ndarray]
+        with ThreadPool(processes=n_workers) as pool:
+            chain_scores = pool.map(_score_one, self.chains_)
 
         S = np.stack(chain_scores, axis=0).astype(np.float64)  # (K, N)
         S_bin = (S > 0).astype(np.float64)

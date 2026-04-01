@@ -88,8 +88,9 @@ def _generate_clause_pool(
     init_mask = np.ones(len(examples), dtype=bool)
     beam: List[Tuple[List[str], np.ndarray]] = [([], init_mask)]
 
-    # Accumulate (f1, rule_str) for all non-degenerate clauses found
-    all_clauses: List[Tuple[float, str]] = []
+    # Accumulate (f1, rule_str, mask) for all non-degenerate clauses found.
+    # Store the mask to avoid recomputing it during deduplication.
+    all_clauses: List[Tuple[float, str, np.ndarray]] = []
 
     for _depth in range(max_body_literals):
         next_beam: List[Tuple[float, List[str], np.ndarray]] = []
@@ -122,7 +123,7 @@ def _generate_clause_pool(
                 denom = 2 * tp + fp + fn
                 f1 = 2 * tp / denom if denom > 0 else 0.0
 
-                all_clauses.append((f1, rule_str))
+                all_clauses.append((f1, rule_str, mask))
                 next_beam.append((f1, new_lits, mask))
 
         if not next_beam:
@@ -137,20 +138,20 @@ def _generate_clause_pool(
     # Deduplicate by (a) string identity and (b) coverage mask identity.
     # Different variable names (V1 vs V2) can produce structurally identical
     # rules with the same extension — keep only one representative.
+    # Uses cached masks from beam search to avoid recomputing coverage.
     seen_strs: set = set()
-    seen_masks: List[np.ndarray] = []
+    seen_mask_hashes: set = set()
     unique: List[Tuple[float, str]] = []
 
-    for f1, rule_str in sorted(all_clauses, key=lambda x: -x[0]):
+    for f1, rule_str, mask in sorted(all_clauses, key=lambda x: -x[0]):
         if rule_str in seen_strs:
             continue
-        mask = _get_coverage(rule_str, examples, evaluator)
-        # Check if this coverage mask already exists in our unique set
-        duplicate = any(np.array_equal(mask, m) for m in seen_masks)
-        if duplicate:
+        # O(1) coverage-mask dedup via hash (replaces O(n) array_equal scan)
+        mask_hash = mask.data.tobytes()
+        if mask_hash in seen_mask_hashes:
             continue
         seen_strs.add(rule_str)
-        seen_masks.append(mask)
+        seen_mask_hashes.add(mask_hash)
         unique.append((f1, rule_str))
         if len(unique) >= pool_size:
             break
