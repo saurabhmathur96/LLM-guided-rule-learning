@@ -492,7 +492,21 @@ def run_boosted_rrt(config: ExperimentConfig, args) -> tuple:
         results.append(m)
 
     logger.info(f"Done. {len(model._trees)} trees, {skipped} last-skipped.")
-    return results, model.rule_summary()
+
+    # Build rules output: flat leaf rules PLUS one ASCII visualisation per tree.
+    # Stored together in a single dict so the rules JSON is self-contained.
+    rules_output = {
+        "rules": model.rule_summary(),
+        "trees": [
+            {
+                "tree_idx": i,
+                "head": head,
+                "visualization": model.visualize_tree(i, fmt="text"),
+            }
+            for i, (_tree, head) in enumerate(model._trees)
+        ],
+    }
+    return results, rules_output
 
 
 def run_alphailp(config: ExperimentConfig, args) -> tuple:
