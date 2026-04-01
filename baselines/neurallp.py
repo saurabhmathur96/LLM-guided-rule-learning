@@ -26,12 +26,22 @@ Algorithm (following Yang et al. §3):
          score(chain_k, X, Y) = e_X^T R_{k1} ... R_{kL} e_Y
      Build score matrix S ∈ R^{K×N}.
 
-  4. Learn attention weights α ∈ R^K and bias b ∈ R via Adam:
-       P(y=1|x_n) = σ(softmax(α) · S[:,n]  +  b)
-       Loss = mean BCE(P, y)  +  λ·‖α‖²
+  4. Learn chain weights w ∈ R^K and bias b ∈ R via L2-regularised logistic
+     regression (Adam optimiser):
+       P(y=1|x_n) = σ(w · S_bin[:,n]  +  b)
+       Loss = mean BCE(P, y)  +  λ·‖w‖²
+     where S_bin = (S > 0) is the binarised score matrix.
 
-  5. Predict: re-build R matrices from test facts, compute S_test,
-     return σ(softmax(α) · S_test + b).
+     Deviation from original NeuralLP: Yang et al. use softmax(α) attention
+     (constrained to sum to 1, non-negative weights).  This implementation
+     uses unconstrained per-chain weights (logistic regression), allowing
+     negative weights for chains that are anti-correlated with the target.
+     This was necessary because softmax attention cannot distinguish equally
+     informative chains (gradient vanishes) and cannot penalise anti-correlated
+     chains.
+
+  5. Predict: re-build R matrices from test facts, compute S_bin_test,
+     return σ(w · S_bin_test + b).
 
 Differences from the original NeuralLP:
   - NeuralLP learns weights PER STEP (α_r^{(t)} for each relation r at

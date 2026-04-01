@@ -14,8 +14,12 @@ Setting partial derivatives to zero yields the closed-form solution:
     w1 = mean(r_i : m_i = 1)
     w0 = mean(r_i : m_i = 0)
 
-This is also used as a first-order Newton approximation for log-loss
-(analogous to the leaf-value computation in XGBoost / LightGBM).
+This is the exact L2-optimal leaf value for a binary stump.  It differs
+from the Newton step used in XGBoost/LightGBM for log-loss, which is
+Σr_i / Σp_i(1-p_i).  The two coincide when all p_i ≈ 0.5 (early boosting
+iterations), but diverge when the model becomes confident.  The L2 formula
+is simpler to compute and sufficient for the symbolic hypothesis space where
+exact leaf optimisation is less critical than hypothesis quality.
 """
 
 from __future__ import annotations
