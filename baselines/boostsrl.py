@@ -532,6 +532,90 @@ def _rrt_leaf_rules(node: _RRTNode, head: str) -> List[Dict]:
     return rules
 
 
+# ---------------------------------------------------------------------------
+# Tree visualisation
+# ---------------------------------------------------------------------------
+
+def _rrt_to_text(node: _RRTNode, indent: int = 0) -> List[str]:
+    """
+    Render an RRT as an indented ASCII text tree.
+
+    Example output:
+        [SPLIT] brother(A, V0)
+        ├── TRUE:
+        │       [SPLIT] parent(V0, B)
+        │       ├── TRUE:
+        │       │       [LEAF] value = +0.4321
+        │       └── FALSE:
+        │               [LEAF] value = -0.1234
+        └── FALSE:
+                [LEAF] value = -0.0987
+    """
+    prefix = "        " * indent
+    lines: List[str] = []
+
+    if node.is_leaf:
+        lines.append(f"{prefix}[LEAF] value = {node.leaf_value:+.4f}")
+        return lines
+
+    condition = ", ".join(node.split_body)
+    lines.append(f"{prefix}[SPLIT] {condition}")
+
+    lines.append(f"{prefix}├── TRUE:")
+    lines.extend(_rrt_to_text(node.left,  indent + 1))
+
+    lines.append(f"{prefix}└── FALSE:")
+    lines.extend(_rrt_to_text(node.right, indent + 1))
+
+    return lines
+
+
+def _rrt_to_dot(node: _RRTNode, head: str) -> str:
+    """
+    Render an RRT as a Graphviz DOT string.
+
+    Usage:
+        dot_str = _rrt_to_dot(tree, head)
+        # Save to file and render:
+        #   echo "$dot_str" | dot -Tpng -o tree.png
+    """
+    lines: List[str] = [
+        "digraph RRT {",
+        '  node [shape=box fontname="Courier" style=filled];',
+        f'  label="{head}";',
+    ]
+    counter = [0]
+
+    def _walk(n: _RRTNode, parent_id: Optional[int], edge_label: str) -> None:
+        nid = counter[0]
+        counter[0] += 1
+
+        if n.is_leaf:
+            label = f"LEAF\\nvalue = {n.leaf_value:+.4f}"
+            lines.append(
+                f'  n{nid} [label="{label}" shape=ellipse fillcolor=lightyellow];'
+            )
+        else:
+            condition = "\\n".join(n.split_body)
+            label = f"SPLIT\\n{condition}"
+            lines.append(f'  n{nid} [label="{label}" fillcolor=lightblue];')
+
+        if parent_id is not None:
+            colour = "darkgreen" if edge_label == "TRUE" else "crimson"
+            lines.append(
+                f'  n{parent_id} -> n{nid} [label="{edge_label}" '
+                f'color={colour} fontcolor={colour}];'
+            )
+
+        if not n.is_leaf:
+            _walk(n.left,  nid, "TRUE")
+            _walk(n.right, nid, "FALSE")
+
+    _walk(node, None, "")
+    lines.append("}")
+    return "\n".join(lines)
+
+
 _rrt_logger = logging.getLogger(__name__)
 
 
@@ -714,6 +798,57 @@ class BoostedRRT:
                     "leaf_value": r["leaf_value"],
                 })
         return summary
+
+    def visualize_tree(self, tree_idx: int = 0, fmt: str = "text") -> str:
+        """
+        Return a text representation of one boosting tree.
+
+        Args:
+            tree_idx: 0-based index of the tree to visualise.
+            fmt:      "text" for indented ASCII art (default),
+                      "dot"  for Graphviz DOT source (render with
+                             ``dot -Tpng -o tree.png``).
+
+        Example — ASCII::
+
+            tree_0 = model.visualize_tree(0)
+            print(tree_0)
+
+            Tree 1 — head: uncle(A, B)
+            [SPLIT] brother(A, V0)
+            ├── TRUE:
+                    [SPLIT] parent(V0, B)
+                    ├── TRUE:
+                            [LEAF] value = +0.4500
+                    └── FALSE:
+                            [LEAF] value = -0.1200
+            └── FALSE:
+                    [LEAF] value = -0.0900
+
+        Example — Graphviz DOT::
+
+            dot_src = model.visualize_tree(0, fmt="dot")
+            with open("tree_0.dot", "w") as f:
+                f.write(dot_src)
+            # Then: dot -Tpng tree_0.dot -o tree_0.png
+        """
+        if not self._trees:
+            return "<BoostedRRT: no trees grown yet>"
+        if tree_idx >= len(self._trees):
+            raise IndexError(
+                f"tree_idx {tree_idx} out of range (model has {len(self._trees)} trees)"
+            )
+
+        tree, head = self._trees[tree_idx]
+
+        if fmt == "dot":
+            return _rrt_to_dot(tree, head)
+
+        # ASCII text
+        header = f"Tree {tree_idx + 1} / {len(self._trees)}  —  head: {head}"
+        lines = [header, "=" * len(header)]
+        lines.extend(_rrt_to_text(tree, indent=0))
+        return "\n".join(lines)
 
     def save(self, path: Path) -> None:
         """Serialise model to JSON."""

@@ -129,8 +129,19 @@ def _generate_clause_pool(
         if not next_beam:
             break
 
-        next_beam.sort(key=lambda x: -x[0])
-        beam = [(lits, m) for _, lits, m in next_beam[:beam_width]]
+        # Separate finite-F1 entries (discriminative) from degenerate ones
+        # (np.inf — cover all or zero examples).  Non-degenerate entries always
+        # take priority; degenerate entries only fill remaining beam slots.
+        # Without this, even a small number of degenerate literals (e.g.
+        # brother(V0,V1) which covers every example) would saturate the beam
+        # with np.inf scores and prevent discriminative literals like
+        # brother(A,V0) from advancing.
+        non_degen = [(f, l, m) for f, l, m in next_beam if np.isfinite(f)]
+        degen     = [(f, l, m) for f, l, m in next_beam if not np.isfinite(f)]
+        non_degen.sort(key=lambda x: -x[0])
+        # Fill beam: best non-degenerate first, then degenerate to pad
+        combined = non_degen[:beam_width] + degen[:max(0, beam_width - len(non_degen))]
+        beam = [(lits, m) for _, lits, m in combined[:beam_width]]
 
     if not all_clauses:
         return []

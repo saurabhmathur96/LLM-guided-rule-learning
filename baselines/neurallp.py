@@ -70,7 +70,7 @@ import re
 from collections import defaultdict
 from itertools import product
 from multiprocessing.pool import ThreadPool
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Union
 
 import numpy as np
 from scipy.sparse import csr_matrix, lil_matrix
@@ -501,6 +501,68 @@ def _build_example_vecs(
 
 
 # ---------------------------------------------------------------------------
+# Chain → Prolog rule translation
+# ---------------------------------------------------------------------------
+
+def _chain_to_prolog(
+    chain: Tuple[str, ...],
+    head_pred: str,
+    head_arity: int,
+) -> str:
+    """
+    Convert a NeuralLP relation chain to a Prolog rule string.
+
+    Chain semantics (Yang et al. 2017):
+      binary  pred(A, B): A --r1--> V0 --r2--> ... --rL--> B
+      unary   pred(A):    A --r1--> V0 --r2--> ... --rL--> _
+
+    Relation name conventions (from _facts_to_triples):
+      r_inv     → r(Y, X)  (inverse; swap argument order)
+      is_pred   → pred(X)  (unary property; second arg is always pred_true)
+
+    Examples:
+      chain=("brother","parent"), head="uncle", arity=2
+        → uncle(A, B) :- brother(A, V0), parent(V0, B)
+
+      chain=("parent_inv","brother_inv"), head="uncle", arity=2
+        → uncle(A, B) :- parent(V0, A), brother(B, V0)
+
+      chain=("is_active",), head="active", arity=1
+        → active(A) :- active(A)  [unary — identity]
+    """
+    L = len(chain)
+
+    if head_arity >= 2:
+        head_str = f"{head_pred}(A, B)"
+        # A → V0 → V1 → … → V(L-2) → B
+        vars_chain: List[str] = ["A"] + [f"V{i}" for i in range(L - 1)] + ["B"]
+    else:
+        head_str = f"{head_pred}(A)"
+        # A → V0 → V1 → … → V(L-1)  (endpoint unconstrained)
+        vars_chain = ["A"] + [f"V{i}" for i in range(L)]
+
+    body_lits: List[str] = []
+    for i, rel in enumerate(chain):
+        src = vars_chain[i]
+        dst = vars_chain[i + 1]
+
+        if rel.endswith("_inv"):
+            # Reversed edge: rel_inv(src, dst) = base_rel(dst, src)
+            base = rel[:-4]
+            body_lits.append(f"{base}({dst}, {src})")
+        elif rel.startswith("is_"):
+            # Unary property encoded as is_pred(X, pred_true)
+            pred_name = rel[3:]
+            body_lits.append(f"{pred_name}({src})")
+        else:
+            body_lits.append(f"{rel}({src}, {dst})")
+
+    if not body_lits:
+        return f"{head_str} :- true"
+    return f"{head_str} :- {', '.join(body_lits)}"
+
+
+# ---------------------------------------------------------------------------
 # Main class
 # ---------------------------------------------------------------------------
 
@@ -533,9 +595,11 @@ class NeuralLP:
         self.bias_: float = 0.0
         self.chains_: List[Tuple[str, ...]] = []
 
-        # Stored for test-time scoring
+        # Stored for test-time scoring and rule formatting
         self._entity_idx: Dict[str, int] = {}
         self._rel_idx: Dict[str, int] = {}
+        self._head_pred_: str = "unknown"
+        self._head_arity_: int = 2
 
     # ------------------------------------------------------------------
     # Fit
@@ -561,6 +625,14 @@ class NeuralLP:
         all_facts = list(train_facts)
         if neg_facts:
             all_facts += list(neg_facts)
+
+        # 0. Infer head predicate / arity from examples for Prolog rule formatting
+        for ex in examples:
+            parsed = _parse_fact(ex)
+            if parsed is not None:
+                self._head_pred_ = parsed[0]
+                self._head_arity_ = len(parsed[1])
+                break
 
         # 1. Parse facts to binary triples
         triples = _facts_to_triples(all_facts)
@@ -730,14 +802,27 @@ class NeuralLP:
     # ------------------------------------------------------------------
 
     def rule_summary(self) -> List[Dict]:
+        """
+        Return learned rules sorted by |weight| descending.
+
+        Output schema matches other baselines (AlephILP, BoostSRL, …):
+          {"rule": "uncle(A, B) :- brother(A, V0), parent(V0, B)",
+           "weight": 3.14}
+
+        The Prolog rule is constructed from the chain via _chain_to_prolog,
+        using the head predicate / arity stored during fit().
+        """
         if self.weights_ is None or len(self.weights_) == 0:
             return []
         top_idx = np.argsort(np.abs(self.weights_))[::-1]
         return [
             {
-                "chain": list(self.chains_[i]),
+                "rule": _chain_to_prolog(
+                    self.chains_[i],
+                    self._head_pred_,
+                    self._head_arity_,
+                ),
                 "weight": float(self.weights_[i]),
-                "rule_string": " → ".join(self.chains_[i]),
             }
             for i in top_idx
         ]
