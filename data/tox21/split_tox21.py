@@ -11,10 +11,6 @@ as implemented in scikit-multilearn), which distributes molecules across
 splits while approximately preserving the marginal label distributions for
 every label simultaneously.
 
-NA handling:
-  - NAs are NOT treated as a third class during stratification. They are
-    treated as missing. Only observed 0/1 values inform the stratification.
-  - After splitting, the NA pattern is preserved exactly — no imputation.
 
 Outputs:
   tox21_train.csv  --  ~80 % of molecules
