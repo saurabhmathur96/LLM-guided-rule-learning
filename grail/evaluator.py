@@ -32,9 +32,12 @@ logger = logging.getLogger(__name__)
 
 def parse_facts(text: str) -> List[str]:
     """
-    Extract Prolog facts from raw text, stripping comments and trailing dots.
+    Extract Prolog clauses (facts and rules) from raw text.
 
-    Matches any non-empty, non-comment line ending with '.'.
+    Strips comments, trailing dots, and blank lines.  Returns both ground
+    facts (``parent(tom, ann)``) and rules (``father(X,Y) :- parent(X,Y), male(X)``).
+    The result can be fed directly into ``RuleEvaluator`` which needs rules
+    loaded for derived predicates to work.
     """
     facts = []
     for line in text.splitlines():
@@ -43,8 +46,10 @@ def parse_facts(text: str) -> List[str]:
             # Remove inline comments
             code = re.sub(r'%.*$', '', stripped).strip()
             if code.endswith("."):
-                facts.append(code.rstrip("."))
-    return [f for f in facts if f]
+                code = code.rstrip(".")
+                if code:
+                    facts.append(code)
+    return facts
 
 
 class RuleEvaluator:
@@ -121,4 +126,9 @@ def compute_optimal_leaf_values(
     covered = mask == 1
     w1 = float(residuals[covered].mean()) if covered.any() else 0.0
     w0 = float(residuals[~covered].mean()) if (~covered).any() else 0.0
+    # Guard against NaN from empty slices or corrupted residuals
+    if np.isnan(w0):
+        w0 = 0.0
+    if np.isnan(w1):
+        w1 = 0.0
     return w0, w1

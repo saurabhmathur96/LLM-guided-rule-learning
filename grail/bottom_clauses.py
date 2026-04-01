@@ -93,7 +93,9 @@ def _parse_pred_arity(clause: str) -> Optional[Tuple[str, int]]:
     if not m:
         return None
     pred = m.group(1)
-    args_str = m.group(2)
+    args_str = m.group(2).strip()
+    if not args_str:
+        return pred, 0
     # Count top-level commas to determine arity
     depth, arity = 0, 1
     for ch in args_str:
@@ -207,7 +209,7 @@ def _build_body(
     """
     Collect relevant ground facts for an example via two-phase BFS.
 
-    Phase 1: fast text scan of ground_facts for frontier constants.
+    Phase 1: inverted-index lookup of ground_facts for frontier constants.
     Phase 2: Prolog queries for derived (rule-defined) predicates only.
 
     Args:
@@ -219,35 +221,58 @@ def _build_body(
     if high_freq_consts is None:
         high_freq_consts = set()
 
+    # Build an inverted index: constant -> set of fact indices.
+    # Indexed over ALL constants in each fact (including high-freq ones) so
+    # that facts are still found when a frontier constant co-occurs with a
+    # high-freq constant.
+    const_to_fact_indices: Dict[str, Set[int]] = {}
+    fact_constants: List[Set[str]] = []
+    for idx, fact in enumerate(ground_facts):
+        consts = _constants_in(fact)
+        fact_constants.append(consts)
+        for c in consts:
+            if c not in const_to_fact_indices:
+                const_to_fact_indices[c] = set()
+            const_to_fact_indices[c].add(idx)
+
     seen_consts = set(initial_constants)
     frontier = set(initial_constants)
     body: List[str] = []
-    seen_facts: Set[str] = set()
+    # Phase 1 deduplication uses integer indices into ground_facts.
+    seen_fact_indices: Set[int] = set()
+    # Phase 2 deduplication uses the fact string (derived facts have no index).
+    seen_derived_facts: Set[str] = set()
 
     for _ in range(max_depth):
         if not frontier:
             break
         next_frontier: Set[str] = set()
 
-        # Phase 1: text-based BFS over ground facts
-        for fact in ground_facts:
-            if fact in seen_facts:
+        # Phase 1: inverted-index lookup — only visit facts that mention at
+        # least one frontier constant, reducing O(n*m) to O(hits).
+        candidate_indices: Set[int] = set()
+        for c in frontier:
+            candidate_indices.update(const_to_fact_indices.get(c, set()))
+
+        for idx in candidate_indices:
+            if idx in seen_fact_indices:
                 continue
-            if frontier & _constants_in(fact):
-                seen_facts.add(fact)
-                body.append(fact)
-                # Do NOT expand from high-frequency type constants
-                new = _constants_in(fact) - seen_consts - high_freq_consts
-                next_frontier.update(new)
-                seen_consts.update(_constants_in(fact))
+            fact = ground_facts[idx]
+            seen_fact_indices.add(idx)
+            body.append(fact)
+            # Do NOT expand from high-frequency type constants
+            consts = fact_constants[idx]
+            new = consts - seen_consts - high_freq_consts
+            next_frontier.update(new)
+            seen_consts.update(consts)
 
         # Phase 2: derived predicates via Prolog queries
         for const in frontier:
             for pred_name, arity in rule_preds.items():
                 for fact in _ground_derived_facts(prolog, const, pred_name, arity):
-                    if fact in seen_facts:
+                    if fact in seen_derived_facts:
                         continue
-                    seen_facts.add(fact)
+                    seen_derived_facts.add(fact)
                     body.append(fact)
                     new = _constants_in(fact) - seen_consts - high_freq_consts
                     next_frontier.update(new)
