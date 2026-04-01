@@ -1,0 +1,22 @@
+{
+  "F0": -0.40546510810816444,
+  "learning_rate": 1.0,
+  "rules": [
+    {
+      "rule": "workedUnder(A, D) :- actor(A), director(D), hasGender(A, male), hasGender(D, male), acted_in(A, M), directed(D, M)",
+      "explanation": "A male actor works under a male director in any film they collaborate on.",
+      "w0": -0.17142857142857149,
+      "w1": 0.5999999999999999,
+      "mse": 0.13714285714285712,
+      "iteration": 1
+    },
+    {
+      "rule": "workedUnder(A, D) :- actor(A), director(D), hasGender(A, male), hasGender(D, male), acted_in(A, M), directed(D, M), genre(M, drama)",
+      "explanation": "A male actor works under a male director in a drama film.",
+      "w0": -0.08508187520442473,
+      "w1": 0.45151907265437885,
+      "mse": 0.1579842703528243,
+      "iteration": 2
+    }
+  ]
+}

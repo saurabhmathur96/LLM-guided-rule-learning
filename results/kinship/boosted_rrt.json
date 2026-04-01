@@ -1,0 +1,23 @@
+[
+  {
+    "auc_roc": 1.0,
+    "auc_pr": 1.0,
+    "log_loss": 0.664554014067254,
+    "iteration": 1,
+    "tree_depth": 5
+  },
+  {
+    "auc_roc": 1.0,
+    "auc_pr": 1.0,
+    "log_loss": 0.6411683552531176,
+    "iteration": 2,
+    "tree_depth": 5
+  },
+  {
+    "auc_roc": 1.0,
+    "auc_pr": 1.0,
+    "log_loss": 0.6188319595308548,
+    "iteration": 3,
+    "tree_depth": 5
+  }
+]

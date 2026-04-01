@@ -1,0 +1,25 @@
+data:
+  name: mutagen
+  target: active(A)
+  train_dir: data/mutagen/train
+  test_dir: data/mutagen/test
+  desc_file: data/mutagen/desc.txt
+  model_dir: data/mutagen/model
+boosting:
+  learning_rate: 0.05
+  max_iterations: 30
+  n_candidates: 5
+  sample_size: 10
+  max_retries: 3
+  init_log_odds: true
+  allow_duplicates: false
+llm:
+  provider: gemini
+  model: gemini-2.5-flash
+  temperature: 0.7
+  api_key_file: key.txt
+  prompt_template_file: prompt_template.txt
+experiment:
+  seed: 42
+  output_dir: results
+  eval_every: 1
