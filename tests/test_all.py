@@ -351,7 +351,13 @@ class TestNeuralLPEndToEnd:
     """End-to-end tests for NeuralLP on small synthetic data."""
 
     def test_kinship_like(self):
-        """Binary target with clear chain pattern."""
+        """Binary target with clear chain pattern.
+
+        Uses rnn_state_size=32 (smaller than the paper's 128) because this
+        synthetic dataset has only 4 examples and 8 entities.  Large hidden
+        sizes with lr=0.01 converge correctly; with rnn_state_size=128 the
+        model would need lr≤0.001 (original paper's default).
+        """
         from baselines.neurallp import NeuralLP
         facts = [
             "parent(a, b)", "parent(a, c)", "parent(b, d)", "parent(b, e)",
@@ -362,7 +368,8 @@ class TestNeuralLPEndToEnd:
         examples = ["uncle(a, f)", "uncle(a, g)", "uncle(b, d)", "uncle(c, e)"]
         labels = np.array([1, 1, 0, 0], dtype=np.float64)
 
-        model = NeuralLP(max_depth=2, max_chains=50, epochs=300, lr=0.05)
+        model = NeuralLP(max_depth=2, max_chains=50, epochs=300, lr=0.01,
+                         rnn_state_size=32)
         model.fit(facts, examples, labels)
         proba = model.predict_proba(facts, examples)
 
@@ -382,7 +389,8 @@ class TestNeuralLPEndToEnd:
                      "active(d4)", "active(d5)"]
         labels = np.array([1, 1, 1, 0, 0], dtype=np.float64)
 
-        model = NeuralLP(max_depth=1, max_chains=20, epochs=200, lr=0.05)
+        model = NeuralLP(max_depth=1, max_chains=20, epochs=200, lr=0.01,
+                         rnn_state_size=32)
         model.fit(facts, examples, labels)
         proba = model.predict_proba(facts, examples)
 
@@ -484,7 +492,7 @@ class TestBaselineOnKinship:
         bc_body_facts = list({lit for e in bc for lit in e.get("body", [])})
         train_extended = list(set(train_facts) | set(bc_body_facts))
 
-        model = NeuralLP(max_depth=2, max_chains=50, epochs=200, lr=0.05)
+        model = NeuralLP(max_depth=2, max_chains=50, epochs=200, lr=0.01)
         model.fit(train_extended, examples, labels)
 
         assert len(model.chains_) >= 1

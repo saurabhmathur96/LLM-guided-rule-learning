@@ -571,10 +571,12 @@ def run_alphailp(config: ExperimentConfig, args) -> tuple:
 
 def run_neurallp(config: ExperimentConfig, args) -> tuple:
     """
-    NeuralLP: differentiable chain-of-relation-matrices scoring.
+    NeuralLP (Yang et al. 2017): differentiable rule learning via LSTM-controlled
+    operator attention over relation matrices.
 
-    Parses BK into binary relation matrices, enumerates relation chains
-    up to max_depth, learns softmax attention weights via Adam + BCE.
+    Faithful PyTorch reimplementation: LSTM controller produces per-step softmax
+    attention over 2R operators (R forward + R inverse), with memory attention
+    over previously computed cells.  Trained end-to-end with BCE loss.
     Single-shot (no iteration): returns one metric entry.
     """
     logger = logging.getLogger("neurallp")
@@ -644,13 +646,20 @@ def run_neurallp(config: ExperimentConfig, args) -> tuple:
 
     max_depth  = args.max_depth  or 3
     max_chains = args.max_chains or 200
-    epochs     = args.epochs     or 500
+    # Original Neural-LP uses lr=0.001 (Adam); 100–200 epochs is sufficient
+    # for the small ILP datasets we use.  The old default of 500/lr=0.02 was
+    # tuned for the legacy chain-enumeration approach and is inappropriate
+    # for the LSTM-based model.
+    epochs     = args.epochs or 200
 
     model = NeuralLP(
         max_depth=max_depth,
         max_chains=max_chains,
-        lr=0.02,
+        lr=0.001,           # original Neural-LP default (Adam)
         epochs=epochs,
+        rnn_state_size=128, # original default
+        norm=True,          # original: L1 normalisation enabled
+        grad_clip=5.0,      # original: clip gradients to ±5
     )
     model.fit(
         train_facts=train_facts_extended,

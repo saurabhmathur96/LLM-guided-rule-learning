@@ -5,52 +5,56 @@ Yang et al. (2017) "Differentiable Learning of Logical Rules for
 Knowledge Base Reasoning." NeurIPS 2017.
 https://arxiv.org/abs/1702.08367
 
-Adapts NeuralLP's chain-of-relation-matrices approach for binary
-classification over relational background knowledge.
+Faithful PyTorch reimplementation of the original Neural-LP model,
+adapted for binary classification over relational background knowledge.
 
-Algorithm (following Yang et al. §3):
+Algorithm (Yang et al. §3 — faithfully reproduced):
   1. Parse background knowledge into binary relation matrices
-     R_r ∈ {0,1}^{|E|×|E|}.  Multi-arity predicates pred(a0..ak) are
-     decomposed into binary relations pred_i_j(a_i, a_j) for selected
-     position pairs (following the path from compound/entity to properties).
+     R_r ∈ {0,1}^{|E|×|E|}. Inverse operators are handled by transposing
+     each matrix (not by creating explicit inverse triples), giving
+     num_operator = 2 * num_relations.
 
-  2. Enumerate rule chains — sequences of relation names (r1, r2, ..., rL)
-     of length 1..max_depth.  Prune chains with zero support (no example
-     has a nonzero chain score), keeping at most max_chains chains.
+  2. An LSTM controller (matching the original's multi-layer LSTM) takes a
+     fixed query embedding as input at each step 0..T-2 and an END-token
+     embedding at step T-1:
 
-  3. For each training example, compute chain scores:
-       For unary target active(X):
-         score(chain_k, X) = sum_j [e_X^T R_{k1} R_{k2} ... R_{kL}]_j
-                           = number of entities reachable from X via chain k
-       For binary target advisedBy(X,Y):
-         score(chain_k, X, Y) = e_X^T R_{k1} ... R_{kL} e_Y
-     Build score matrix S ∈ R^{K×N}.
+       rnn_outputs[0..T-1] = LSTM([query, query, ..., query, END])
 
-  4. Learn chain weights w ∈ R^K and bias b ∈ R via L2-regularised logistic
-     regression (Adam optimiser):
-       P(y=1|x_n) = σ(w · S_bin[:,n]  +  b)
-       Loss = mean BCE(P, y)  +  λ·‖w‖²
-     where S_bin = (S > 0) is the binarised score matrix.
+  3. At each reasoning step t ∈ {0, …, T-2} the model:
+     (a) Computes operator attention (softmax over 2R operators):
+           attn_ops[t] = softmax(rnn_outputs[t] @ W + b)   shape (batch, 2R)
+     (b) Computes memory attention over previously populated cells:
+           attn_mem[t] = softmax(rnn_outputs[t] @ rnn_outputs[0:t+1]^T)
+     (c) Reads from memory:
+           memory_read = attn_mem[t] @ memories               shape (batch, E)
+     (d) Queries each relation matrix (forward) and its transpose (inverse):
+           result_r    = R_r   @ memory_read^T * attn_ops[t][r]
+           result_r_inv= R_r^T @ memory_read^T * attn_ops[t][r+R]
+     (e) Sums, L1-normalises (optional), applies dropout, pushes to memory.
 
-     Deviation from original NeuralLP: Yang et al. use softmax(α) attention
-     (constrained to sum to 1, non-negative weights).  This implementation
-     uses unconstrained per-chain weights (logistic regression), allowing
-     negative weights for chains that are anti-correlated with the target.
-     This was necessary because softmax attention cannot distinguish equally
-     informative chains (gradient vanishes) and cannot penalise anti-correlated
-     chains.
+  4. At the final step T-1 the model just reads from memory; no DB query.
+     predictions = memory_read                               shape (batch, E)
 
-  5. Predict: re-build R matrices from test facts, compute S_bin_test,
-     return σ(w · S_bin_test + b).
+  5. For binary target pred(X, Y):
+       score = predictions[head=X]   (original KG-completion per-entity score)
+     For unary target pred(X):
+       score = predictions[head=X]   (self-reachability: tail = head = X)
 
-Differences from the original NeuralLP:
-  - NeuralLP learns weights PER STEP (α_r^{(t)} for each relation r at
-    each depth t) and combines all depths differentiably.  Our implementation
-    enumerates specific chains and learns one weight per chain, which is
-    equivalent to the "rule attention" interpretation of NeuralLP's output.
-  - No recurrent operator: we enumerate chains explicitly rather than using
-    the TensorLog-style T-step operator.
-  - Binary classification instead of knowledge graph completion.
+  6. Loss = BCE(clamp(score, thr, 1-thr), label) per example (mean).
+     Adaptation from original: original uses −log P(head) on positive triples
+     only; we use BCE to handle both positive and negative examples.
+
+  7. Adam optimizer with gradient clipping to [−clip, clip] (matching
+     original's tf.clip_by_value with ±5).
+
+  8. Rule extraction: dynamic programming over attention weights (port of
+     original utils.py list_rules), yielding (operator_chain, weight) pairs.
+
+Differences from original for our binary-classification task:
+  - Single query type (one target predicate) instead of per-relation queries.
+  - BCE loss handles negative examples; original uses CE on positives only.
+  - num_step = max_depth + 1 so max chain length = max_depth (matches our API).
+  - Unary targets: tail = head = entity (self-loop; model learns cyclic chains).
 
 Paper role:
   "NeuralLP" differentiable path-based baseline.  Contrasts with:
@@ -58,7 +62,7 @@ Paper role:
     BoostSRL: functional gradient boosting (symbolic + exhaustive search)
     AlephILP: sequential covering (symbolic, non-differentiable)
     AlphaILP: fixed clause pool + softmax attention (clause-level)
-  NeuralLP operates at the path/chain level directly in the KG structure,
+  NeuralLP operates at the path/chain level in the KG structure,
   without symbolic clause generation.
 """
 
@@ -73,6 +77,9 @@ from multiprocessing.pool import ThreadPool
 from typing import Dict, List, Optional, Tuple, Union
 
 import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
 from scipy.sparse import csr_matrix, lil_matrix
 from scipy.special import expit, softmax
 
@@ -563,15 +570,303 @@ def _chain_to_prolog(
 
 
 # ---------------------------------------------------------------------------
+# PyTorch Neural-LP module  (faithful to Yang et al. 2017)
+# ---------------------------------------------------------------------------
+
+class NeuralLPModule(nn.Module):
+    """
+    Core Neural-LP computation graph in PyTorch.
+
+    Implements the T-step differentiable reasoning procedure:
+      - LSTM controller → per-step attention over 2R operators and memory cells
+      - Sparse-matrix database queries (forward + transpose-inverse)
+      - Optional L1 normalisation and dropout after each step
+      - Final memory read = prediction distribution over entities
+
+    Matches original model.py (TF) structurally:
+      rnn_outputs     ↔  self.rnn(inputs)
+      attention_operators[t] ↔  softmax(rnn_outputs[t] @ W + b)
+      attention_memories[t]  ↔  softmax(rnn_outputs[t] @ rnn_outputs[0:t+1]^T)
+      database[r]     ↔  database_fwd[r]   (sparse, shape E×E)
+      sparse_transpose↔  database_inv[r]   (pre-computed R^T)
+    """
+
+    def __init__(
+        self,
+        num_entity: int,
+        num_relations: int,
+        num_step: int = 3,
+        rnn_state_size: int = 128,
+        num_layer: int = 1,
+        norm: bool = True,
+        thr: float = 1e-20,
+        dropout: float = 0.0,
+    ) -> None:
+        super().__init__()
+        self.num_entity = num_entity
+        self.num_relations = num_relations
+        self.num_operator = 2 * num_relations   # forward + inverse per relation
+        self.num_step = num_step
+        self.norm = norm
+        self.thr = thr
+        self.drop = dropout
+
+        embed_size = rnn_state_size
+
+        # Query embedding + END token — initialised with uniform unit-norm rows
+        # (matching original _random_uniform_unit initialiser).
+        bound = 6.0 / (embed_size ** 0.5)
+        q = torch.FloatTensor(embed_size).uniform_(-bound, bound)
+        e = torch.FloatTensor(embed_size).uniform_(-bound, bound)
+        self.query_embed = nn.Parameter(q / q.norm())
+        self.end_embed   = nn.Parameter(e / e.norm())
+
+        # LSTM controller (original: tf.contrib.rnn.MultiRNNCell + LSTMCell)
+        self.rnn = nn.LSTM(
+            embed_size, rnn_state_size,
+            num_layers=num_layer, batch_first=True,
+        )
+
+        # Operator attention projection W and b (original: self.W, self.b)
+        self.W_op = nn.Parameter(torch.randn(rnn_state_size, self.num_operator))
+        self.b_op = nn.Parameter(torch.zeros(1, self.num_operator))
+
+    def forward(
+        self,
+        tails: torch.Tensor,              # (batch,) long  — starting entities
+        heads: torch.Tensor,              # (batch,) long  — target entities
+        database_fwd: List[torch.Tensor], # num_relations sparse (E, E)
+        database_inv: List[torch.Tensor], # num_relations sparse (E, E) — R^T
+        num_entity: Optional[int] = None,
+        is_unary: bool = False,
+        return_attention: bool = False,
+    ):
+        if num_entity is None:
+            num_entity = self.num_entity
+        batch = tails.shape[0]
+        device = tails.device
+
+        # ── RNN input: [query, query, …, END]  shape (batch, T, embed) ──
+        q = self.query_embed.unsqueeze(0).expand(batch, -1)  # (batch, embed)
+        e = self.end_embed.unsqueeze(0).expand(batch, -1)
+        rnn_in = torch.stack(
+            [q] * (self.num_step - 1) + [e], dim=1
+        )  # (batch, T, embed)
+
+        rnn_seq, _ = self.rnn(rnn_in)
+        # rnn_seq: (batch, T, rnn_state_size)
+        rnn_out = [rnn_seq[:, t, :] for t in range(self.num_step)]
+
+        # ── Operator attention (original: attention_operators) ──
+        # attn_ops[t]: (batch, num_operator)
+        attn_ops = [
+            F.softmax(rnn_out[t] @ self.W_op + self.b_op, dim=-1)
+            for t in range(self.num_step)
+        ]
+
+        # ── Memory initialised with one-hot of tail entities ──
+        # memories[0]: (batch, E)   ← tf: one_hot(tails, num_entity)
+        memories: List[torch.Tensor] = [
+            F.one_hot(tails, num_entity).float()
+        ]
+        attn_mems: List[torch.Tensor] = []
+
+        for t in range(self.num_step):
+            # Memory attention (original: attention_memories[t])
+            # shape: (batch, t+1)
+            rnn_prev = torch.stack(rnn_out[:t + 1], dim=2)   # (batch, H, t+1)
+            mem_logits = torch.bmm(
+                rnn_out[t].unsqueeze(1), rnn_prev             # (batch,1,H)×(batch,H,t+1)
+            ).squeeze(1)                                       # (batch, t+1)
+            attn_mem = F.softmax(mem_logits, dim=-1)
+            attn_mems.append(attn_mem)
+
+            # Memory read  (original: memory_read = attn_mem @ memories)
+            mem_stack = torch.stack(memories, dim=1)          # (batch, t+1, E)
+            memory_read = torch.bmm(
+                attn_mem.unsqueeze(1), mem_stack              # (batch,1,t+1)×(batch,t+1,E)
+            ).squeeze(1)                                       # (batch, E)
+
+            if t < self.num_step - 1:
+                # ── Database queries (original: sparse_tensor_dense_matmul) ──
+                mem_t = memory_read.t()                        # (E, batch)
+                results: List[torch.Tensor] = []
+                for r in range(self.num_relations):
+                    # Forward operator r
+                    fwd = torch.sparse.mm(database_fwd[r], mem_t).t()
+                    results.append(fwd * attn_ops[t][:, r:r + 1])
+                    # Inverse operator r + num_relations  (matrix transpose)
+                    inv = torch.sparse.mm(database_inv[r], mem_t).t()
+                    results.append(inv * attn_ops[t][:, r + self.num_relations:r + self.num_relations + 1])
+
+                added = sum(results) if results else torch.zeros(batch, num_entity, device=device)
+
+                # L1 normalisation (original: /= max(thr, sum))
+                if self.norm:
+                    denom = added.sum(dim=1, keepdim=True).clamp(min=self.thr)
+                    added = added / denom
+
+                if self.training and self.drop > 0.0:
+                    added = F.dropout(added, p=self.drop)
+
+                memories.append(added)
+
+            else:
+                # Final step — no DB query; predictions = memory_read
+                predictions = memory_read
+
+        # Safety: replace NaN/Inf (can arise from high lr or degenerate LSTM
+        # states) and clamp to a valid probability range.
+        predictions = torch.nan_to_num(predictions, nan=0.0, posinf=1.0, neginf=0.0)
+        predictions = predictions.clamp(0.0, 1.0)
+
+        # ── Score extraction ──
+        arange = torch.arange(batch, device=device)
+        scores = predictions[arange, heads]
+
+        if return_attention:
+            return scores, predictions, attn_ops, attn_mems
+        return scores, predictions
+
+
+# ---------------------------------------------------------------------------
+# Rule extraction from learned attention weights
+# ---------------------------------------------------------------------------
+
+def _list_rules(
+    attn_ops: List[np.ndarray],   # num_step arrays of shape (num_operator,)
+    attn_mems: List[np.ndarray],  # num_step arrays of varying length (t+1,)
+    threshold: float = 1e-4,
+) -> List[Tuple[List[int], float]]:
+    """
+    Enumerate all operator-chain rules and their attention weights.
+
+    Direct port of Yang et al. utils.py ``list_rules()``.
+
+    Returns list of (operator_id_list, weight) sorted by weight descending.
+    """
+    # Sanitize: replace NaN/Inf attention weights (can arise when LSTM diverges)
+    clean_ops  = [np.nan_to_num(a, nan=0.0, posinf=0.0, neginf=0.0) for a in attn_ops]
+    clean_mems = [np.nan_to_num(a, nan=0.0, posinf=0.0, neginf=0.0) for a in attn_mems]
+
+    num_step = len(clean_ops)
+    paths: Dict[int, List[Tuple[List[int], float]]] = {
+        t + 1: [] for t in range(num_step)
+    }
+    paths[0] = [([], 1.0)]
+
+    for t in range(num_step):
+        # Extend via memory attention
+        for m, mem_w in enumerate(clean_mems[t]):
+            for p, w in paths[m]:
+                paths[t + 1].append((p, w * float(mem_w)))
+
+        if t < num_step - 1:
+            # Extend via operator attention (prune below threshold)
+            new_paths: List[Tuple[List[int], float]] = []
+            for o, op_w in enumerate(clean_ops[t]):
+                for p, w in paths[t + 1]:
+                    combined = w * float(op_w)
+                    if combined > threshold:
+                        new_paths.append((p + [o], combined))
+            paths[t + 1] = new_paths
+
+    final = paths[num_step]
+    if not final:
+        return []
+    # Adaptive threshold: keep at least the highest-weight rule
+    valid_weights = [w for _, w in final if np.isfinite(w)]
+    if not valid_weights:
+        return []
+    min_thr = min(threshold, max(valid_weights))
+    final = [(p, w) for p, w in final if np.isfinite(w) and w >= min_thr]
+    final.sort(key=lambda x: x[1], reverse=True)
+    return final
+
+
+def _operator_chain_to_prolog(
+    op_chain: List[int],
+    rel_names: List[str],
+    num_relations: int,
+    head_pred: str,
+    head_arity: int,
+) -> str:
+    """
+    Convert a Neural-LP operator-ID chain to a Prolog rule string.
+
+    Matrix convention: triple (s, rel, o) → matrix[rel][s, o] = 1.
+    Forward operator r: R @ one_hot(current) → new entities where rel(new, current).
+    Inverse operator r+R: R^T @ one_hot(current) → entities where rel(current, new).
+
+    For binary pred(A, B) the chain runs B (tail/2nd arg) → … → A (head/1st arg).
+    Body literals:
+      forward  r at step i: rel_names[r](vars[i+1], vars[i])
+      inverse  r at step i: rel_names[r](vars[i],   vars[i+1])
+    """
+    L = len(op_chain)
+
+    if head_arity >= 2:
+        head_str = f"{head_pred}(A, B)"
+        # Chain: B (tail) → V0 → … → A (head)
+        vars_chain: List[str] = ["B"] + [f"V{i}" for i in range(L - 1)] + ["A"]
+    else:
+        head_str = f"{head_pred}(A)"
+        # Unary: chain A → V0 → … (endpoint not constrained)
+        vars_chain = ["A"] + [f"V{i}" for i in range(L)]
+
+    body_lits: List[str] = []
+    for i, op_id in enumerate(op_chain):
+        src = vars_chain[i]
+        dst = vars_chain[i + 1]
+        is_inv = op_id >= num_relations
+        rel = rel_names[op_id - num_relations] if is_inv else rel_names[op_id]
+
+        # Skip internal anchor relations from unary encoding
+        if rel in ("__anchor__",):
+            continue
+
+        if rel.startswith("is_"):
+            pred_name = rel[3:]
+            body_lits.append(f"{pred_name}({src})")
+        elif is_inv:
+            body_lits.append(f"{rel}({src}, {dst})")
+        else:
+            body_lits.append(f"{rel}({dst}, {src})")
+
+    if not body_lits:
+        return f"{head_str} :- true"
+    return f"{head_str} :- {', '.join(body_lits)}"
+
+
+# ---------------------------------------------------------------------------
 # Main class
 # ---------------------------------------------------------------------------
 
 class NeuralLP:
     """
-    NeuralLP-inspired differentiable rule learning via relation chain scoring.
+    NeuralLP (Yang et al. 2017) — faithful PyTorch reimplementation.
 
-    Learns weighted combination of relation chains (rule paths) for binary
-    classification over relational background knowledge.
+    Implements the differentiable LSTM-controlled attention over relation
+    operators, adapted for binary classification over relational background
+    knowledge.
+
+    Parameters
+    ----------
+    max_depth       : Maximum chain length = max_depth (num_step = max_depth+1).
+    max_chains      : Maximum rules to return from rule_summary() (legacy compat).
+    min_support     : Kept for API compatibility; not used by neural model.
+    lr              : Adam learning rate (original default 0.001).
+    epochs          : Training epochs.
+    l2              : Adam weight decay (L2 regularisation).
+    rnn_state_size  : LSTM hidden size (original default 128).
+    num_layer       : LSTM layers (original default 1).
+    norm            : Enable L1 normalisation after each step (original default True).
+    dropout         : Dropout rate (original default 0.0).
+    batch_size      : Mini-batch size for SGD.
+    grad_clip       : Gradient clipping value ±clip (original ±5.0).
+    thr             : Numerical threshold for log/division safety (1e-20).
+    rule_thr        : Attention-weight threshold for rule extraction (1e-4).
+    device          : "cpu" or "cuda".
     """
 
     def __init__(
@@ -579,27 +874,128 @@ class NeuralLP:
         max_depth: int = 3,
         max_chains: int = 200,
         min_support: int = 1,
-        lr: float = 0.02,
-        epochs: int = 500,
-        l2: float = 1e-4,
-    ):
-        self.max_depth = max_depth
-        self.max_chains = max_chains
-        self.min_support = min_support
-        self.lr = lr
-        self.epochs = epochs
-        self.l2 = l2
+        lr: float = 0.001,
+        epochs: int = 100,
+        l2: float = 0.0,
+        rnn_state_size: int = 128,
+        num_layer: int = 1,
+        norm: bool = True,
+        dropout: float = 0.0,
+        batch_size: int = 64,
+        grad_clip: float = 5.0,
+        thr: float = 1e-20,
+        rule_thr: float = 1e-4,
+        device: str = "cpu",
+    ) -> None:
+        # num_step = max_depth + 1 so that max chain length == max_depth
+        self.num_step       = max_depth + 1
+        self.max_depth      = max_depth
+        self.max_chains     = max_chains
+        self.min_support    = min_support
+        self.lr             = lr
+        self.epochs         = epochs
+        self.l2             = l2
+        self.rnn_state_size = rnn_state_size
+        self.num_layer      = num_layer
+        self.norm           = norm
+        self.dropout        = dropout
+        self.batch_size     = batch_size
+        self.grad_clip      = grad_clip
+        self.thr            = thr
+        self.rule_thr       = rule_thr
+        self.device         = device
 
-        # Learned parameters
-        self.weights_: Optional[np.ndarray] = None   # (K,) chain weights
+        # Learned model
+        self.model_: Optional[NeuralLPModule] = None
+
+        # Backward-compatible attributes (populated after fit)
+        self.chains_: List[Tuple] = []
+        self.weights_: Optional[np.ndarray] = None
         self.bias_: float = 0.0
-        self.chains_: List[Tuple[str, ...]] = []
 
-        # Stored for test-time scoring and rule formatting
+        # Stored for test-time use and rule formatting
         self._entity_idx: Dict[str, int] = {}
-        self._rel_idx: Dict[str, int] = {}
+        self._rel_idx:    Dict[str, int] = {}
+        self._rel_names:  List[str] = []
         self._head_pred_: str = "unknown"
         self._head_arity_: int = 2
+        self._is_unary:   bool = False
+
+        # Cached attention weights for rule extraction
+        self._attn_ops:  Optional[List[np.ndarray]] = None
+        self._attn_mems: Optional[List[np.ndarray]] = None
+
+        # Cached database tensors for predict_proba reuse
+        self._database_fwd: Optional[List[torch.Tensor]] = None
+        self._database_inv: Optional[List[torch.Tensor]] = None
+        self._n_entities:   int = 0
+
+    # ------------------------------------------------------------------
+    # Internal helpers
+    # ------------------------------------------------------------------
+
+    def _scipy_to_torch_sparse(self, mat: csr_matrix) -> torch.Tensor:
+        """Convert a scipy CSR matrix to a coalesced PyTorch sparse tensor."""
+        coo = mat.tocoo()
+        with torch.sparse.check_sparse_tensor_invariants(enable=False):
+            if coo.nnz == 0:
+                sp = torch.sparse_coo_tensor(
+                    torch.zeros(2, 0, dtype=torch.long),
+                    torch.zeros(0, dtype=torch.float32),
+                    torch.Size(coo.shape),
+                )
+            else:
+                idx = torch.LongTensor(np.vstack([coo.row, coo.col]))
+                val = torch.FloatTensor(coo.data.astype(np.float32))
+                sp = torch.sparse_coo_tensor(idx, val, torch.Size(coo.shape))
+        return sp.coalesce().to(self.device)
+
+    def _build_database(
+        self,
+        matrices: Dict[str, csr_matrix],
+        n_entities: int,
+    ) -> Tuple[List[torch.Tensor], List[torch.Tensor]]:
+        """Build forward and inverse sparse-tensor database lists."""
+        fwd_list, inv_list = [], []
+        for rel in self._rel_names:
+            if rel in matrices:
+                mat = matrices[rel]
+                if mat.shape[0] != n_entities:
+                    mat = _resize_matrix(mat, n_entities)
+                sp = self._scipy_to_torch_sparse(mat)
+            else:
+                sp = torch.sparse_coo_tensor(
+                    torch.zeros(2, 0, dtype=torch.long),
+                    torch.zeros(0, dtype=torch.float32),
+                    torch.Size([n_entities, n_entities]),
+                ).coalesce().to(self.device)
+            fwd_list.append(sp)
+            inv_list.append(sp.t().coalesce())
+        return fwd_list, inv_list
+
+    def _parse_examples_to_ht(
+        self,
+        examples: List[str],
+        n_entities: int,
+    ) -> Tuple[List[int], List[int]]:
+        """
+        Parse example strings into (heads, tails) integer lists.
+
+        Binary pred(X, Y): head = X (first arg), tail = Y (second arg).
+        Unary  pred(X):    head = tail = X (self-loop for cyclic chain scoring).
+        Unknown entities are mapped to 0 (produces near-zero chain scores).
+        """
+        heads, tails = [], []
+        for ex in examples:
+            e1, e2 = _parse_example(ex)
+            h = min(self._entity_idx.get(e1, 0) if e1 else 0, n_entities - 1)
+            if self._is_unary or e2 is None:
+                t = h   # unary: start from the entity itself
+            else:
+                t = min(self._entity_idx.get(e2, 0) if e2 else 0, n_entities - 1)
+            heads.append(h)
+            tails.append(t)
+        return heads, tails
 
     # ------------------------------------------------------------------
     # Fit
@@ -613,7 +1009,7 @@ class NeuralLP:
         neg_facts: Optional[List[str]] = None,
     ) -> "NeuralLP":
         """
-        Learn chain attention weights from training data.
+        Train the Neural-LP LSTM model on relational background knowledge.
 
         Parameters
         ----------
@@ -626,114 +1022,136 @@ class NeuralLP:
         if neg_facts:
             all_facts += list(neg_facts)
 
-        # 0. Infer head predicate / arity from examples for Prolog rule formatting
+        # 0. Infer head predicate / arity
         for ex in examples:
             parsed = _parse_fact(ex)
             if parsed is not None:
-                self._head_pred_ = parsed[0]
+                self._head_pred_  = parsed[0]
                 self._head_arity_ = len(parsed[1])
                 break
+        self._is_unary = self._head_arity_ < 2
 
-        # 1. Parse facts to binary triples
-        triples = _facts_to_triples(all_facts)
-        logger.debug(f"NeuralLP: {len(triples)} binary triples from {len(all_facts)} facts")
+        # 1. Parse BK to triples (NO explicit inverses — handled by matrix transpose)
+        triples = _facts_to_triples(all_facts, add_inverses=False)
+        logger.debug("NeuralLP: %d triples from %d facts", len(triples), len(all_facts))
 
-        # 2. Build entity/relation indices and matrices
+        # 2. Build entity/relation indices and adjacency matrices
         self._entity_idx, self._rel_idx, matrices = _build_matrices(triples)
         n_entities = len(self._entity_idx)
-        rel_names = list(matrices.keys())
+
+        # Build stable ordered relation name list
+        self._rel_names = [""] * len(self._rel_idx)
+        for name, idx in self._rel_idx.items():
+            if idx < len(self._rel_names):
+                self._rel_names[idx] = name
+
+        num_relations = len(self._rel_names)
         logger.info(
-            f"NeuralLP: {n_entities} entities | {len(rel_names)} relations | "
-            f"{len(examples)} examples"
+            "NeuralLP: %d entities | %d relations | %d examples",
+            n_entities, num_relations, len(examples),
         )
 
-        # 3. Build example start/target vectors
-        start_vecs, target_vecs = _build_example_vecs(
-            examples, self._entity_idx, n_entities
-        )
-
-        # 4. Enumerate chains
-        all_chains = _enumerate_chains(rel_names, self.max_depth, self.max_chains * 5)
-        logger.debug(f"NeuralLP: {len(all_chains)} candidate chains before pruning")
-
-        # Pre-size all matrices once so _score_chain avoids per-chain resizing.
-        matrices_prepared = _prepare_matrices(matrices, n_entities)
-
-        # Pre-convert sparse target_vecs to dense once; each _score_chain call
-        # would otherwise call .toarray() redundantly on the same object.
-        if target_vecs is not None:
-            target_vecs_dense: Optional[np.ndarray] = target_vecs.toarray()
-        else:
-            target_vecs_dense = None
-
-        # 5. Compute score matrix, prune zero-support chains.
-        # Score chains in parallel: scipy sparse matmul releases the GIL so
-        # threads genuinely overlap.  We chunk to allow early exit.
-        n_workers = min(4, max(1, (os.cpu_count() or 1)))
-        min_support = self.min_support
-
-        def _score_and_filter(chain: Tuple[str, ...]) -> Optional[np.ndarray]:
-            s = _score_chain(
-                chain, matrices_prepared, start_vecs, target_vecs_dense, n_entities
-            )
-            if s.max() > 0 and (s > 0).sum() >= min_support:
-                return s
-            return None
-
-        chain_scores: List[np.ndarray] = []
-        kept_chains: List[Tuple[str, ...]] = []
-
-        chunk_size = max(32, len(all_chains) // (n_workers * 4))
-        with ThreadPool(processes=n_workers) as pool:
-            for chunk_start in range(0, len(all_chains), chunk_size):
-                if len(kept_chains) >= self.max_chains:
-                    break
-                chunk = all_chains[chunk_start: chunk_start + chunk_size]
-                results = pool.map(_score_and_filter, chunk)
-                for chain, s in zip(chunk, results):
-                    if s is not None:
-                        chain_scores.append(s)
-                        kept_chains.append(chain)
-                    if len(kept_chains) >= self.max_chains:
-                        break
-
-        if not kept_chains:
-            logger.warning("NeuralLP: no chains with support ≥ min_support. "
-                           "Using uniform prediction.")
+        if num_relations == 0:
+            logger.warning("NeuralLP: no relations found; using uniform predictions.")
             self.chains_ = []
             self.weights_ = np.array([])
             self.bias_ = 0.0
             return self
 
-        logger.info(
-            f"NeuralLP: {len(kept_chains)} chains after pruning "
-            f"(max_depth={self.max_depth})"
+        # 3. Build PyTorch sparse database
+        database_fwd, database_inv = self._build_database(matrices, n_entities)
+        self._database_fwd = database_fwd
+        self._database_inv = database_inv
+        self._n_entities   = n_entities
+
+        # 4. Parse examples → (heads, tails) integer tensors
+        heads, tails = self._parse_examples_to_ht(examples, n_entities)
+        heads_t  = torch.LongTensor(heads).to(self.device)
+        tails_t  = torch.LongTensor(tails).to(self.device)
+        labels_t = torch.FloatTensor(target_labels.astype(np.float32)).to(self.device)
+
+        # 5. Build Neural-LP module (matching original Learner.__init__)
+        self.model_ = NeuralLPModule(
+            num_entity    = n_entities,
+            num_relations = num_relations,
+            num_step      = self.num_step,
+            rnn_state_size= self.rnn_state_size,
+            num_layer     = self.num_layer,
+            norm          = self.norm,
+            thr           = self.thr,
+            dropout       = self.dropout,
+        ).to(self.device)
+
+        # 6. Train (Adam + gradient clipping, matching original optimizer)
+        optimizer = torch.optim.Adam(
+            self.model_.parameters(), lr=self.lr, weight_decay=self.l2
         )
+        n = len(examples)
+        self.model_.train()
 
-        S = np.stack(chain_scores, axis=0).astype(np.float64)  # (K, N)
+        for epoch in range(1, self.epochs + 1):
+            perm = torch.randperm(n)
+            epoch_loss = 0.0
+            n_batches  = 0
 
-        # Binarise: any nonzero chain score → 1 (chain reaches target from source).
-        # This avoids column-normalisation artefacts where chains with large raw
-        # scores (e.g. 4 reachable entities) dominate those with score=1.
-        S_bin = (S > 0).astype(np.float64)
+            for start in range(0, n, self.batch_size):
+                end = min(start + self.batch_size, n)
+                idx = perm[start:end]
 
-        # 6. Train chain weights via L2-regularised logistic regression
-        weights, bias = _train_weights(
-            S_bin, target_labels.astype(np.float64),
-            lr=self.lr, epochs=self.epochs, l2=self.l2,
-        )
+                scores, _ = self.model_(
+                    tails_t[idx], heads_t[idx],
+                    database_fwd, database_inv,
+                    is_unary=self._is_unary,
+                )
 
-        self.chains_ = kept_chains
-        self.weights_ = weights
-        self.bias_ = bias
+                # BCE loss (adaptation from original cross-entropy for
+                # positive-only triples; handles negative examples too)
+                p = scores.clamp(min=self.thr, max=1.0 - self.thr)
+                y = labels_t[idx]
+                loss = -(y * torch.log(p) + (1.0 - y) * torch.log(1.0 - p)).mean()
 
-        # Log top chains by |weight|
-        top_k = min(5, len(kept_chains))
-        top_idx = np.argsort(np.abs(weights))[::-1][:top_k]
-        logger.info("Top chains by |weight|:")
-        for idx in top_idx:
-            chain_str = " → ".join(self.chains_[idx])
-            logger.info(f"  weight={weights[idx]:+.4f}  {chain_str}")
+                optimizer.zero_grad()
+                loss.backward()
+                # Gradient clipping: original clips each element to [-5, 5]
+                torch.nn.utils.clip_grad_value_(self.model_.parameters(), self.grad_clip)
+                optimizer.step()
+
+                epoch_loss += loss.item()
+                n_batches  += 1
+
+            if epoch % max(1, self.epochs // 5) == 0:
+                logger.info(
+                    "NeuralLP epoch %d/%d  loss=%.4f",
+                    epoch, self.epochs, epoch_loss / max(n_batches, 1),
+                )
+
+        # 7. Extract and cache attention weights (use first example as probe)
+        self.model_.eval()
+        with torch.no_grad():
+            _, _, attn_ops, attn_mems = self.model_(
+                tails_t[:1], heads_t[:1],
+                database_fwd, database_inv,
+                is_unary=self._is_unary,
+                return_attention=True,
+            )
+        self._attn_ops  = [a[0].cpu().numpy() for a in attn_ops]
+        self._attn_mems = [a[0].cpu().numpy() for a in attn_mems]
+
+        # Populate backward-compatible chains_ / weights_ from extracted rules
+        rules = _list_rules(self._attn_ops, self._attn_mems, self.rule_thr)
+        # Store as operator-ID tuples for compatibility; limit to max_chains
+        self.chains_  = [tuple(op_chain) for op_chain, _ in rules[: self.max_chains]]
+        self.weights_ = np.array([w for _, w in rules[: self.max_chains]])
+        self.bias_    = 0.0   # not meaningful for the neural model
+
+        # Log top 5 rules
+        logger.info("NeuralLP: extracted %d rules above threshold %.0e", len(rules), self.rule_thr)
+        for op_chain, w in rules[:5]:
+            rule_str = _operator_chain_to_prolog(
+                op_chain, self._rel_names, num_relations,
+                self._head_pred_, self._head_arity_,
+            )
+            logger.info("  weight=%.4f  %s", w, rule_str)
 
         return self
 
@@ -747,82 +1165,80 @@ class NeuralLP:
         examples: List[str],
     ) -> np.ndarray:
         """
-        Predict P(positive | example) for test examples.
+        Return P(positive | example) for each test example.
 
         Parameters
         ----------
-        test_facts : list of Prolog ground fact strings from test BK
-        examples   : list of test example strings
+        test_facts : Prolog ground fact strings from test BK
+        examples   : test example strings
         """
-        if self.weights_ is None or len(self.weights_) == 0:
-            pos_rate = 0.5
-            return np.full(len(examples), pos_rate, dtype=np.float32)
+        if self.model_ is None or not self._rel_names:
+            return np.full(len(examples), 0.5, dtype=np.float32)
 
-        # Build test matrices (reuse train entity/rel indices, extend as needed)
-        triples = _facts_to_triples(list(test_facts))
-        entity_idx_test = dict(self._entity_idx)  # copy, may extend
+        # Build test database (reuse train entity/rel indices, extend as needed)
+        triples = _facts_to_triples(list(test_facts), add_inverses=False)
+        entity_idx_test = dict(self._entity_idx)
+        rel_idx_test    = dict(self._rel_idx)
         _, _, matrices_test = _build_matrices(
             triples,
             entity_idx=entity_idx_test,
-            rel_idx=dict(self._rel_idx),
+            rel_idx=rel_idx_test,
         )
         n_entities = len(entity_idx_test)
 
-        start_vecs, target_vecs = _build_example_vecs(
-            examples, entity_idx_test, n_entities
-        )
+        # Temporarily update entity_idx for example parsing
+        saved_idx = self._entity_idx
+        self._entity_idx = entity_idx_test
+        heads, tails = self._parse_examples_to_ht(examples, n_entities)
+        self._entity_idx = saved_idx
 
-        # Pre-size matrices and densify target_vecs once (same as in fit).
-        matrices_prepared = _prepare_matrices(matrices_test, n_entities)
-        if target_vecs is not None:
-            target_vecs_dense: Optional[np.ndarray] = target_vecs.toarray()
-        else:
-            target_vecs_dense = None
+        database_fwd, database_inv = self._build_database(matrices_test, n_entities)
+        heads_t = torch.LongTensor(heads).to(self.device)
+        tails_t = torch.LongTensor(tails).to(self.device)
 
-        # Score chains in parallel — chains are independent of each other.
-        n_workers = min(4, max(1, (os.cpu_count() or 1)))
+        self.model_.eval()
+        all_scores: List[np.ndarray] = []
 
-        def _score_one(chain: Tuple[str, ...]) -> np.ndarray:
-            return _score_chain(
-                chain, matrices_prepared, start_vecs, target_vecs_dense, n_entities
-            )
+        with torch.no_grad():
+            for start in range(0, len(examples), self.batch_size):
+                end = min(start + self.batch_size, len(examples))
+                scores, _ = self.model_(
+                    tails_t[start:end], heads_t[start:end],
+                    database_fwd, database_inv,
+                    num_entity=n_entities,
+                    is_unary=self._is_unary,
+                )
+                all_scores.append(scores.cpu().numpy())
 
-        chain_scores: List[np.ndarray]
-        with ThreadPool(processes=n_workers) as pool:
-            chain_scores = pool.map(_score_one, self.chains_)
-
-        S = np.stack(chain_scores, axis=0).astype(np.float64)  # (K, N)
-        S_bin = (S > 0).astype(np.float64)
-
-        logits = self.weights_ @ S_bin + self.bias_
-        return expit(logits).astype(np.float32)
+        proba = np.concatenate(all_scores).astype(np.float32)
+        proba = np.nan_to_num(proba, nan=0.5, posinf=1.0, neginf=0.0)
+        return np.clip(proba, 0.0, 1.0)
 
     # ------------------------------------------------------------------
-    # Summary
+    # Rule summary
     # ------------------------------------------------------------------
 
     def rule_summary(self) -> List[Dict]:
         """
-        Return learned rules sorted by |weight| descending.
+        Return learned rules sorted by weight descending.
 
-        Output schema matches other baselines (AlephILP, BoostSRL, …):
-          {"rule": "uncle(A, B) :- brother(A, V0), parent(V0, B)",
-           "weight": 3.14}
+        Output schema:
+          {"rule": "uncle(A, B) :- parent(V0, B), sibling(A, V0)", "weight": 0.42}
 
-        The Prolog rule is constructed from the chain via _chain_to_prolog,
-        using the head predicate / arity stored during fit().
+        Rules are extracted by dynamic programming over the LSTM attention
+        weights (matching original utils.py list_rules / print_rules).
         """
-        if self.weights_ is None or len(self.weights_) == 0:
+        if self._attn_ops is None:
             return []
-        top_idx = np.argsort(np.abs(self.weights_))[::-1]
+        rules = _list_rules(self._attn_ops, self._attn_mems, self.rule_thr)
+        num_relations = len(self._rel_names)
         return [
             {
-                "rule": _chain_to_prolog(
-                    self.chains_[i],
-                    self._head_pred_,
-                    self._head_arity_,
+                "rule": _operator_chain_to_prolog(
+                    op_chain, self._rel_names, num_relations,
+                    self._head_pred_, self._head_arity_,
                 ),
-                "weight": float(self.weights_[i]),
+                "weight": float(w),
             }
-            for i in top_idx
+            for op_chain, w in rules[: self.max_chains]
         ]
