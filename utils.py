@@ -1,10 +1,10 @@
 import re
 from pyswip import Prolog
-from typing import List 
+from typing import List, Tuple
 import numpy as np
 from sklearn.metrics import mean_squared_error
 
-def parse_facts(text: str) -> list[str]:
+def parse_facts(text: str) -> List[str]:
     """Extract Prolog facts from raw text."""
     return [
         fact.strip().rstrip('.')
@@ -13,8 +13,17 @@ def parse_facts(text: str) -> list[str]:
 
 
 
+def _predicate_signature(term: str) -> str:
+    """Extract 'name/arity' from a Prolog term like 'sameauthor(a,b)' -> 'sameauthor/2'."""
+    m = re.match(r'(\w+)\(([^)]*)\)', term.strip().rstrip('.'))
+    if m:
+        arity = len(m.group(2).split(','))
+        return f"{m.group(1)}/{arity}"
+    return None
+
+
 class RuleEvaluator:
-    def __init__(self, facts, library_path=None):
+    def __init__(self, facts, library_path=None, examples=None):
         self.prolog = Prolog()
 
         if library_path is not None:
@@ -22,7 +31,20 @@ class RuleEvaluator:
 
         self.facts = facts
         for fact in facts:
-            self.prolog.assertz(fact.rstrip('.')) 
+            self.prolog.assertz(fact.rstrip('.'))
+
+        # Declare predicates from examples as dynamic so that
+        # queries for undefined predicates fail gracefully
+        if examples:
+            declared = set()
+            for ex in examples:
+                sig = _predicate_signature(ex)
+                if sig and sig not in declared:
+                    declared.add(sig)
+                    try:
+                        list(self.prolog.query(f"dynamic({sig})"))
+                    except Exception:
+                        pass 
     
     def apply_rule(self, rule_string: str, queries: List[str]):
         self.prolog.assertz(rule_string.rstrip('.'))
@@ -39,7 +61,7 @@ class RuleEvaluator:
 def compute_optimal_leaf_values(
     residuals: np.ndarray,
     binary_predictions: np.ndarray,
-) -> tuple[float, float]:
+) -> Tuple[float, float]:
     """
     Computes optimal leaf values for a binary decision stump in log-loss
     gradient boosting 
@@ -61,8 +83,11 @@ def compute_optimal_leaf_values(
     return w_false, w_true
 
 
-def find_best_rule(candidates, evaluator, examples, target):
+def find_best_rule(candidates, evaluator, examples, target, prev_prob=None):
     """Evaluates candidate rules and returns the one minimizing MSE on residuals."""
+    if prev_prob is None:
+        prev_prob = np.zeros(len(target))
+    residuals = target - prev_prob
     best_rule = None
     best_weights = None
     min_error = np.inf
@@ -70,12 +95,12 @@ def find_best_rule(candidates, evaluator, examples, target):
     for item in candidates:
         try:
             pred_mask = evaluator.apply_rule(item["rule"], examples)
-            
-            weights = compute_optimal_leaf_values(target, pred_mask)
-            
+
+            weights = compute_optimal_leaf_values(residuals, pred_mask)
+
             # 3. Calculate Error
             p = evaluator.apply_weighted_rule(item["rule"], *weights, examples)
-            error = mean_squared_error(target, p)
+            error = mean_squared_error(residuals, p)
             
             if error < min_error:
                 min_error = error

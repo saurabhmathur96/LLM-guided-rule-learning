@@ -4,6 +4,7 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from typing import Dict, List, Optional
 from pyswip import Prolog
 
 
@@ -38,7 +39,7 @@ def build_kb(background: str, positives: str, negatives: str) -> str:
 # Parse positive examples from the .f file text
 # ---------------------------------------------------------------------------
 
-def parse_positive_examples(positives: str) -> list[str]:
+def parse_positive_examples(positives: str) -> List[str]:
     """
     Extract Prolog facts from the positive examples file.
     Returns them in source order; index 0 == Aleph example 1.
@@ -53,7 +54,7 @@ def parse_positive_examples(positives: str) -> list[str]:
 # Saturate an example and capture the bottom clause text
 # ---------------------------------------------------------------------------
 
-def capture_bottom_clause(prolog: Prolog, idx: int) -> str | None:
+def capture_bottom_clause(prolog: Prolog, idx: int) -> Optional[str]:
     """
     Call sat(N) to build the bottom clause for the Nth positive example,
     capturing what show(bottom) prints via with_output_to(string(S), ...).
@@ -99,7 +100,7 @@ def parse_bottom_clause(text: str) -> dict:
     return {'head': clause_text.strip(), 'body': [], 'raw': text}
 
 
-def _split_top_level(s: str) -> list[str]:
+def _split_top_level(s: str) -> List[str]:
     """Split a Prolog conjunction on commas not inside parentheses."""
     parts, depth, buf = [], 0, []
     for ch in s:
@@ -120,7 +121,7 @@ def _split_top_level(s: str) -> list[str]:
 # Main driver
 # ---------------------------------------------------------------------------
 
-def get_bottom_clauses(background, positives, negatives ) -> list[dict]:
+def get_bottom_clauses(background, positives, negatives ) -> List[Dict]:
     
     examples = parse_positive_examples(positives)
     # print(f"Positive examples ({len(examples)}): {examples}\n")

@@ -1,0 +1,20 @@
+The Cora dataset is a citation matching (entity resolution) dataset based on scientific paper citations. The task is to determine whether two bibliographic records refer to the same entity (same paper, same title, same venue, or same author).
+
+Each paper is represented by a set of relational facts describing its attributes:
+
+author(paper, auth) - associates a paper with an author
+title(paper, title) - associates a paper with a title
+venue(paper, venue) - associates a paper with a venue
+
+Words appearing in each attribute are captured by:
+
+haswordauthor(auth, word) - a word appearing in an author name
+haswordtitle(title, word) - a word appearing in a title
+haswordvenue(venue, word) - a word appearing in a venue name
+
+The four target predicates for entity resolution are:
+
+samebib(paper, paper) - two papers are the same bibliographic entry
+sametitle(title, title) - two titles refer to the same title
+samevenue(venue, venue) - two venues refer to the same venue
+sameauthor(auth, auth) - two authors refer to the same author
