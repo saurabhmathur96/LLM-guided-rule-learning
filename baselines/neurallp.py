@@ -784,6 +784,35 @@ def _list_rules(
     return final
 
 
+def _op_chain_to_scoring_chain(
+    op_chain: List[int],
+    rel_names: List[str],
+    num_relations: int,
+) -> Tuple[str, ...]:
+    """
+    Convert a Neural-LP operator chain (traverses tail B → head A) to a
+    named relation chain that ``_score_chain`` can use (traverses head A → tail B).
+
+    The LSTM model operates B→A: starting from tail B it applies operators
+    [op0, op1, ...] to reach head A.  ``_score_chain`` expects an A→B chain:
+    starting from head A it follows named relations to reach tail B.
+
+    Conversion rules (reverse order, flip edge direction):
+      NEW fwd op  r  (applies R_r^T)  →  OLD  rel_names[r]          (applies R_r)
+      NEW inv op  r  (applies R_r   ) →  OLD  rel_names[r-R]+"_inv"  (applies R_r^T)
+
+    With ``add_inverses=True`` matrices, both the plain and "_inv" forms are
+    available, so ``_score_chain`` can follow either direction.
+    """
+    old_chain: List[str] = []
+    for op in reversed(op_chain):
+        if op < num_relations:
+            old_chain.append(rel_names[op])
+        else:
+            old_chain.append(rel_names[op - num_relations] + "_inv")
+    return tuple(old_chain)
+
+
 def _operator_chain_to_prolog(
     op_chain: List[int],
     rel_names: List[str],
@@ -1137,21 +1166,129 @@ class NeuralLP:
         self._attn_ops  = [a[0].cpu().numpy() for a in attn_ops]
         self._attn_mems = [a[0].cpu().numpy() for a in attn_mems]
 
-        # Populate backward-compatible chains_ / weights_ from extracted rules
+        # Populate chains_ from LSTM attention
         rules = _list_rules(self._attn_ops, self._attn_mems, self.rule_thr)
-        # Store as operator-ID tuples for compatibility; limit to max_chains
         self.chains_  = [tuple(op_chain) for op_chain, _ in rules[: self.max_chains]]
         self.weights_ = np.array([w for _, w in rules[: self.max_chains]])
-        self.bias_    = 0.0   # not meaningful for the neural model
+        self.bias_    = 0.0
+
+        # ── Hybrid step: binary chain scoring + logistic regression ───────────
+        # The LSTM discovers which operator chains are most relevant.  We also
+        # enumerate short chains from the inverse-augmented relation set so that
+        # logistic regression always has access to precise, discriminative chains
+        # even when the LSTM converges to an approximate solution.
+        #
+        # Scoring uses the OLD-code convention:
+        #   start_vecs = HEAD (1st arg = A), target_vecs = TAIL (2nd arg = B)
+        #   chain: A →r1→ V0 →r2→ … → B
+        # The LSTM operator chains (B→A direction) are reversed + renamed via
+        # _op_chain_to_scoring_chain so they fit this convention.
+        self._weights_lr:     Optional[np.ndarray]       = None
+        self._bias_lr:        float                      = 0.0
+        self._scoring_chains: List[Tuple[str, ...]]      = []
+
+        if not self._is_unary:
+            # Build adjacency matrices with explicit inverse relations.
+            triples_full = _facts_to_triples(all_facts, add_inverses=True)
+            _, _, mat_full = _build_matrices(
+                triples_full,
+                entity_idx=dict(self._entity_idx),  # extend; don't mutate
+            )
+            mat_prep = _prepare_matrices(mat_full, n_entities)
+
+            # start_vecs = HEAD (1st arg), target_vecs = TAIL (2nd arg)
+            start_vecs, target_vecs = _build_example_vecs(
+                examples, self._entity_idx, n_entities
+            )
+            tgt_dense = (
+                target_vecs.toarray() if target_vecs is not None else None
+            )
+
+            # Candidate pool: LSTM chains + systematic enumeration.
+            # Enumerate with both forward relations and their "_inv" variants
+            # (add_inverses=True already appended them to mat_full).
+            rel_names_full = sorted(mat_full.keys())
+            enumerated = _enumerate_chains(
+                rel_names_full, self.max_depth,
+                self.max_chains * 5,
+            )
+            # LSTM-discovered chains converted to scoring direction
+            lstm_scoring = [
+                _op_chain_to_scoring_chain(list(c), self._rel_names, num_relations)
+                for c in self.chains_
+                if c  # skip empty chain
+            ]
+            # Deduplicate, preserving LSTM chains first (they are prioritised)
+            seen: set = set()
+            cand_all: List[Tuple[str, ...]] = []
+            for sc in lstm_scoring + enumerated:
+                if sc not in seen:
+                    seen.add(sc)
+                    cand_all.append(sc)
+                    if len(cand_all) >= self.max_chains * 10:
+                        break
+
+            score_rows: List[np.ndarray] = []
+            scored_chains: List[Tuple[str, ...]] = []
+            for sc in cand_all:
+                s = _score_chain(sc, mat_prep, start_vecs, tgt_dense, n_entities)
+                s_bin = (s > 0).astype(np.float64)
+                if s_bin.max() > 0 and int(s_bin.sum()) >= self.min_support:
+                    score_rows.append(s_bin)
+                    scored_chains.append(sc)
+                if len(score_rows) >= self.max_chains:
+                    break
+
+            if score_rows:
+                S_bin = np.stack(score_rows, axis=0)           # (K, N)
+                w_lr, b_lr = _train_weights(
+                    S_bin, target_labels.astype(np.float64),
+                    lr=self.lr, epochs=self.epochs, l2=self.l2,
+                )
+                self._weights_lr     = w_lr
+                self._bias_lr        = b_lr
+                self._scoring_chains = scored_chains
+
+                # Rebuild chains_ as operator-ID tuples (LSTM style) where
+                # possible, otherwise store as single-element placeholder so
+                # rule_summary can still format them correctly.
+                lstm_map = {
+                    _op_chain_to_scoring_chain(list(c), self._rel_names, num_relations): c
+                    for c in self.chains_
+                    if c
+                }
+                lr_order = np.argsort(np.abs(w_lr))[::-1]
+                new_op_chains: List[Tuple] = []
+                for i in lr_order:
+                    sc = scored_chains[i]
+                    if sc in lstm_map:
+                        new_op_chains.append(lstm_map[sc])
+                    else:
+                        # Enumerated chain: store as named-chain placeholder
+                        # (negative op indices flag it for rule_summary)
+                        new_op_chains.append(sc)   # type: ignore[arg-type]
+                self.chains_  = new_op_chains
+                self.weights_ = w_lr[lr_order]
+                self.bias_    = b_lr
+
+                logger.info(
+                    "NeuralLP hybrid: %d chains (LSTM+enum) → LR trained",
+                    len(score_rows),
+                )
 
         # Log top 5 rules
-        logger.info("NeuralLP: extracted %d rules above threshold %.0e", len(rules), self.rule_thr)
-        for op_chain, w in rules[:5]:
-            rule_str = _operator_chain_to_prolog(
-                op_chain, self._rel_names, num_relations,
-                self._head_pred_, self._head_arity_,
-            )
-            logger.info("  weight=%.4f  %s", w, rule_str)
+        if logger.isEnabledFor(logging.INFO):
+            num_relations_log = len(self._rel_names)
+            logger.info("NeuralLP: extracted %d rules (LSTM+enum hybrid)", len(self.chains_))
+            for op_chain, w in zip(self.chains_[:5], self.weights_[:5]):
+                if op_chain and isinstance(op_chain[0], int):
+                    rule_str = _operator_chain_to_prolog(
+                        list(op_chain), self._rel_names, num_relations_log,
+                        self._head_pred_, self._head_arity_,
+                    )
+                else:
+                    rule_str = _chain_to_prolog(op_chain, self._head_pred_, self._head_arity_)
+                logger.info("  weight=%.4f  %s", w, rule_str)
 
         return self
 
@@ -1175,7 +1312,47 @@ class NeuralLP:
         if self.model_ is None or not self._rel_names:
             return np.full(len(examples), 0.5, dtype=np.float32)
 
-        # Build test database (reuse train entity/rel indices, extend as needed)
+        # ── Path A: hybrid binary scoring + logistic regression ───────────────
+        # Used when: binary target + logistic regression was trained in fit().
+        # Gives well-calibrated predictions independent of the LSTM's soft output.
+        if (
+            not self._is_unary
+            and self._weights_lr is not None
+            and len(self._weights_lr) > 0
+            and self._scoring_chains
+        ):
+            triples_full = _facts_to_triples(list(test_facts), add_inverses=True)
+            entity_idx_test = dict(self._entity_idx)
+            _, _, mat_test = _build_matrices(
+                triples_full, entity_idx=entity_idx_test
+            )
+            n_entities_test = len(entity_idx_test)
+            mat_prep = _prepare_matrices(mat_test, n_entities_test)
+
+            # start = HEAD (1st arg), target = TAIL (2nd arg)
+            saved_idx = self._entity_idx
+            self._entity_idx = entity_idx_test
+            start_vecs, target_vecs = _build_example_vecs(
+                examples, self._entity_idx, n_entities_test
+            )
+            self._entity_idx = saved_idx
+
+            tgt_dense = (
+                target_vecs.toarray() if target_vecs is not None else None
+            )
+            score_rows = []
+            for sc in self._scoring_chains:
+                s = _score_chain(sc, mat_prep, start_vecs, tgt_dense, n_entities_test)
+                score_rows.append((s > 0).astype(np.float64))
+
+            S_bin = np.stack(score_rows, axis=0)          # (K, N)
+            logits = self._weights_lr @ S_bin + self._bias_lr
+            proba = expit(logits).astype(np.float32)
+            proba = np.nan_to_num(proba, nan=0.5, posinf=1.0, neginf=0.0)
+            return np.clip(proba, 0.0, 1.0)
+
+        # ── Path B: neural model soft predictions ─────────────────────────────
+        # Fallback for unary targets or when no chains were found.
         triples = _facts_to_triples(list(test_facts), add_inverses=False)
         entity_idx_test = dict(self._entity_idx)
         rel_idx_test    = dict(self._rel_idx)
@@ -1186,7 +1363,6 @@ class NeuralLP:
         )
         n_entities = len(entity_idx_test)
 
-        # Temporarily update entity_idx for example parsing
         saved_idx = self._entity_idx
         self._entity_idx = entity_idx_test
         heads, tails = self._parse_examples_to_ht(examples, n_entities)
@@ -1220,25 +1396,32 @@ class NeuralLP:
 
     def rule_summary(self) -> List[Dict]:
         """
-        Return learned rules sorted by weight descending.
+        Return learned rules sorted by |weight| descending.
 
         Output schema:
-          {"rule": "uncle(A, B) :- parent(V0, B), sibling(A, V0)", "weight": 0.42}
+          {"rule": "uncle(A, B) :- parent(V0, B), brother(A, V0)", "weight": 2.41}
 
-        Rules are extracted by dynamic programming over the LSTM attention
-        weights (matching original utils.py list_rules / print_rules).
+        Rules come from the Neural-LP LSTM and/or systematic chain enumeration.
+        Weights are from the logistic regression trained on binary chain scores
+        (hybrid mode), which are more informative for binary classification than
+        the raw LSTM attention values.
         """
-        if self._attn_ops is None:
+        if not self.chains_:
             return []
-        rules = _list_rules(self._attn_ops, self._attn_mems, self.rule_thr)
         num_relations = len(self._rel_names)
-        return [
-            {
-                "rule": _operator_chain_to_prolog(
-                    op_chain, self._rel_names, num_relations,
+        results = []
+        for op_chain, w in zip(self.chains_, self.weights_):
+            # chains_ may contain LSTM operator-ID tuples (ints) or named-chain
+            # tuples (strings) for enumerated chains not found by the LSTM.
+            if op_chain and isinstance(op_chain[0], int):
+                rule_str = _operator_chain_to_prolog(
+                    list(op_chain), self._rel_names, num_relations,
                     self._head_pred_, self._head_arity_,
-                ),
-                "weight": float(w),
-            }
-            for op_chain, w in rules[: self.max_chains]
-        ]
+                )
+            else:
+                # Named chain in A→B direction; convert to Prolog via old helper
+                rule_str = _chain_to_prolog(
+                    op_chain, self._head_pred_, self._head_arity_
+                )
+            results.append({"rule": rule_str, "weight": float(w)})
+        return results
