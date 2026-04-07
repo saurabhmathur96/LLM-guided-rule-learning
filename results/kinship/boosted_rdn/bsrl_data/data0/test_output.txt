@@ -1,0 +1,154 @@
+args[0] = -i
+args[1] = -test
+args[3] = -model
+args[5] = -target
+args[7] = -trees
+args[9] = -aucJarPath
+
+% Starting an INFERENCE run of bRDN.
+% Running on host: vm
+
+% Switching to VarIndicator = uppercase.
+
+% Unset'ing VarIndicator.
+
+Resetting the LazyGroundNthArgumentClauseIndex.
+
+% Calling ILPouterLoop from createRegressionOuterLooper.
+
+% getInputArgWithDefaultValue: args=[results/kinship/boosted_rdn/bsrl_data/data0/test/test_pos.txt, results/kinship/boosted_rdn/bsrl_data/data0/test/test_neg.txt, results/kinship/boosted_rdn/bsrl_data/data0/test/test_bk.txt, results/kinship/boosted_rdn/bsrl_data/data0/test/test_facts.txt]
+%  for N=0: args[N]=results/kinship/boosted_rdn/bsrl_data/data0/test/test_pos.txt
+
+% getInputArgWithDefaultValue: args=[results/kinship/boosted_rdn/bsrl_data/data0/test/test_pos.txt, results/kinship/boosted_rdn/bsrl_data/data0/test/test_neg.txt, results/kinship/boosted_rdn/bsrl_data/data0/test/test_bk.txt, results/kinship/boosted_rdn/bsrl_data/data0/test/test_facts.txt]
+%  for N=1: args[N]=results/kinship/boosted_rdn/bsrl_data/data0/test/test_neg.txt
+
+% getInputArgWithDefaultValue: args=[results/kinship/boosted_rdn/bsrl_data/data0/test/test_pos.txt, results/kinship/boosted_rdn/bsrl_data/data0/test/test_neg.txt, results/kinship/boosted_rdn/bsrl_data/data0/test/test_bk.txt, results/kinship/boosted_rdn/bsrl_data/data0/test/test_facts.txt]
+%  for N=2: args[N]=results/kinship/boosted_rdn/bsrl_data/data0/test/test_bk.txt
+
+% getInputArgWithDefaultValue: args=[results/kinship/boosted_rdn/bsrl_data/data0/test/test_pos.txt, results/kinship/boosted_rdn/bsrl_data/data0/test/test_neg.txt, results/kinship/boosted_rdn/bsrl_data/data0/test/test_bk.txt, results/kinship/boosted_rdn/bsrl_data/data0/test/test_facts.txt]
+%  for N=3: args[N]=results/kinship/boosted_rdn/bsrl_data/data0/test/test_facts.txt
+
+% Welcome to the WILL ILP/SRL systems.
+
+
+% Switching to VarIndicator = uppercase.
+
+% Unset'ing VarIndicator.
+% Reading background theory from dir: null
+
+% Switching to VarIndicator = uppercase.
+
+***** Warning: At least one argument in a mode should be an input argument.  You provided signature = [const], types = [-ent] for 'female'. *****
+
+
+***** Warning: At least one argument in a mode should be an input argument.  You provided signature = [const], types = [-ent] for 'male'. *****
+
+
+***** Warning: % Since this is the first setting of the notation for variables, will keep:
+%   variableIndicator = uppercase *****
+
+% [ LazyGroundClauseIndex ]  Building full index for mode/1 with 1 assertions.
+% LoadAllModes() called.  Currently loaded modes: []
+% [ LazyGroundClauseIndex ]  Building full index for sameAs/2 with 2 assertions.
+% [ LazyGroundNthArgumentClauseIndex ]  Argument 1:  Building full index for exp/3.
+% [ LazyGroundNthArgumentClauseIndex ]  Argument 0:  Building full index for log/3.
+% LoadAllLibraries() called.  Currently loaded libraries: [listsInLogic, differentInLogic, modes_arithmeticInLogic, inlines_comparisonInLogic, modes_listsInLogic, inlines_differentInLogic, modes_differentInLogic, arithmeticInLogic, inlines_listsInLogic, modes_comparisonInLogic, comparisonInLogic, inlines_arithmeticInLogic]
+
+%  Read the facts.
+%  Have read 41 facts.
+% Have read 9 examples from 'results/kinship/boosted_rdn/bsrl_data/data0/test' [results/kinship/boosted_rdn/bsrl_data/data0/test/test*].
+% Have read 13 examples from 'results/kinship/boosted_rdn/bsrl_data/data0/test' [results/kinship/boosted_rdn/bsrl_data/data0/test/test*].
+
+%  LearnOneClause initialized.
+
+% The outer looper has been created.
+
+% Initializing the ILP inner looper.
+
+% NEW target:                 uncle(D, E)
+%  targetPred:                uncle/2
+%  targetArgTypes:            signature = [const, const], types = [+ent, +ent]
+%  targets:                   [uncle(D, E)]
+%  targetPredicates:          [uncle/2]
+%  targetArgSpecs:            [[D[+ent], E[+ent]]]
+%  variablesInTargets:        [[D, E]]
+
+% Started collecting constants
+
+% Collecting the types of constants.
+
+% Looking at the training examples to see if any types of new constants can be inferred.
+% Time to collect constants: 2 milliseconds
+% Time to collect examples: 0 seconds
+
+% Read 9 pos examples and 13 neg examples.
+% Time to init learnOneClause: 7 milliseconds
+% Old dirresults/kinship/boosted_rdn/bsrl_data/data0/train/models/
+
+% Have 9 'raw' positive examples and kept 9.
+% Have 13 'raw' negative examples and kept 13.
+
+% processing backup's for uncle
+%  POS EX = 9
+%  NEG EX = 13
+
+% Memory usage by WILLSetup (just counts # targets?):
+%  |backupPosExamples| = 1
+%  |backupNegExamples| = 1
+%  |predicatesAsFacts| = 0
+%  |addedToFactBase|   = 0
+
+% Getting bRDN's target predicates.
+% Did not learn a model for 'uncle' this run.
+%   loadModel (#0): results/kinship/boosted_rdn/bsrl_data/data0/train/models/bRDNs/Trees/uncleTree0.tree
+%   loadModel (#1): results/kinship/boosted_rdn/bsrl_data/data0/train/models/bRDNs/Trees/uncleTree1.tree
+%   loadModel (#2): results/kinship/boosted_rdn/bsrl_data/data0/train/models/bRDNs/Trees/uncleTree2.tree
+%   loadModel (#3): results/kinship/boosted_rdn/bsrl_data/data0/train/models/bRDNs/Trees/uncleTree3.tree
+%   loadModel (#4): results/kinship/boosted_rdn/bsrl_data/data0/train/models/bRDNs/Trees/uncleTree4.tree
+%  Done loading 5 models.
+File: results/kinship/boosted_rdn/bsrl_data/data0/test/advice.txt doesnt exist.Hence no advice loaded
+
+% for uncle |lookupPos| = 9
+% for uncle |lookupNeg| = 13
+% getJointExamples: |pos| = 9, |neg| = 13
+
+% Starting inference in bRDN.
+% Trees = 5
+
+% Starting getMarginalProbabilities.
+% [ LazyGroundNthArgumentClauseIndex ]  Argument 1:  Building full index for parent/2.
+% [ LazyGroundNthArgumentClauseIndex ]  Argument 0:  Building full index for parent/2.
+% [ LazyGroundClauseIndex ]  Building full index for female/1 with 7 assertions.
+% [ LazyGroundClauseIndex ]  Building full index for male/1 with 8 assertions.
+% No Gibbs sampling needed during inference.
+ (Arithmetic) Mean Probability Assigned to Correct Output Class: 15.255/22.00 = 0.693427
+
+ The weighted count of positive examples = 9.000 and the weighted count of negative examples = 13.000
+
+printExamples: Writing out predictions (for Tuffy?) on 22 examples for 'uncle' to:
+  results/kinship/boosted_rdn/bsrl_data/data0/test/results_uncle.db
+ and to:
+  results/kinship/boosted_rdn/bsrl_data/data0/test/query_uncle.db
+%    No need to compress since small: results/kinship/boosted_rdn/bsrl_data/data0/test/query_uncle.db
+
+% Computing Area Under Curves.
+%Pos=9
+%Neg=13
+%LL:-5.798457891476751
+%LL:-8.908786121339064
+
+% Running command: java -jar /usr/local/lib/python3.11/dist-packages/srlearn/auc.jar results/kinship/boosted_rdn/bsrl_data/data0/test/AUC/aucTemp.txt list 0.0
+% WAITING FOR command: java -jar /usr/local/lib/python3.11/dist-packages/srlearn/auc.jar results/kinship/boosted_rdn/bsrl_data/data0/test/AUC/aucTemp.txt list 0.0
+% DONE WAITING FOR command: java -jar /usr/local/lib/python3.11/dist-packages/srlearn/auc.jar results/kinship/boosted_rdn/bsrl_data/data0/test/AUC/aucTemp.txt list 0.0
+Best F1 = 1.0
+% F1 = 1.0
+% Threshold = 0.2843284427176146
+
+%   AUC ROC   = 0.935897
+%   AUC PR    = 0.907320
+%   CLL	      = -0.404945
+%   Precision = 1.000000 at threshold = 0.500
+%   Recall    = 0.444444
+%   F1        = 0.615385
+
+% Total inference time (5 trees): 326 milliseconds.

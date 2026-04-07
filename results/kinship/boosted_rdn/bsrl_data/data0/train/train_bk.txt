@@ -1,0 +1,12 @@
+setParam: numOfClauses=100.
+setParam: numOfCycles=100.
+usePrologVariables: true.
+setParam: nodeSize=2.
+setParam: maxTreeDepth=3.
+mode: uncle(+ent,+ent).
+mode: female(+ent).
+mode: female(-ent).
+mode: male(+ent).
+mode: male(-ent).
+mode: parent(+ent,-ent).
+mode: parent(-ent,+ent).

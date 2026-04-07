@@ -30,6 +30,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import shutil
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -67,6 +68,45 @@ def _patch_srlearn_sklearn_compat() -> None:
         )
 
     BaseBoostedRelationalModel.__sklearn_tags__ = _tags  # type: ignore[attr-defined]
+
+
+def _make_redirected_filesystem(output_dir: Path):
+    """
+    Build a srlearn FileSystem rooted at `output_dir` instead of inside
+    the installed package.  srlearn's default FileSystem writes
+    train_output.txt / test_output.txt / train/ / test/ / models/ under
+    `<site-packages>/srlearn/bsrl_data/dataN/` — fine for one-off use,
+    but pollutes the installed package and breaks reproducibility.
+
+    We allocate a fresh `dataN` subdirectory under `output_dir/bsrl_data/`
+    and wire `BoostSRLFiles` at that path, while keeping the JAR pointers
+    aimed at the installed package (where BoostSRL.jar / SRLBoost.jar live).
+    """
+    from srlearn.system_manager import BoostSRLFiles, FileSystem
+    import srlearn
+
+    jar_root = Path(srlearn.__file__).parent  # where the .jars live
+    data_root = Path(output_dir) / "bsrl_data"
+    data_root.mkdir(parents=True, exist_ok=True)
+
+    # Allocate a fresh dataN directory so concurrent runs don't collide
+    n = 0
+    while (data_root / f"data{n}").exists():
+        n += 1
+    directory = data_root / f"data{n}"
+    directory.mkdir(parents=True)
+
+    fs = FileSystem.__new__(FileSystem)  # bypass __init__ to avoid pkg write
+    fs.files = BoostSRLFiles(directory, jar_root)
+    fs.files.TRAIN_DIR.mkdir(parents=True, exist_ok=True)
+    fs.files.TEST_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Neutralize the destructor — we want the files to persist for the user.
+    # srlearn.FileSystem.__del__ blindly rmtree's the directory on GC.
+    def _noop_del(self):
+        pass
+    fs.__class__ = type("_PersistentFileSystem", (FileSystem,), {"__del__": _noop_del})
+    return fs
 
 
 def _ensure_large_jvm_stack(min_stack: str = "64m") -> None:
@@ -206,11 +246,19 @@ class BoostedRDN:
         node_size: int = 2,
         max_tree_depth: int = 3,
         neg_pos_ratio: int = 2,
+        output_dir: Optional[Path] = None,
     ):
         self.n_estimators = n_estimators
         self.node_size = node_size
         self.max_tree_depth = max_tree_depth
         self.neg_pos_ratio = neg_pos_ratio
+        # If set, all srlearn work files (train_output.txt, test_output.txt,
+        # train/test dirs, learned models/trees, dot files) are written
+        # under `<output_dir>/bsrl_data/dataN/` instead of polluting the
+        # installed srlearn package.
+        self.output_dir: Optional[Path] = (
+            Path(output_dir) if output_dir is not None else None
+        )
 
         self._model = None
         self._target: str = ""
@@ -288,6 +336,33 @@ class BoostedRDN:
             max_tree_depth=self.max_tree_depth,
             neg_pos_ratio=self.neg_pos_ratio,
         )
+
+        # Redirect srlearn's work directory into our experiment output
+        # folder.  BoostedRDNClassifier.fit() starts by calling
+        # self._check_params(), which allocates a default FileSystem
+        # under the installed package — so we pre-run _check_params,
+        # swap the FileSystem for one rooted at output_dir, and stub
+        # _check_params so fit() doesn't overwrite our replacement.
+        if self.output_dir is not None:
+            self._model._check_params()
+            default_dir = self._model.file_system.files.DIRECTORY
+            # Drop the auto-allocated default directory inside the package.
+            # Also detach the default FileSystem's destructor before GC so
+            # it can't blindly rmtree a path that may already be gone.
+            self._model.file_system.__class__ = type(
+                "_NoopDel",
+                (type(self._model.file_system),),
+                {"__del__": lambda self: None},
+            )
+            shutil.rmtree(default_dir, ignore_errors=True)
+
+            self._model.file_system = _make_redirected_filesystem(self.output_dir)
+            self._model._check_params = lambda: None
+            logger.info(
+                f"  srlearn work dir: "
+                f"{self._model.file_system.files.DIRECTORY}"
+            )
+
         self._model.fit(db)
 
         # Best effort: capture the learned trees for rule_summary().

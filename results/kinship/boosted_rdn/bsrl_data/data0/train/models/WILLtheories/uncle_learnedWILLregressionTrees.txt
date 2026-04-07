@@ -1,0 +1,434 @@
+usePrologVariables: true.
+
+% maxTreeDepthInNodes                 = 3
+% maxTreeDepthInLiterals              = 12
+% maxNumberOfLiteralsAtAnInteriorNode = 2
+% maxFreeBridgersInBody               = 1
+% maxNumberOfClauses                  = 100
+% maxNodesToConsider                  = 10
+% maxNodesToCreate                    = 10,000
+% maxAcceptableNodeScoreToStop        = 0.003
+% negPosRatio                         = 2.000
+% testNegPosRatio                     = -1.000
+% # of pos examples                   = 27
+% # of neg examples                   = 0
+
+
+
+%%%%%  WILL-Produced Tree #1 @ 4:57:21 4/7/26.  [Using 2,985,704 memory cells.]  %%%%%
+
+% FOR uncle(A, B):
+%   if ( parent(C, A), parent(A, D) )
+%   then if ( female(B) )
+%   | then return 0.6581489350995122;  // std dev = 0.894, 5.000 (wgt'ed) examples reached here.  /* #neg=1 #pos=4 */
+%   | else return 0.41370449065506787;  // std dev = 0.497, 9.000 (wgt'ed) examples reached here.  /* #neg=4 #pos=5 */
+%   else return -0.1418510649004878;  // std dev = 0.000, 13.000 (wgt'ed) examples reached here.  /* #neg=13 */
+
+
+% Clauses:
+
+uncle(A, B, 0.6581489350995122) :- 
+     parent(C, A), 
+     parent(A, D), 
+     female(B), 
+     !. // Clause #1.
+
+uncle(A, B, 0.41370449065506787) :- 
+     parent(C, A), 
+     parent(A, D), 
+     !. // Clause #2.
+
+uncle(A, B, -0.1418510649004878) :- !. // Clause #3.
+
+
+% The flattened versions of these clauses:
+
+flattened_uncle(a, b, 0.6581489350995122) :-  /* #neg=1 #pos=4 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   female(b),
+   !. // Flattened version of clause #1.
+
+flattened_uncle(a, underscore, 0.41370449065506787) :-  /* #neg=4 #pos=5 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   !. // Flattened version of clause #2.
+
+flattened_uncle(underscore, underscore, -0.1418510649004878) :-  /* #neg=13 */ 
+   !. // Flattened version of clause #3.
+
+
+% The unique flattened literals:
+%   female(b)
+%   parent(underscore, a)
+%   parent(a, underscore)
+
+%%%%%  WILL-Produced Tree #2 @ 4:57:21 4/7/26.  [Using 3,022,976 memory cells.]  %%%%%
+
+% FOR uncle(A, B):
+%   if ( parent(C, A), parent(A, D) )
+%   then if ( female(B) )
+%   | then return 0.5580193346218546;  // std dev = 0.894, 5.000 (wgt'ed) examples reached here.  /* #neg=1 #pos=4 */
+%   | else return 0.35555573927149886;  // std dev = 0.497, 9.000 (wgt'ed) examples reached here.  /* #neg=4 #pos=5 */
+%   else return -0.12544463852839138;  // std dev = 0.000, 13.000 (wgt'ed) examples reached here.  /* #neg=13 */
+
+
+% Clauses:
+
+uncle(A, B, 0.5580193346218546) :- 
+     parent(C, A), 
+     parent(A, D), 
+     female(B), 
+     !. // Clause #1.
+
+uncle(A, B, 0.35555573927149886) :- 
+     parent(C, A), 
+     parent(A, D), 
+     !. // Clause #2.
+
+uncle(A, B, -0.12544463852839138) :- !. // Clause #3.
+
+
+% The flattened versions of these clauses:
+
+flattened_uncle(a, b, 0.5580193346218546) :-  /* #neg=1 #pos=4 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   female(b),
+   !. // Flattened version of clause #1.
+
+flattened_uncle(a, underscore, 0.35555573927149886) :-  /* #neg=4 #pos=5 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   !. // Flattened version of clause #2.
+
+flattened_uncle(underscore, underscore, -0.12544463852839138) :-  /* #neg=13 */ 
+   !. // Flattened version of clause #3.
+
+
+% The unique flattened literals:
+%   female(b)
+%   parent(underscore, a)
+%   parent(a, underscore)
+
+%%%%%  WILL-Produced Tree #3 @ 4:57:21 4/7/26.  [Using 3,049,312 memory cells.]  %%%%%
+
+% FOR uncle(A, B):
+%   if ( parent(C, A), parent(A, D) )
+%   then if ( male(B), male(A) )
+%   | then return 0.45134500483984674;  // std dev = 0.452, 7.000 (wgt'ed) examples reached here.  /* #neg=2 #pos=5 */
+%   | else return 0.2405516616043528;  // std dev = 0.464, 7.000 (wgt'ed) examples reached here.  /* #neg=3 #pos=4 */
+%   else return -0.11231637819360638;  // std dev = 7.45e-09, 13.000 (wgt'ed) examples reached here.  /* #neg=13 */
+
+
+% Clauses:
+
+uncle(A, B, 0.45134500483984674) :- 
+     parent(C, A), 
+     parent(A, D), 
+     male(B), 
+     male(A), 
+     !. // Clause #1.
+
+uncle(A, B, 0.2405516616043528) :- 
+     parent(C, A), 
+     parent(A, D), 
+     !. // Clause #2.
+
+uncle(A, B, -0.11231637819360638) :- !. // Clause #3.
+
+
+% The flattened versions of these clauses:
+
+flattened_uncle(a, b, 0.45134500483984674) :-  /* #neg=2 #pos=5 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   male(b),
+   male(a),
+   !. // Flattened version of clause #1.
+
+flattened_uncle(a, underscore, 0.2405516616043528) :-  /* #neg=3 #pos=4 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   !. // Flattened version of clause #2.
+
+flattened_uncle(underscore, underscore, -0.11231637819360638) :-  /* #neg=13 */ 
+   !. // Flattened version of clause #3.
+
+
+% The unique flattened literals:
+%   parent(a, underscore)
+%   male(b)
+%   male(a)
+%   parent(underscore, a)
+
+%%%%%  WILL-Produced Tree #4 @ 4:57:21 4/7/26.  [Using 3,036,208 memory cells.]  %%%%%
+
+% FOR uncle(A, B):
+%   if ( parent(C, A), parent(A, D) )
+%   then if ( female(B) )
+%   | then return 0.38498707015116235;  // std dev = 0.894, 5.000 (wgt'ed) examples reached here.  /* #neg=1 #pos=4 */
+%   | else return 0.20691559432614007;  // std dev = 0.485, 9.000 (wgt'ed) examples reached here.  /* #neg=4 #pos=5 */
+%   else return -0.10159632948783627;  // std dev = 5.27e-09, 13.000 (wgt'ed) examples reached here.  /* #neg=13 */
+
+
+% Clauses:
+
+uncle(A, B, 0.38498707015116235) :- 
+     parent(C, A), 
+     parent(A, D), 
+     female(B), 
+     !. // Clause #1.
+
+uncle(A, B, 0.20691559432614007) :- 
+     parent(C, A), 
+     parent(A, D), 
+     !. // Clause #2.
+
+uncle(A, B, -0.10159632948783627) :- !. // Clause #3.
+
+
+% The flattened versions of these clauses:
+
+flattened_uncle(a, b, 0.38498707015116235) :-  /* #neg=1 #pos=4 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   female(b),
+   !. // Flattened version of clause #1.
+
+flattened_uncle(a, underscore, 0.20691559432614007) :-  /* #neg=4 #pos=5 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   !. // Flattened version of clause #2.
+
+flattened_uncle(underscore, underscore, -0.10159632948783627) :-  /* #neg=13 */ 
+   !. // Flattened version of clause #3.
+
+
+% The unique flattened literals:
+%   female(b)
+%   parent(underscore, a)
+%   parent(a, underscore)
+
+%%%%%  WILL-Produced Tree #5 @ 4:57:21 4/7/26.  [Using 3,033,896 memory cells.]  %%%%%
+
+% FOR uncle(A, B):
+%   if ( male(A), parent(C, A) )
+%   then if ( parent(D, C) )
+%   | then return -0.09269127618926096;  // std dev = 0.000, 5.000 (wgt'ed) examples reached here.  /* #neg=5 */
+%   | else if ( male(B) )
+%   | | then return 0.30634361170644586;  // std dev = 0.452, 7.000 (wgt'ed) examples reached here.  /* #neg=2 #pos=5 */
+%   | | else return 0.2895747607896581;  // std dev = 0.894, 5.000 (wgt'ed) examples reached here.  /* #neg=1 #pos=4 */
+%   else if ( male(B), female(A) )
+%   | then return -0.26968371628716764;  // std dev = 0.217, 3.000 (wgt'ed) examples reached here.  /* #neg=3 */
+%   | else return -0.09269127618926097;  // std dev = 0.000, 7.000 (wgt'ed) examples reached here.  /* #neg=7 */
+
+
+% Clauses:
+
+uncle(A, B, -0.09269127618926096) :- 
+     male(A), 
+     parent(C, A), 
+     parent(D, C), 
+     !. // Clause #1.
+
+uncle(A, B, 0.30634361170644586) :- 
+     male(A), 
+     parent(C, A), 
+     male(B), 
+     !. // Clause #2.
+
+uncle(A, B, 0.2895747607896581) :- 
+     male(A), 
+     parent(C, A), 
+     !. // Clause #3.
+
+uncle(A, B, -0.26968371628716764) :- 
+     male(B), 
+     female(A), 
+     !. // Clause #4.
+
+uncle(A, B, -0.09269127618926097) :- !. // Clause #5.
+
+
+% The flattened versions of these clauses:
+
+flattened_uncle(a, underscore, -0.09269127618926096) :-  /* #neg=5 */ 
+   male(a),
+   parent(uniqueVar1, a),
+   parent(underscore, uniqueVar1),
+   !. // Flattened version of clause #1.
+
+flattened_uncle(a, b, 0.30634361170644586) :-  /* #neg=2 #pos=5 */ 
+   male(a),
+   parent(underscore, a),
+   male(b),
+   !. // Flattened version of clause #2.
+
+flattened_uncle(a, underscore, 0.2895747607896581) :-  /* #neg=1 #pos=4 */ 
+   male(a),
+   parent(underscore, a),
+   !. // Flattened version of clause #3.
+
+flattened_uncle(a, b, -0.26968371628716764) :-  /* #neg=3 */ 
+   male(b),
+   female(a),
+   !. // Flattened version of clause #4.
+
+flattened_uncle(underscore, underscore, -0.09269127618926097) :-  /* #neg=7 */ 
+   !. // Flattened version of clause #5.
+
+
+% The unique flattened literals:
+%   parent(underscore, uniqueVar1)
+%   female(a)
+%   male(b)
+%   male(a)
+%   parent(uniqueVar1, a)
+%   parent(underscore, a)
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%  Final call for computing score for uncle.  %%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+stepLength_tree1(1.0).
+stepLength_tree2(1.0).
+stepLength_tree3(1.0).
+stepLength_tree4(1.0).
+stepLength_tree5(1.0).
+
+logPrior(-1.8).
+uncle(D, E, Total) :- // A general accessor. 
+   uncle(D, E, 1000000, Total), !.
+uncle(D, E, Total) :- waitHere("This should not fail", uncle(D, E, Total)).
+
+uncle(D, E, TreesToUse, Total) :- // A tree-limited accessor (e.g., for tuning the number of trees to use).
+   logPrior(LogPrior),
+   getScore_uncle_tree1(D, E, TreesToUse, Total1),
+   getScore_uncle_tree2(D, E, TreesToUse, Total2),
+   getScore_uncle_tree3(D, E, TreesToUse, Total3),
+   getScore_uncle_tree4(D, E, TreesToUse, Total4),
+   getScore_uncle_tree5(D, E, TreesToUse, Total5),
+   Total is LogPrior + Total1 + Total2 + Total3 + Total4 + Total5,
+   !.
+uncle(D, E, TreesToUse, Total) :- waitHere("This should not fail", uncle(D, E, TreesToUse, Total)).
+
+getScore_uncle_tree1(D, E, TreesToUse, 0.0) :- 1 > TreesToUse, !.
+getScore_uncle_tree1(D, E, TreesToUse, Total1) :- uncle_tree1(D, E, Total), stepLength_tree1(StepLen), Total1 is Total * StepLen.
+
+getScore_uncle_tree2(D, E, TreesToUse, 0.0) :- 2 > TreesToUse, !.
+getScore_uncle_tree2(D, E, TreesToUse, Total2) :- uncle_tree2(D, E, Total), stepLength_tree2(StepLen), Total2 is Total * StepLen.
+
+getScore_uncle_tree3(D, E, TreesToUse, 0.0) :- 3 > TreesToUse, !.
+getScore_uncle_tree3(D, E, TreesToUse, Total3) :- uncle_tree3(D, E, Total), stepLength_tree3(StepLen), Total3 is Total * StepLen.
+
+getScore_uncle_tree4(D, E, TreesToUse, 0.0) :- 4 > TreesToUse, !.
+getScore_uncle_tree4(D, E, TreesToUse, Total4) :- uncle_tree4(D, E, Total), stepLength_tree4(StepLen), Total4 is Total * StepLen.
+
+getScore_uncle_tree5(D, E, TreesToUse, 0.0) :- 5 > TreesToUse, !.
+getScore_uncle_tree5(D, E, TreesToUse, Total5) :- uncle_tree5(D, E, Total), stepLength_tree5(StepLen), Total5 is Total * StepLen.
+
+flattenedLiteralsInThisSetOfTrees(uncle, 8, [
+   female(a),
+   female(b),
+   male(b),
+   parent(underscore, uniqueVar1),
+   parent(a, underscore),
+   male(a),
+   parent(uniqueVar1, a),
+   parent(underscore, a)]).
+
+%%%%%  WILL-Produced Tree Combined @ 4:57:22 4/7/26.  [Using 3,094,304 memory cells.]  %%%%%
+
+% FOR uncle(A, B):
+%   if ( parent(C, A), parent(A, D) )
+%   then if ( parent(A, B) )
+%   | then if ( female(B) )
+%   | | then return -1.6673212893133715;  // std dev = 4.21e-08, 5.000 (wgt'ed) examples reached here.  /* #neg=5 */
+%   | | else return -1.3718055632736823;  // std dev = 0.000, 5.000 (wgt'ed) examples reached here.  /* #neg=5 */
+%   | else if ( female(A) )
+%   | | then return -1.2750998072748965;  // std dev = 0.000, 10.000 (wgt'ed) examples reached here.  /* #neg=10 */
+%   | | else if ( female(B) )
+%   | | | then return 3.3326787106866282;  // std dev = 0.000, 20.000 (wgt'ed) examples reached here.  /* #pos=20 */
+%   | | | else return 2.7948611033929844;  // std dev = 10.206, 30.000 (wgt'ed) examples reached here.  /* #neg=5 #pos=25 */
+%   else return -0.5738996872995832;  // std dev = 0.000, 65.000 (wgt'ed) examples reached here.  /* #neg=65 */
+
+
+% Clauses:
+
+uncle(A, B, -1.6673212893133715) :- 
+     parent(C, A), 
+     parent(A, D), 
+     parent(A, B), 
+     female(B), 
+     !. // Clause #1.
+
+uncle(A, B, -1.3718055632736823) :- 
+     parent(C, A), 
+     parent(A, D), 
+     parent(A, B), 
+     !. // Clause #2.
+
+uncle(A, B, -1.2750998072748965) :- 
+     parent(C, A), 
+     parent(A, D), 
+     female(A), 
+     !. // Clause #3.
+
+uncle(A, B, 3.3326787106866282) :- 
+     parent(C, A), 
+     parent(A, D), 
+     female(B), 
+     !. // Clause #4.
+
+uncle(A, B, 2.7948611033929844) :- 
+     parent(C, A), 
+     parent(A, D), 
+     !. // Clause #5.
+
+uncle(A, B, -0.5738996872995832) :- !. // Clause #6.
+
+
+% The flattened versions of these clauses:
+
+flattened_uncle(a, b, -1.6673212893133715) :-  /* #neg=5 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   parent(a, b),
+   female(b),
+   !. // Flattened version of clause #1.
+
+flattened_uncle(a, b, -1.3718055632736823) :-  /* #neg=5 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   parent(a, b),
+   !. // Flattened version of clause #2.
+
+flattened_uncle(a, underscore, -1.2750998072748965) :-  /* #neg=10 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   female(a),
+   !. // Flattened version of clause #3.
+
+flattened_uncle(a, b, 3.3326787106866282) :-  /* #pos=20 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   female(b),
+   !. // Flattened version of clause #4.
+
+flattened_uncle(a, underscore, 2.7948611033929844) :-  /* #neg=5 #pos=25 */ 
+   parent(underscore, a),
+   parent(a, underscore),
+   !. // Flattened version of clause #5.
+
+flattened_uncle(underscore, underscore, -0.5738996872995832) :-  /* #neg=65 */ 
+   !. // Flattened version of clause #6.
+
+
+% The unique flattened literals:
+%   female(a)
+%   female(b)
+%   parent(a, underscore)
+%   parent(a, b)
+%   parent(underscore, a)

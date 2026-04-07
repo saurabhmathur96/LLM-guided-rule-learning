@@ -587,9 +587,16 @@ def run_boosted_rdn(config: ExperimentConfig, args) -> tuple:
     # Extract target predicate name from config (e.g. "uncle(A,B)" -> "uncle")
     target_pred = config.data.target.split("(")[0].strip()
 
+    # Keep srlearn's work files (train_output.txt, bsrl_data/, learned
+    # models, dot files, ...) inside this run's results directory rather
+    # than polluting the installed srlearn package.
+    rdn_work_dir = Path(config.output_dir) / config.data.name / "boosted_rdn"
+    rdn_work_dir.mkdir(parents=True, exist_ok=True)
+
     model = BoostedRDN(
         n_estimators=args.iterations or 10,
         max_tree_depth=args.tree_depth,
+        output_dir=rdn_work_dir,
     )
     model.fit(
         train_bk_text=(train_path / "bk.pl").read_text(),
