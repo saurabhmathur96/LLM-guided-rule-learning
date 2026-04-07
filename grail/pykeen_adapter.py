@@ -50,6 +50,31 @@ _PROLOG_RESERVED = {
 _SANITIZE_RE = re.compile(r"[^a-z0-9_]+")
 
 
+def _patch_torch_load_for_ogb() -> None:
+    """
+    Force torch.load to use weights_only=False.
+
+    The `ogb` package (used by pykeen's OGBBioKG / OGBWikiKG2 loaders) calls
+    torch.load(path, 'rb') without passing weights_only=False. PyTorch 2.6
+    flipped the default to True, causing an UnpicklingError on OGB's
+    preprocessed graph files. Idempotent — only patches once.
+    """
+    try:
+        import torch
+    except ImportError:
+        return
+    if getattr(torch.load, "_grail_patched", False):
+        return
+    _orig_load = torch.load
+
+    def _load(*args, **kwargs):
+        kwargs.setdefault("weights_only", False)
+        return _orig_load(*args, **kwargs)
+
+    _load._grail_patched = True  # type: ignore[attr-defined]
+    torch.load = _load  # type: ignore[assignment]
+
+
 def _sanitize_atom(name: str, prefix: str = "e_") -> str:
     """
     Convert an arbitrary string into a valid unquoted Prolog atom.
@@ -137,6 +162,11 @@ class PyKEENAdapter:
                 "pykeen is required for the PyKEEN adapter. "
                 "Install with: pip install pykeen"
             ) from e
+
+        # Workaround: OGB datasets call torch.load without weights_only=False,
+        # which breaks under PyTorch ≥2.6 (default flipped to True). Patch
+        # torch.load to force weights_only=False for the duration of loading.
+        _patch_torch_load_for_ogb()
 
         logger.info(f"Loading PyKEEN dataset: {self.dataset_name}")
         self._dataset = get_dataset(

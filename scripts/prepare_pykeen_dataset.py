@@ -38,7 +38,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from grail.pykeen_adapter import PyKEENAdapter, write_config_yaml, _sanitize_atom
+from grail.pykeen_adapter import (
+    PyKEENAdapter,
+    write_config_yaml,
+    _sanitize_atom,
+    _patch_torch_load_for_ogb,
+)
 
 
 def setup_logging(level: str = "INFO"):
@@ -50,6 +55,7 @@ def setup_logging(level: str = "INFO"):
 
 
 def list_relations(dataset_name: str) -> None:
+    _patch_torch_load_for_ogb()
     from pykeen.datasets import get_dataset
     d = get_dataset(dataset=dataset_name)
     print(f"{dataset_name}: {d.num_entities} entities, {d.num_relations} relations")
