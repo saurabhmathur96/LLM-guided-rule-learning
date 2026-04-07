@@ -569,6 +569,54 @@ def run_alphailp(config: ExperimentConfig, args) -> tuple:
     return [m], model.rule_summary()
 
 
+def run_boosted_rdn(config: ExperimentConfig, args) -> tuple:
+    """
+    BoostedRDN baseline via srlearn (Natarajan et al. 2012 reference impl).
+
+    Trains the Java BoostSRL / SRLBoost engine through srlearn's Python
+    wrapper on the raw bk/pos/neg Prolog files.  Auto-infers BoostSRL
+    mode declarations from predicate arities in the BK.
+    """
+    logger = logging.getLogger("boosted_rdn")
+    from baselines.boosted_rdn import BoostedRDN
+    from grail.metrics import compute_metrics
+
+    train_path = config.data.train_path
+    test_path = config.data.test_path
+
+    # Extract target predicate name from config (e.g. "uncle(A,B)" -> "uncle")
+    target_pred = config.data.target.split("(")[0].strip()
+
+    model = BoostedRDN(
+        n_estimators=args.iterations or 10,
+        max_tree_depth=args.tree_depth,
+    )
+    model.fit(
+        train_bk_text=(train_path / "bk.pl").read_text(),
+        train_pos_text=(train_path / "pos.pl").read_text(),
+        train_neg_text=(train_path / "neg.pl").read_text(),
+        target=target_pred,
+    )
+
+    proba = model.predict_proba(
+        test_bk_text=(test_path / "bk.pl").read_text(),
+        test_pos_text=(test_path / "pos.pl").read_text(),
+        test_neg_text=(test_path / "neg.pl").read_text(),
+    )
+    test_pos = parse_facts((test_path / "pos.pl").read_text())
+    test_neg = parse_facts((test_path / "neg.pl").read_text())
+    y_test = np.concatenate([np.ones(len(test_pos)), np.zeros(len(test_neg))])
+
+    m = compute_metrics(y_test, proba)
+    m["iteration"] = model.n_estimators
+    logger.info(
+        f"Final: AUC-ROC={m['auc_roc']:.4f} | AUC-PR={m['auc_pr']:.4f} | "
+        f"LogLoss={m['log_loss']:.4f} | trees={model.n_estimators}"
+    )
+
+    return [m], model.rule_summary()
+
+
 def run_neurallp(config: ExperimentConfig, args) -> tuple:
     """
     NeuralLP (Yang et al. 2017): differentiable rule learning via LSTM-controlled
@@ -691,7 +739,8 @@ def main():
     parser.add_argument("--baseline",  required=True,
                         choices=["direct_llm", "one_shot", "random_boost",
                                  "uniform_boost", "aleph_ilp", "boostsrl",
-                                 "boosted_rrt", "alphailp", "neurallp"],
+                                 "boosted_rrt", "boosted_rdn", "alphailp",
+                                 "neurallp"],
                         help="Which baseline to run")
     parser.add_argument("--iterations", type=int, default=None,
                         help="Boosting iterations (random_boost / uniform_boost only)")
@@ -749,6 +798,8 @@ def main():
         results, rules_summary = run_boostsrl(config, args)
     elif args.baseline == "boosted_rrt":
         results, rules_summary = run_boosted_rrt(config, args)
+    elif args.baseline == "boosted_rdn":
+        results, rules_summary = run_boosted_rdn(config, args)
     elif args.baseline == "alphailp":
         results, rules_summary = run_alphailp(config, args)
     elif args.baseline == "neurallp":

@@ -500,6 +500,35 @@ class TestBaselineOnKinship:
         assert proba.shape == (len(examples),)
         assert np.all((proba >= 0) & (proba <= 1))
 
+    def test_boosted_rdn(self):
+        """BoostedRDN (srlearn) runs end-to-end on kinship and discriminates."""
+        pytest.importorskip("srlearn")
+        from baselines.boosted_rdn import BoostedRDN
+        kinship_dir = Path(__file__).parent.parent / "data" / "kinship"
+
+        model = BoostedRDN(n_estimators=5, max_tree_depth=3)
+        try:
+            model.fit(
+                train_bk_text=(kinship_dir / "train" / "bk.pl").read_text(),
+                train_pos_text=(kinship_dir / "train" / "pos.pl").read_text(),
+                train_neg_text=(kinship_dir / "train" / "neg.pl").read_text(),
+                target="uncle",
+            )
+        except (OSError, RuntimeError) as e:
+            pytest.skip(f"srlearn/Java unavailable: {e}")
+
+        proba = model.predict_proba(
+            test_bk_text=(kinship_dir / "test" / "bk.pl").read_text(),
+            test_pos_text=(kinship_dir / "test" / "pos.pl").read_text(),
+            test_neg_text=(kinship_dir / "test" / "neg.pl").read_text(),
+        )
+        test_pos = parse_facts((kinship_dir / "test" / "pos.pl").read_text())
+        n_pos = len(test_pos)
+        assert proba.shape[0] >= n_pos
+        assert np.all((proba >= 0) & (proba <= 1))
+        # Positive examples should on average score higher than negatives
+        assert proba[:n_pos].mean() > proba[n_pos:].mean()
+
     def test_boosted_rrt(self):
         """BoostedRRT: grows trees, assigns non-trivial probabilities."""
         from baselines.boostsrl import BoostedRRT, _grow_rrt, _apply_rrt, _rrt_leaf_rules
