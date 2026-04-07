@@ -1,0 +1,22 @@
+useLeadingQuestionMarkVariables: true.
+
+// (Arithmetic) Mean Probability Assigned to Correct Output Class: 15.255/22.00 = 0.693427
+testsetLikelihood(sum(15.255), countOfExamples(22.00), mean(0.693427)).
+
+// The weighted count of positive examples = 9.000 and the weighted count of negative examples = 13.000
+weightedSumPos(9.000).
+weightedSumNeg(13.000).
+
+//  AUC ROC   = 0.935897
+//  AUC PR    = 0.907320
+//  CLL       = -0.404945
+aucROC(uncle, 0.935897).
+aucPR( uncle, 0.907320).
+
+//   Precision = 1.000000 at threshold = 0.500
+//   Recall    = 0.444444
+//   F1        = 0.615385
+precision(uncle, 1.000000, usingThreshold(0.5)).
+recall(   uncle, 0.444444, usingThreshold(0.5)).
+F1(       uncle, 0.615385, usingThreshold(0.5)).
+

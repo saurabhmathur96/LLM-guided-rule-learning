@@ -1,0 +1,9 @@
+uncle(luca, vittoria).
+uncle(luca, niccolo).
+uncle(marco, vittoria).
+uncle(marco, niccolo).
+uncle(luca, federica).
+uncle(luca, giovanni).
+uncle(marco, antonio).
+uncle(marco, giulia).
+uncle(marco, matteo).

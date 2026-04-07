@@ -1,0 +1,22 @@
+[
+  {
+    "tree_index": 0,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(uncle(A, B, 0.6581489350995122) :-  /* #neg=1 #pos=4 */ parent(_, A), parent(A, _), female(B)).\n(uncle(A, _, 0.41370449065506787) :-  /* #neg=4 #pos=5 */ parent(_, A), parent(A, _)).\nuncle(_, _, -0.1418510649004878) /* #neg=13 */ .\n"
+  },
+  {
+    "tree_index": 1,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(uncle(A, B, 0.5580193346218546) :-  /* #neg=1 #pos=4 */ parent(_, A), parent(A, _), female(B)).\n(uncle(A, _, 0.35555573927149886) :-  /* #neg=4 #pos=5 */ parent(_, A), parent(A, _)).\nuncle(_, _, -0.12544463852839138) /* #neg=13 */ .\n"
+  },
+  {
+    "tree_index": 2,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(uncle(A, B, 0.45134500483984674) :-  /* #neg=2 #pos=5 */ parent(_, A), parent(A, _), male(B), male(A)).\n(uncle(A, _, 0.2405516616043528) :-  /* #neg=3 #pos=4 */ parent(_, A), parent(A, _)).\nuncle(_, _, -0.11231637819360638) /* #neg=13 */ .\n"
+  },
+  {
+    "tree_index": 3,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(uncle(A, B, 0.38498707015116235) :-  /* #neg=1 #pos=4 */ parent(_, A), parent(A, _), female(B)).\n(uncle(A, _, 0.20691559432614007) :-  /* #neg=4 #pos=5 */ parent(_, A), parent(A, _)).\nuncle(_, _, -0.10159632948783627) /* #neg=13 */ .\n"
+  },
+  {
+    "tree_index": 4,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(uncle(A, _, -0.09269127618926096) :-  /* #neg=5 */ male(A), parent(UniqueVar1, A), parent(_, UniqueVar1), !).\n(uncle(A, B, 0.30634361170644586) :-  /* #neg=2 #pos=5 */ male(A), parent(_, A), male(B), !).\n(uncle(A, _, 0.2895747607896581) :-  /* #neg=1 #pos=4 */ male(A), parent(_, A), !).\n(uncle(A, B, -0.26968371628716764) :-  /* #neg=3 */ male(B), female(A), !).\n(uncle(_, _, -0.09269127618926097) :-  /* #neg=7 */ !).\n"
+  }
+]

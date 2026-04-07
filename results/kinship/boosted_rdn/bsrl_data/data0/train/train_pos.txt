@@ -1,0 +1,9 @@
+uncle(tom, henry).
+uncle(tom, iris).
+uncle(rick, henry).
+uncle(rick, iris).
+uncle(tom, leo).
+uncle(tom, luna).
+uncle(rick, charlie).
+uncle(rick, emma).
+uncle(rick, frank).

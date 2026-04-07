@@ -2,8 +2,8 @@
   {
     "auc_roc": 1.0,
     "auc_pr": 1.0,
-    "log_loss": 0.0035328851508867162,
+    "log_loss": 0.004526056092503882,
     "iteration": 0,
-    "n_chains": 200
+    "n_chains": 264
   }
 ]

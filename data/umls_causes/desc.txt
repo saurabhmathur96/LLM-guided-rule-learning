@@ -1,0 +1,14 @@
+UMLS knowledge graph (via PyKEEN).
+
+Entities: 135  Relations: 46
+Train triples: 5216  Test triples: 661
+
+Target predicate: causes(Head, Tail)
+  (raw PyKEEN relation: causes)
+
+All other relations are available as background knowledge.
+Sample background relations: adjacent_to, affects, analyzes, assesses_effect_of, associated_with, carries_out, causes, co_occurs_with, complicates, conceptual_part_of
+
+Task: learn a first-order rule of the form
+    causes(X, Y) :- <body literals over BK relations>
+that separates positive causes triples from corruption-based negatives.

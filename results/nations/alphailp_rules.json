@@ -1,0 +1,152 @@
+[
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), intergovorgs(V0, A)",
+    "attention": 0.0036428323946893215,
+    "alpha": -1.2951422929763794
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), intergovorgs3(A, V0)",
+    "attention": 0.0036371361929923296,
+    "alpha": -1.2967071533203125
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0)",
+    "attention": 0.003654113272204995,
+    "alpha": -1.2920503616333008
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), ngoorgs3(B, V0)",
+    "attention": 0.004008044488728046,
+    "alpha": -1.1996004581451416
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), relngo(B, V0)",
+    "attention": 0.004701839294284582,
+    "alpha": -1.0399497747421265
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), ngoorgs3(A, V0)",
+    "attention": 0.017781561240553856,
+    "alpha": 0.2902584671974182
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0)",
+    "attention": 0.004356666002422571,
+    "alpha": -1.1161965131759644
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), intergovorgs3(V1, A)",
+    "attention": 0.04833949729800224,
+    "alpha": 1.2903451919555664
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), relintergovorgs(B, V0)",
+    "attention": 0.7841251492500305,
+    "alpha": 4.076664924621582
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), relngo(A, V0)",
+    "attention": 0.06539741158485413,
+    "alpha": 1.5925788879394531
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), conferences(A, V1)",
+    "attention": 0.0009293538751080632,
+    "alpha": -2.6611695289611816
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), timesincewar(A, V1)",
+    "attention": 0.0009282727260142565,
+    "alpha": -2.6623334884643555
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), relbooktranslations(B, V1)",
+    "attention": 0.0009327584994025528,
+    "alpha": -2.657512664794922
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), timesincewar(B, V1)",
+    "attention": 0.000931945804040879,
+    "alpha": -2.6583845615386963
+  },
+  {
+    "rule": "embassy(A,B) :- relintergovorgs(V0, A)",
+    "attention": 0.004794151987880468,
+    "alpha": -1.0205066204071045
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), treaties(B, V1)",
+    "attention": 0.0009487000061199069,
+    "alpha": -2.640566349029541
+  },
+  {
+    "rule": "embassy(A,B) :- timesincewar(B, V0)",
+    "attention": 0.0036952425725758076,
+    "alpha": -1.2808575630187988
+  },
+  {
+    "rule": "embassy(A,B) :- booktranslations(A, V0)",
+    "attention": 0.025794781744480133,
+    "alpha": 0.662268340587616
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), ngoorgs3(B, V0)",
+    "attention": 0.0008770514978095889,
+    "alpha": -2.7190935611724854
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), booktranslations(A, V1)",
+    "attention": 0.0009640962816774845,
+    "alpha": -2.6244680881500244
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), reltreaties(V1, B)",
+    "attention": 0.0009625207167118788,
+    "alpha": -2.626103639602661
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs3(V0, A)",
+    "attention": 0.0008969524642452598,
+    "alpha": -2.6966562271118164
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), relintergovorgs(A, V0)",
+    "attention": 0.000931919610593468,
+    "alpha": -2.658412456512451
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), relngo(B, V0)",
+    "attention": 0.0008788424311205745,
+    "alpha": -2.7170536518096924
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), conferences(A, V1)",
+    "attention": 0.0009457190171815455,
+    "alpha": -2.6437134742736816
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), timesincewar(A, V1)",
+    "attention": 0.0009444919996894896,
+    "alpha": -2.645012140274048
+  },
+  {
+    "rule": "embassy(A,B) :- relbooktranslations(B, V0)",
+    "attention": 0.004390111193060875,
+    "alpha": -1.1085492372512817
+  },
+  {
+    "rule": "embassy(A,B) :- reltreaties(V0, A)",
+    "attention": 0.0076749795116484165,
+    "alpha": -0.5499383807182312
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), militaryalliance(A, V1)",
+    "attention": 0.0009674931643530726,
+    "alpha": -2.62095046043396
+  },
+  {
+    "rule": "embassy(A,B) :- intergovorgs(A, V0), intergovorgs3(B, V0), negativebehavior(V1, A)",
+    "attention": 0.0009663156815804541,
+    "alpha": -2.622168779373169
+  }
+]

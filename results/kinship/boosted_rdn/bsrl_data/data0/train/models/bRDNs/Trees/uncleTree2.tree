@@ -1,0 +1,8 @@
+setParam: stringsAreCaseSensitive = true.
+
+usePrologVariables: true.
+
+
+(uncle(A, B, 0.45134500483984674) :-  /* #neg=2 #pos=5 */ parent(_, A), parent(A, _), male(B), male(A)).
+(uncle(A, _, 0.2405516616043528) :-  /* #neg=3 #pos=4 */ parent(_, A), parent(A, _)).
+uncle(_, _, -0.11231637819360638) /* #neg=13 */ .

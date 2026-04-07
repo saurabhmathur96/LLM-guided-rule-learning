@@ -1,0 +1,42 @@
+[
+  {
+    "tree_index": 0,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(causes(A, B, 0.8581489350995123) :-  /* #pos=11 */ diagnoses(UniqueVar1, B), property_of(UniqueVar2, A), evaluation_of(UniqueVar1, UniqueVar2), evaluation_of(UniqueVar1, B)).\n(causes(A, B, -0.14185106490048777) :-  /* #neg=3 */ diagnoses(UniqueVar3, B), property_of(UniqueVar4, A), evaluation_of(UniqueVar3, UniqueVar4)).\n(causes(_, A, 0.8581489350995091) :-  /* #pos=272 */ diagnoses(_, A)).\ncauses(_, _, -0.14185106490048832) /* #neg=563 */ .\n"
+  },
+  {
+    "tree_index": 1,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(causes(A, B, 0.7194734122109542) :-  /* #pos=11 */ diagnoses(UniqueVar5, B), affects(UniqueVar6, A), evaluation_of(UniqueVar5, UniqueVar6), affects(UniqueVar6, B)).\n(causes(A, B, -0.12544463852839138) :-  /* #neg=3 */ diagnoses(UniqueVar7, B), affects(UniqueVar8, A), evaluation_of(UniqueVar7, UniqueVar8)).\n(causes(_, A, 0.7194734122109574) :-  /* #pos=272 */ diagnoses(_, A)).\ncauses(_, _, -0.12544463852839233) /* #neg=563 */ .\n"
+  },
+  {
+    "tree_index": 2,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(causes(A, B, 0.5553664367462833) :-  /* #pos=204 */ diagnoses(_, B), affects(A, _)).\n(causes(_, A, 0.5553664367462838) :-  /* #pos=57 */ diagnoses(UniqueVar9, A), complicates(UniqueVar9, A)).\n(causes(A, B, -0.11231637819360639) :-  /* #neg=3 */ diagnoses(_, B), affects(_, A)).\n(causes(_, A, 0.5553664367462846) :-  /* #pos=22 */ diagnoses(_, A)).\ncauses(_, _, -0.11231637819360564) /* #neg=563 */ .\n"
+  },
+  {
+    "tree_index": 3,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(causes(A, B, 0.41751358415831014) :-  /* #pos=204 */ diagnoses(_, B), affects(A, _)).\n(causes(_, A, 0.4175135841583105) :-  /* #pos=57 */ diagnoses(UniqueVar10, A), complicates(UniqueVar10, A)).\n(causes(A, B, 0.4175135841583098) :-  /* #pos=18 */ diagnoses(_, B), produces(_, A)).\n(causes(_, A, 0.1950379068813901) :-  /* #neg=3 #pos=4 */ diagnoses(_, A)).\ncauses(_, _, -0.10159632948783515) /* #neg=563 */ .\n"
+  },
+  {
+    "tree_index": 4,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(causes(_, A, 0.3167832801926141) :-  /* #neg=3 #pos=283 */ diagnoses(_, A)).\ncauses(_, _, -0.09269127618926172) /* #neg=563 */ .\n"
+  },
+  {
+    "tree_index": 5,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(causes(_, A, 0.252194085468246) :-  /* #neg=3 #pos=283 */ diagnoses(_, A)).\ncauses(_, _, -0.08518475138839678) /* #neg=563 */ .\n"
+  },
+  {
+    "tree_index": 6,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(causes(_, A, 0.2071944254452731) :-  /* #neg=3 #pos=283 */ diagnoses(_, A)).\ncauses(_, _, -0.07877675473109239) /* #neg=563 */ .\n"
+  },
+  {
+    "tree_index": 7,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(causes(_, A, 0.17468543185836344) :-  /* #neg=3 #pos=283 */ diagnoses(_, A)).\ncauses(_, _, -0.07324622576333663) /* #neg=563 */ .\n"
+  },
+  {
+    "tree_index": 8,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(causes(_, A, 0.15035518152877725) :-  /* #neg=3 #pos=283 */ associated_with(A, UniqueVar11), measurement_of(UniqueVar11, _), associated_with(_, A)).\n(causes(_, A, -0.0684269778442027) :-  /* #neg=10 */ associated_with(A, UniqueVar12), measurement_of(UniqueVar12, _)).\ncauses(_, _, -0.06842697784420329) /* #neg=553 */ .\n"
+  },
+  {
+    "tree_index": 9,
+    "tree": "setParam: stringsAreCaseSensitive = true.\n\nusePrologVariables: true.\n\n\n(causes(A, B, 0.13567168873685787) :-  /* #pos=11 */ diagnoses(UniqueVar13, B), property_of(UniqueVar14, A), evaluation_of(UniqueVar13, UniqueVar14), evaluation_of(UniqueVar13, B), !).\n(causes(A, B, -0.2924816222018016) :-  /* #neg=3 */ diagnoses(UniqueVar15, B), property_of(UniqueVar16, A), evaluation_of(UniqueVar15, UniqueVar16), !).\n(causes(_, A, 0.1360873201405079) :-  /* #pos=272 */ diagnoses(_, A), !).\n(causes(_, _, -0.06419184008202528) :-  /* #neg=563 */ !).\n"
+  }
+]

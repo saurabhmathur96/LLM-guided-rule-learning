@@ -1,0 +1,377 @@
+////// Learned from a dataset containing 10 positive (10.0 weighted sum) and 0 negative (0.0 wgt'ed) examples.
+////// The minimal (wgt'ed) coverage = 3.000, the maximal (wgt'ed) NEG coverage = 0.499, and the minimal (wgt'ed) precision = 0.001 (using m = 0.1)
+
+usePrologVariables: true.
+
+
+////////////////////////////////////////////////////////////////////////////////
+////
+////     Gleaner for: allPossibleMarkers
+////
+////////////////////////////////////////////////////////////////////////////////
+
+// Best in (weighted) recall bin #0, (-Infinity, 0.05], from 'outerLoop #1, null' and covering 5.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.037, precision = 0.980, and F1 = 0.071 - learned after 71 total and 66 acceptable nodes.  Node score = -540.3438770486407
+
+ FOR uncle(D, E) IF (female(E), parent(D, E)) THEN output = -1.667321 ELSE output = 0.719892;
+
+// Best in (weighted) recall bin #1, (0.05, 0.1], from 'outerLoop #2, null' and covering 5.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.071, precision = 0.980, and F1 = 0.133 - learned after 51 total and 38 acceptable nodes.  Node score = -322.737428874032
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), female(E), parent(D, E)) THEN output = -1.667321 ELSE output = 2.013683;
+
+// Best in (weighted) recall bin #2, (0.1, 0.15], from 'outerLoop #1, null' and covering 4.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.148, precision = 0.976, and F1 = 0.256 - learned after 36 total and 31 acceptable nodes.  Node score = -3.457436297908592
+
+ FOR uncle(D, E) IF (parent(D, Anon29647), parent(Anon29647, E)) THEN output = -0.092691 ELSE output = 0.088769;
+
+// Best in (weighted) recall bin #3, (0.15, 0.2], from 'outerLoop #2, null' and covering 3.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.175, precision = 0.968, and F1 = 0.297 - learned after 17 total and 6 acceptable nodes.  Node score = -2.492883855537446
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D), parent(Anon31019, Anon29753), male(E)) THEN output = -0.092691 ELSE output = 0.243350;
+
+// Best in (weighted) recall bin #4, (0.2, 0.25], from 'outerLoop #2, null' and covering 4.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.234, precision = 0.976, and F1 = 0.377 - learned after 18 total and 7 acceptable nodes.  Node score = -2.371273953962262
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D), parent(Anon31019, Anon29753), male(Anon29753)) THEN output = -0.092691 ELSE output = 0.269199;
+
+// Best in (weighted) recall bin #5, (0.25, 0.3], from 'outerLoop #5, null' and covering 3.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.297, precision = 0.968, and F1 = 0.455 - learned after 37 total and 16 acceptable nodes.  Node score = -0.046991505777716575
+
+ FOR uncle(D, E) IF (male(E), female(D)) THEN output = -0.269684 ELSE output = -0.092691;
+
+// Best in (weighted) recall bin #6, (0.3, 0.35], from 'outerLoop #1, null' and covering 9.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.332, precision = 0.989, and F1 = 0.497 - learned after 2 total and 0 acceptable nodes.  Node score = -3.5245451991544505
+
+ FOR uncle(D, E) IF (female(E)) THEN output = 0.119679 ELSE output = 0.032990;
+
+// Best in (weighted) recall bin #7, (0.35, 0.4], from 'outerLoop #5, null' and covering 4.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.396, precision = 0.976, and F1 = 0.563 - learned after 2 total and 0 acceptable nodes.  Node score = -0.07048534866657485
+
+ FOR uncle(D, E) IF (female(D)) THEN output = -0.225436 ELSE output = -0.092691;
+
+// Best in (weighted) recall bin #8, (0.4, 0.45], from 'outerLoop #3, null' and covering 5.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.413, precision = 0.980, and F1 = 0.581 - learned after 2 total and 0 acceptable nodes.  Node score = -2.2285745585714287
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D), female(E)) THEN output = 0.289575 ELSE output = 0.306344;
+
+// Best in (weighted) recall bin #9, (0.45, 0.5], from 'outerLoop #5, null' and covering 5.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.495, precision = 0.980, and F1 = 0.658 - learned after 2 total and 0 acceptable nodes.  Node score = -4.040000001776358E-6
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), parent(D, E), female(E)) THEN output = -1.667321 ELSE output = -1.371806;
+
+// Best in (weighted) recall bin #10, (0.5, 0.55], from 'outerLoop #1, null' and covering 14.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.517, precision = 0.993, and F1 = 0.680 - learned after 24 total and 19 acceptable nodes.  Node score = -2.97057259155469
+
+ FOR uncle(D, E) IF (parent(Anon29649, D), parent(D, Anon29853)) THEN output = 0.205423 ELSE output = -0.092691;
+
+// Best in (weighted) recall bin #11, (0.55, 0.6], from 'outerLoop #5, null' and covering 6.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.594, precision = 0.984, and F1 = 0.741 - learned after 5 total and 1 acceptable nodes.  Node score = -0.07048534866657485
+
+ FOR uncle(D, E) IF (male(D)) THEN output = -0.092691 ELSE output = -0.225436;
+
+// Best in (weighted) recall bin #12, (0.6, 0.65], from 'outerLoop #1, null' and covering 17.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.627, precision = 0.994, and F1 = 0.769 - learned after 15 total and 10 acceptable nodes.  Node score = -2.88464456207645
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D)) THEN output = 0.184048 ELSE output = -0.145789;
+
+// Best in (weighted) recall bin #13, (0.65, 0.7], from 'outerLoop #1, null' and covering 18.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.664, precision = 0.994, and F1 = 0.796 - learned after 14 total and 9 acceptable nodes.  Node score = -2.9538420613470975
+
+ FOR uncle(D, E) IF (male(D), parent(D, Anon29751)) THEN output = 0.168674 ELSE output = -0.151689;
+
+// Best in (weighted) recall bin #14, (0.7, 0.75], from 'outerLoop #2, null' and covering 12.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.702, precision = 0.992, and F1 = 0.822 - learned after 8 total and 2 acceptable nodes.  Node score = -2.2293948187912136
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D), parent(D, Anon31017)) THEN output = 0.299357 ELSE output = -0.092691;
+
+// Best in (weighted) recall bin #15, (0.75, 0.8], from 'outerLoop #3, null' and covering 7.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.769, precision = 0.986, and F1 = 0.864 - learned after 6 total and 0 acceptable nodes.  Node score = -Infinity
+
+ FOR uncle(D, E) IF (parent(Anon1131, D), parent(D, Anon1251), male(D)) THEN output = 0.572435 ELSE output = -0.141851;
+
+// Best in (weighted) recall bin #16, (0.8, 0.85], from 'outerLoop #1, null' and covering 23.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.849, precision = 0.996, and F1 = 0.916 - learned after 4 total and 1 acceptable nodes.  Node score = -3.181990054825614
+
+ FOR uncle(D, E) IF (male(D)) THEN output = 0.111855 ELSE output = -0.225436;
+      /* FALSE NEG: uncle(ann, charlie) Actual Bool=false Prob=0.35817993633612094 Output=-0.35817993633612094 */
+      /* FALSE NEG: uncle(ann, leo) Actual Bool=false Prob=0.35817993633612094 Output=-0.35817993633612094 */
+      /* FALSE NEG: uncle(alice, iris) Actual Bool=false Prob=0.09269127618926096 Output=-0.09269127618926096 */
+      /* FALSE NEG: uncle(diana, henry) Actual Bool=false Prob=0.09269127618926096 Output=-0.09269127618926096 */
+
+// Best in (weighted) recall bin #17, (0.85, 0.9], from 'outerLoop #2, null' and covering 60.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.856, precision = 0.998, and F1 = 0.922 - learned after 6 total and 1 acceptable nodes.  Node score = -278.8296125194153
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), male(D)) THEN output = 2.255063 ELSE output = -1.275100;
+      /* FALSE NEG: uncle(ann, charlie) Actual Bool=false Prob=0.14185106490048777 Output=-1.2750998072748962 */
+      /* FALSE NEG: uncle(ann, leo) Actual Bool=false Prob=0.14185106490048777 Output=-1.2750998072748962 */
+
+// Best in (weighted) recall bin #19, (0.95, 1.01], from 'outerLoop #1, null' and covering 26.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.959, precision = 0.996, and F1 = 0.977 - learned after 91 total and 68 acceptable nodes.  Node score = -Infinity
+
+ FOR uncle(D, E) IF (parent(Anon29649, E), parent(Anon30779, Anon29649)) THEN output = 0.079957 ELSE output = -0.407942;
+      /* FALSE NEG: uncle(tom, rick) Actual Bool=false Prob=0.4079421025792684 Output=-0.4079421025792684 */
+
+
+////////////////////////////////////////////////////////////////////////////////
+////
+////     Gleaner for: outerLoop #1, null
+////
+////////////////////////////////////////////////////////////////////////////////
+
+// Best in (weighted) recall bin #0, (-Infinity, 0.05], from 'outerLoop #1, null' and covering 5.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.037, precision = 0.980, and F1 = 0.071 - learned after 71 total and 66 acceptable nodes.  Node score = -540.3438770486407
+
+ FOR uncle(D, E) IF (female(E), parent(D, E)) THEN output = -1.667321 ELSE output = 0.719892;
+
+// Best in (weighted) recall bin #1, (0.05, 0.1], from 'outerLoop #1, null' and covering 10.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.074, precision = 0.990, and F1 = 0.138 - learned after 7 total and 3 acceptable nodes.  Node score = -517.8111764362038
+
+ FOR uncle(D, E) IF (parent(D, E)) THEN output = -1.519563 ELSE output = 0.803559;
+
+// Best in (weighted) recall bin #2, (0.1, 0.15], from 'outerLoop #1, null' and covering 4.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.148, precision = 0.976, and F1 = 0.256 - learned after 36 total and 31 acceptable nodes.  Node score = -3.457436297908592
+
+ FOR uncle(D, E) IF (parent(D, Anon29647), parent(Anon29647, E)) THEN output = -0.092691 ELSE output = 0.088769;
+
+// Best in (weighted) recall bin #3, (0.15, 0.2], from 'outerLoop #1, null' and covering 5.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.185, precision = 0.980, and F1 = 0.311 - learned after 23 total and 16 acceptable nodes.  Node score = -3.7281693061868535
+
+ FOR uncle(D, E) IF (parent(Anon23385, D), parent(Anon23505, Anon23385)) THEN output = -0.101596 ELSE output = 0.135200;
+
+// Best in (weighted) recall bin #5, (0.25, 0.3], from 'outerLoop #1, null' and covering 7.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.258, precision = 0.986, and F1 = 0.409 - learned after 28 total and 23 acceptable nodes.  Node score = -3.437004651615695
+
+ FOR uncle(D, E) IF (parent(D, Anon29647), female(E)) THEN output = 0.180356 ELSE output = 0.020422;
+
+// Best in (weighted) recall bin #6, (0.3, 0.35], from 'outerLoop #1, null' and covering 9.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.332, precision = 0.989, and F1 = 0.497 - learned after 2 total and 0 acceptable nodes.  Node score = -3.5245451991544505
+
+ FOR uncle(D, E) IF (female(E)) THEN output = 0.119679 ELSE output = 0.032990;
+
+// Best in (weighted) recall bin #8, (0.4, 0.45], from 'outerLoop #1, null' and covering 12.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.443, precision = 0.992, and F1 = 0.612 - learned after 21 total and 16 acceptable nodes.  Node score = -3.5447473596265993
+
+ FOR uncle(D, E) IF (parent(Anon29649, D), male(E)) THEN output = 0.095831 ELSE output = 0.034731;
+
+// Best in (weighted) recall bin #10, (0.5, 0.55], from 'outerLoop #1, null' and covering 14.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.517, precision = 0.993, and F1 = 0.680 - learned after 24 total and 19 acceptable nodes.  Node score = -2.97057259155469
+
+ FOR uncle(D, E) IF (parent(Anon29649, D), parent(D, Anon29853)) THEN output = 0.205423 ELSE output = -0.092691;
+
+// Best in (weighted) recall bin #11, (0.55, 0.6], from 'outerLoop #1, null' and covering 15.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.554, precision = 0.993, and F1 = 0.711 - learned after 12 total and 7 acceptable nodes.  Node score = -3.5358515943710724
+
+ FOR uncle(D, E) IF (male(D), male(E)) THEN output = 0.093525 ELSE output = 0.022338;
+
+// Best in (weighted) recall bin #12, (0.6, 0.65], from 'outerLoop #1, null' and covering 17.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.627, precision = 0.994, and F1 = 0.769 - learned after 15 total and 10 acceptable nodes.  Node score = -2.88464456207645
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D)) THEN output = 0.184048 ELSE output = -0.145789;
+
+// Best in (weighted) recall bin #13, (0.65, 0.7], from 'outerLoop #1, null' and covering 18.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.664, precision = 0.994, and F1 = 0.796 - learned after 14 total and 9 acceptable nodes.  Node score = -2.9538420613470975
+
+ FOR uncle(D, E) IF (male(D), parent(D, Anon29751)) THEN output = 0.168674 ELSE output = -0.151689;
+
+// Best in (weighted) recall bin #14, (0.7, 0.75], from 'outerLoop #1, null' and covering 19.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.701, precision = 0.995, and F1 = 0.823 - learned after 8 total and 4 acceptable nodes.  Node score = -3.2979947504476654
+
+ FOR uncle(D, E) IF (parent(Anon29649, D)) THEN output = 0.126972 ELSE output = -0.092691;
+
+// Best in (weighted) recall bin #16, (0.8, 0.85], from 'outerLoop #1, null' and covering 23.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.849, precision = 0.996, and F1 = 0.916 - learned after 4 total and 1 acceptable nodes.  Node score = -3.181990054825614
+
+ FOR uncle(D, E) IF (male(D)) THEN output = 0.111855 ELSE output = -0.225436;
+      /* FALSE NEG: uncle(ann, charlie) Actual Bool=false Prob=0.35817993633612094 Output=-0.35817993633612094 */
+      /* FALSE NEG: uncle(ann, leo) Actual Bool=false Prob=0.35817993633612094 Output=-0.35817993633612094 */
+      /* FALSE NEG: uncle(alice, iris) Actual Bool=false Prob=0.09269127618926096 Output=-0.09269127618926096 */
+      /* FALSE NEG: uncle(diana, henry) Actual Bool=false Prob=0.09269127618926096 Output=-0.09269127618926096 */
+
+// Best in (weighted) recall bin #17, (0.85, 0.9], from 'outerLoop #1, null' and covering 115.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.851, precision = 0.999, and F1 = 0.919 - learned after 4 total and 1 acceptable nodes.  Node score = -510.9401615911428
+
+ FOR uncle(D, E) IF (male(D)) THEN output = 0.902081 ELSE output = -0.924500;
+      /* FALSE NEG: uncle(ann, charlie) Actual Bool=false Prob=0.14185106490048777 Output=-1.2750998072748962 */
+      /* FALSE NEG: uncle(ann, leo) Actual Bool=false Prob=0.14185106490048777 Output=-1.2750998072748962 */
+      /* FALSE NEG: uncle(alice, iris) Actual Bool=false Prob=0.14185106490048777 Output=-0.5738996872995829 */
+      /* FALSE NEG: uncle(diana, henry) Actual Bool=false Prob=0.14185106490048777 Output=-0.5738996872995829 */
+
+// Best in (weighted) recall bin #19, (0.95, 1.01], from 'outerLoop #1, null' and covering 26.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.959, precision = 0.996, and F1 = 0.977 - learned after 91 total and 68 acceptable nodes.  Node score = -Infinity
+
+ FOR uncle(D, E) IF (parent(Anon29649, E), parent(Anon30779, Anon29649)) THEN output = 0.079957 ELSE output = -0.407942;
+      /* FALSE NEG: uncle(tom, rick) Actual Bool=false Prob=0.4079421025792684 Output=-0.4079421025792684 */
+
+
+////////////////////////////////////////////////////////////////////////////////
+////
+////     Gleaner for: outerLoop #2, null
+////
+////////////////////////////////////////////////////////////////////////////////
+
+// Best in (weighted) recall bin #1, (0.05, 0.1], from 'outerLoop #2, null' and covering 5.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.071, precision = 0.980, and F1 = 0.133 - learned after 51 total and 38 acceptable nodes.  Node score = -322.737428874032
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), female(E), parent(D, E)) THEN output = -1.667321 ELSE output = 2.013683;
+
+// Best in (weighted) recall bin #2, (0.1, 0.15], from 'outerLoop #2, null' and covering 10.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.143, precision = 0.990, and F1 = 0.249 - learned after 11 total and 3 acceptable nodes.  Node score = -260.8724566617746
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), parent(D, E)) THEN output = -1.519563 ELSE output = 2.295807;
+
+// Best in (weighted) recall bin #3, (0.15, 0.2], from 'outerLoop #2, null' and covering 3.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.175, precision = 0.968, and F1 = 0.297 - learned after 17 total and 6 acceptable nodes.  Node score = -2.492883855537446
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D), parent(Anon31019, Anon29753), male(E)) THEN output = -0.092691 ELSE output = 0.243350;
+
+// Best in (weighted) recall bin #4, (0.2, 0.25], from 'outerLoop #2, null' and covering 4.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.234, precision = 0.976, and F1 = 0.377 - learned after 18 total and 7 acceptable nodes.  Node score = -2.371273953962262
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D), parent(Anon31019, Anon29753), male(Anon29753)) THEN output = -0.092691 ELSE output = 0.269199;
+
+// Best in (weighted) recall bin #5, (0.25, 0.3], from 'outerLoop #2, null' and covering 5.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.292, precision = 0.980, and F1 = 0.450 - learned after 14 total and 3 acceptable nodes.  Node score = -2.2293947187912138
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D), parent(Anon31019, Anon29753)) THEN output = -0.092691 ELSE output = 0.299357;
+
+// Best in (weighted) recall bin #7, (0.35, 0.4], from 'outerLoop #2, null' and covering 5.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.355, precision = 0.980, and F1 = 0.521 - learned after 2 total and 0 acceptable nodes.  Node score = -2.9213342526172514
+
+ FOR uncle(D, E) IF (parent(Anon23385, D), parent(D, Anon23503), female(E)) THEN output = 0.384987 ELSE output = 0.206916;
+
+// Best in (weighted) recall bin #8, (0.4, 0.45], from 'outerLoop #2, null' and covering 7.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.409, precision = 0.986, and F1 = 0.579 - learned after 45 total and 32 acceptable nodes.  Node score = -2.593893776140349
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D), male(E), parent(D, Anon31755)) THEN output = 0.306344 ELSE output = 0.098442;
+
+// Best in (weighted) recall bin #9, (0.45, 0.5], from 'outerLoop #2, null' and covering 7.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.496, precision = 0.986, and F1 = 0.660 - learned after 32 total and 18 acceptable nodes.  Node score = -2.922818056923296
+
+ FOR uncle(D, E) IF (parent(Anon23385, D), parent(D, Anon23503), male(E), male(D)) THEN output = 0.355214 ELSE output = 0.185811;
+
+// Best in (weighted) recall bin #11, (0.55, 0.6], from 'outerLoop #2, null' and covering 10.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.585, precision = 0.990, and F1 = 0.735 - learned after 5 total and 1 acceptable nodes.  Node score = -2.7717083448739124
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D), male(E)) THEN output = 0.186633 ELSE output = 0.180356;
+
+// Best in (weighted) recall bin #12, (0.6, 0.65], from 'outerLoop #2, null' and covering 9.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.638, precision = 0.989, and F1 = 0.776 - learned after 7 total and 2 acceptable nodes.  Node score = -2.9213342526172514
+
+ FOR uncle(D, E) IF (parent(Anon23385, D), parent(D, Anon23503), male(E)) THEN output = 0.206916 ELSE output = 0.384987;
+
+// Best in (weighted) recall bin #14, (0.7, 0.75], from 'outerLoop #2, null' and covering 12.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.702, precision = 0.992, and F1 = 0.822 - learned after 8 total and 2 acceptable nodes.  Node score = -2.2293948187912136
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D), parent(D, Anon31017)) THEN output = 0.299357 ELSE output = -0.092691;
+
+// Best in (weighted) recall bin #17, (0.85, 0.9], from 'outerLoop #2, null' and covering 60.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.856, precision = 0.998, and F1 = 0.922 - learned after 6 total and 1 acceptable nodes.  Node score = -278.8296125194153
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), male(D)) THEN output = 2.255063 ELSE output = -1.275100;
+      /* FALSE NEG: uncle(ann, charlie) Actual Bool=false Prob=0.14185106490048777 Output=-1.2750998072748962 */
+      /* FALSE NEG: uncle(ann, leo) Actual Bool=false Prob=0.14185106490048777 Output=-1.2750998072748962 */
+
+
+////////////////////////////////////////////////////////////////////////////////
+////
+////     Gleaner for: outerLoop #3, null
+////
+////////////////////////////////////////////////////////////////////////////////
+
+// Best in (weighted) recall bin #3, (0.15, 0.2], from 'outerLoop #3, null' and covering 10.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.166, precision = 0.990, and F1 = 0.285 - learned after 2 total and 0 acceptable nodes.  Node score = -107.63764325124785
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), female(D)) THEN output = -1.275100 ELSE output = 3.009988;
+
+// Best in (weighted) recall bin #6, (0.3, 0.35], from 'outerLoop #3, null' and covering 20.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.333, precision = 0.995, and F1 = 0.499 - learned after 3 total and 1 acceptable nodes.  Node score = -228.4010334144005
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), female(E)) THEN output = 3.332679 ELSE output = 1.777371;
+
+// Best in (weighted) recall bin #8, (0.4, 0.45], from 'outerLoop #3, null' and covering 5.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.413, precision = 0.980, and F1 = 0.581 - learned after 2 total and 0 acceptable nodes.  Node score = -2.2285745585714287
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D), female(E)) THEN output = 0.289575 ELSE output = 0.306344;
+
+// Best in (weighted) recall bin #9, (0.45, 0.5], from 'outerLoop #3, null' and covering 30.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.499, precision = 0.997, and F1 = 0.665 - learned after 33 total and 20 acceptable nodes.  Node score = -245.7108231772513
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), male(D), male(E)) THEN output = 2.794861 ELSE output = 1.796753;
+
+// Best in (weighted) recall bin #11, (0.55, 0.6], from 'outerLoop #3, null' and covering 7.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.579, precision = 0.986, and F1 = 0.729 - learned after 5 total and 1 acceptable nodes.  Node score = -2.2285744585714284
+
+ FOR uncle(D, E) IF (male(D), parent(Anon29753, D), male(E)) THEN output = 0.306344 ELSE output = 0.289575;
+
+// Best in (weighted) recall bin #13, (0.65, 0.7], from 'outerLoop #3, null' and covering 40.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.666, precision = 0.998, and F1 = 0.798 - learned after 8 total and 3 acceptable nodes.  Node score = -228.4010334144005
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), male(E)) THEN output = 1.777371 ELSE output = 3.332679;
+
+// Best in (weighted) recall bin #14, (0.7, 0.75], from 'outerLoop #3, null' and covering 5.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.704, precision = 0.980, and F1 = 0.820 - learned after 3 total and 0 acceptable nodes.  Node score = -Infinity
+
+ FOR uncle(D, E) IF (parent(Anon14779, D), parent(D, Anon14897), female(E)) THEN output = 0.441949 ELSE output = -0.262941;
+
+// Best in (weighted) recall bin #15, (0.75, 0.8], from 'outerLoop #3, null' and covering 7.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.769, precision = 0.986, and F1 = 0.864 - learned after 6 total and 0 acceptable nodes.  Node score = -Infinity
+
+ FOR uncle(D, E) IF (parent(Anon1131, D), parent(D, Anon1251), male(D)) THEN output = 0.572435 ELSE output = -0.141851;
+
+// Best in (weighted) recall bin #16, (0.8, 0.85], from 'outerLoop #3, null' and covering 50.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.832, precision = 0.998, and F1 = 0.907 - learned after 7 total and 2 acceptable nodes.  Node score = -107.63764325124785
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), male(D)) THEN output = 3.009988 ELSE output = -1.275100;
+      /* FALSE NEG: uncle(ann, charlie) Actual Bool=false Prob=0.14185106490048777 Output=-1.2750998072748962 */
+      /* FALSE NEG: uncle(ann, leo) Actual Bool=false Prob=0.14185106490048777 Output=-1.2750998072748962 */
+
+
+////////////////////////////////////////////////////////////////////////////////
+////
+////     Gleaner for: outerLoop #4, null
+////
+////////////////////////////////////////////////////////////////////////////////
+
+// Best in (weighted) recall bin #7, (0.35, 0.4], from 'outerLoop #4, null' and covering 20.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.399, precision = 0.995, and F1 = 0.570 - learned after 2 total and 0 acceptable nodes.  Node score = -104.1666698066666
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), female(E)) THEN output = 3.332679 ELSE output = 2.794861;
+
+// Best in (weighted) recall bin #11, (0.55, 0.6], from 'outerLoop #4, null' and covering 30.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.599, precision = 0.997, and F1 = 0.748 - learned after 7 total and 1 acceptable nodes.  Node score = -104.1666698066666
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), male(E)) THEN output = 2.794861 ELSE output = 3.332679;
+
+
+////////////////////////////////////////////////////////////////////////////////
+////
+////     Gleaner for: outerLoop #5, null
+////
+////////////////////////////////////////////////////////////////////////////////
+
+// Best in (weighted) recall bin #5, (0.25, 0.3], from 'outerLoop #5, null' and covering 3.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.297, precision = 0.968, and F1 = 0.455 - learned after 37 total and 16 acceptable nodes.  Node score = -0.046991505777716575
+
+ FOR uncle(D, E) IF (male(E), female(D)) THEN output = -0.269684 ELSE output = -0.092691;
+
+// Best in (weighted) recall bin #7, (0.35, 0.4], from 'outerLoop #5, null' and covering 4.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.396, precision = 0.976, and F1 = 0.563 - learned after 2 total and 0 acceptable nodes.  Node score = -0.07048534866657485
+
+ FOR uncle(D, E) IF (female(D)) THEN output = -0.225436 ELSE output = -0.092691;
+
+// Best in (weighted) recall bin #9, (0.45, 0.5], from 'outerLoop #5, null' and covering 5.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.495, precision = 0.980, and F1 = 0.658 - learned after 2 total and 0 acceptable nodes.  Node score = -4.040000001776358E-6
+
+ FOR uncle(D, E) IF (parent(Anon37789, D), parent(D, Anon37919), parent(D, E), female(E)) THEN output = -1.667321 ELSE output = -1.371806;
+
+// Best in (weighted) recall bin #11, (0.55, 0.6], from 'outerLoop #5, null' and covering 6.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.594, precision = 0.984, and F1 = 0.741 - learned after 5 total and 1 acceptable nodes.  Node score = -0.07048534866657485
+
+ FOR uncle(D, E) IF (male(D)) THEN output = -0.092691 ELSE output = -0.225436;
+
+// Best in (weighted) recall bin #15, (0.75, 0.8], from 'outerLoop #5, null' and covering 8.0 wgt'ed positive and 0.0 wgt'ed negative examples:
+//    Wgt'ed recall = 0.792, precision = 0.988, and F1 = 0.879 - learned after 6 total and 2 acceptable nodes.  Node score = -Infinity
+
+ FOR uncle(D, E) IF (male(E)) THEN output = -0.159063 ELSE output = -0.092691;
+
