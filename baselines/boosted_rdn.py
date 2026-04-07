@@ -28,6 +28,7 @@ Requirements:
 from __future__ import annotations
 
 import logging
+import os
 import re
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -66,6 +67,21 @@ def _patch_srlearn_sklearn_compat() -> None:
         )
 
     BaseBoostedRelationalModel.__sklearn_tags__ = _tags  # type: ignore[attr-defined]
+
+
+def _ensure_large_jvm_stack(min_stack: str = "64m") -> None:
+    """
+    BoostSRL's recursive FOPC unification blows the default JVM stack on
+    mid-size KGs (many relations → many mode combinations).  Prepend
+    `-Xss<min_stack>` to JAVA_TOOL_OPTIONS so the child `java -jar` that
+    srlearn spawns inherits a larger stack.  Idempotent.
+    """
+    key = "JAVA_TOOL_OPTIONS"
+    existing = os.environ.get(key, "")
+    if "-Xss" in existing:
+        return
+    flag = f"-Xss{min_stack}"
+    os.environ[key] = f"{flag} {existing}".strip()
 
 
 # ---------------------------------------------------------------------------
@@ -116,21 +132,24 @@ def _infer_modes(
     """
     Generate BoostSRL mode declarations automatically.
 
-    For every BK predicate we emit both all-input (+) and all-output (-)
-    mode variants so the search explores both directions.  Entity type
-    is fixed to a generic 'ent' (srlearn does not use types for ungrounded
-    search beyond consistency checks).
+    For binary BK predicates we emit only `(+,-)` and `(-,+)` (the two
+    traversal directions) — the full Cartesian {+,-}² set is redundant and
+    explodes BoostSRL's Java-side unification search, which can OOM or
+    stack-overflow on KGs with many relations.
+    For unary / higher-arity predicates we fall back to all-input / all-output.
+    Entity type is fixed to a generic `ent`.
     """
     modes: List[str] = []
     modes.append(f"{target}(" + ",".join(["+ent"] * target_arity) + ").")
     for pred, arity in sorted(bk_arities.items()):
         if pred == target:
             continue
-        modes.append(f"{pred}(" + ",".join(["+ent"] * arity) + ").")
-        modes.append(f"{pred}(" + ",".join(["-ent"] * arity) + ").")
         if arity == 2:
             modes.append(f"{pred}(+ent,-ent).")
             modes.append(f"{pred}(-ent,+ent).")
+        else:
+            modes.append(f"{pred}(" + ",".join(["+ent"] * arity) + ").")
+            modes.append(f"{pred}(" + ",".join(["-ent"] * arity) + ").")
     return modes
 
 
@@ -226,6 +245,7 @@ class BoostedRDN:
             ) from e
 
         _patch_srlearn_sklearn_compat()
+        _ensure_large_jvm_stack()
 
         bk_facts = _parse_prolog_lines(train_bk_text)
         pos_facts = _parse_prolog_lines(train_pos_text)
@@ -294,6 +314,7 @@ class BoostedRDN:
             raise RuntimeError("Must call fit() before predict_proba()")
 
         _patch_srlearn_sklearn_compat()
+        _ensure_large_jvm_stack()
         from srlearn import Database
 
         bk_facts = _parse_prolog_lines(test_bk_text)
