@@ -75,7 +75,8 @@ if __name__ == "__main__":
 
     # load facts
     facts = parse_facts((base_path / "train" / "bk.pl").read_text())
-    evaluator = RuleEvaluator(facts)
+    examples = [each["example"] for each in pos_bc + neg_bc]
+    evaluator = RuleEvaluator(facts, examples=examples)
         
     # compute regression output by evaluating rules
     current_reg = np.zeros(len(bc))
@@ -121,10 +122,13 @@ if __name__ == "__main__":
         ]
         best_rule, best_weights, min_error = find_best_rule(candidates, evaluator, examples, target_labels)
 
-        best_rule["w0"], best_rule["w1"] = best_weights
-        pprint.pprint(best_rule)
-        rules.append(best_rule)
-        rules_path.write_text(json.dumps(rules,indent=2))
+        if best_rule is None:
+            print("No valid rule found in this iteration, skipping.")
+        else:
+            best_rule["w0"], best_rule["w1"] = best_weights
+            pprint.pprint(best_rule)
+            rules.append(best_rule)
+            rules_path.write_text(json.dumps(rules,indent=2))
         # with open("candidates.json", "w") as f:
         #     json.dump([{
         #         "rule": f"{rule.head} :- {rule.body}",

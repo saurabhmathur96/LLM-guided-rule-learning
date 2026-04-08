@@ -31,7 +31,7 @@ rules = json.loads(rules_path.read_text())
 
 
 # Instantiate evaluator
-evaluator = RuleEvaluator(bk)
+evaluator = RuleEvaluator(bk, examples=examples)
 
 # compute regression output by evaluating rules
 current_reg = np.zeros(len(examples))
