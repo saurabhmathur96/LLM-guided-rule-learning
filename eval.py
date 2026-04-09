@@ -11,11 +11,12 @@ from utils import RuleEvaluator, parse_facts
 
 parser = argparse.ArgumentParser()
 parser.add_argument("dataset_name")
+parser.add_argument("--model_name", default="rules")
 
 args = parser.parse_args()
 base_path = Path("data") / args.dataset_name
 
-# load bottom clauses
+# load data
 model_path = base_path / "model"
 pos_path = base_path / "test" / "pos.pl"
 neg_path = base_path / "test" / "neg.pl"
@@ -26,12 +27,14 @@ target_labels = np.concatenate([np.ones(len(pos)), np.zeros(len(neg))])
 examples = pos + neg
 
 # load rules
-rules_path = model_path / "rules.json"
+rules_path = model_path / f"{args.model_name}.json"# "rules.json"
 rules = json.loads(rules_path.read_text())
 
-
+lib_pl_path = model_path / "lib.pl"
+if not (args.model_name == "rules" and lib_pl_path.exists()):
+    lib_pl_path = None
 # Instantiate evaluator
-evaluator = RuleEvaluator(bk, examples=examples)
+evaluator = RuleEvaluator(bk, examples=examples, library_path=lib_pl_path)
 
 # compute regression output by evaluating rules
 current_reg = np.zeros(len(examples))

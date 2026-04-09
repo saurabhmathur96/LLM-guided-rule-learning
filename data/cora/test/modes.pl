@@ -1,3 +1,4 @@
+:- set(i, 1).
 :- modeh(*, samebib(+paper, +paper)).
 :- modeh(*, sametitle(+title, +title)).
 :- modeh(*, samevenue(+venue, +venue)).

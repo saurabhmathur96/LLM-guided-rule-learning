@@ -1,0 +1,52 @@
+[
+  {
+    "w0": 0.01544220870379036,
+    "w1": 0.1871778350515464,
+    "rule": "nr_ahr(A) :-  is_aromatic(A), has_ring_size(A, 6)"
+  },
+  {
+    "w0": -0.020432668895396747,
+    "w1": 0.08591054627913321,
+    "rule": "nr_ahr(A) :-  has_fused_rings(A), is_aromatic(A), has_ring_size(A, 6)"
+  },
+  {
+    "w0": 0.03092451996239293,
+    "w1": -0.05056135692190639,
+    "rule": "nr_ahr(A) :-  has_rotatable_bond(A), has_ring_size(A, 6), atom_count_geq(A, \"O\", 2), is_aromatic(A)"
+  },
+  {
+    "w0": -0.012150329186718921,
+    "w1": 0.031051757154938197,
+    "rule": "nr_ahr(A) :-  atom_count_geq(A, \"N\", 2), has_bond_type(A, \"single\"), has_bond_type(A, \"aromatic\")"
+  },
+  {
+    "w0": -0.004146090530026439,
+    "w1": 0.3580149172677365,
+    "rule": "nr_ahr(A) :-  has_atom(A, \"P\"), is_aromatic(A), rotatable_bond_count_geq(A, 5), has_bond_type(A, \"double\")"
+  },
+  {
+    "w0": 0.0159205290639415,
+    "w1": -0.0631690375940161,
+    "rule": "nr_ahr(A) :-  rotatable_bond_count_geq(A, 5), is_aromatic(A), atom_count_geq(A, \"C\", 10)"
+  },
+  {
+    "w0": -0.015920227378462288,
+    "w1": 0.025777879413408842,
+    "rule": "nr_ahr(A) :-  ring_count_geq(A, 2), is_aromatic(A)"
+  },
+  {
+    "w0": 0.008061039099741174,
+    "w1": -0.06945805433466634,
+    "rule": "nr_ahr(A) :-  ring_count_geq(A, 4), has_bond_type(A, \"double\"), has_ring_size(A, 6), atom_count_geq(A, \"C\", 10)"
+  },
+  {
+    "w0": 0.002881780300259199,
+    "w1": -0.20401425468136655,
+    "rule": "nr_ahr(A) :-  has_ring_size(A, 7), is_aromatic(A), has_ring_size(A, 6)"
+  },
+  {
+    "w0": 0.03946395629461737,
+    "w1": -0.007077581720700086,
+    "rule": "nr_ahr(A) :-  has_rotatable_bond(A), has_atom(A, \"C\")"
+  }
+]

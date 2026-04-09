@@ -1,0 +1,20 @@
+[
+  {
+    "rule": "nr_ar(A) :- atom_count_geq(A,'C',10), rotatable_bond_count_geq(A,10)",
+    "explanation": "This rule identifies molecules with a large carbon skeleton and a very high number of rotatable bonds, indicating significant flexibility.",
+    "w0": 0.04383457213645893,
+    "w1": 0.029565217391304348
+  },
+  {
+    "rule": "nr_ar(A) :- has_michael_acceptor(A)",
+    "explanation": "This rule identifies molecules that possess a Michael acceptor functional group.",
+    "w0": 0.02728461969725285,
+    "w1": 0.21443736730360935
+  },
+  {
+    "rule": "nr_ar(A) :- has_atom(A,'Cl')",
+    "explanation": "This rule identifies molecules containing at least one chlorine atom.",
+    "w0": 0.04454841334418226,
+    "w1": 0.03090507726269316
+  }
+]

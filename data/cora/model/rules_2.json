@@ -1,0 +1,26 @@
+[
+  {
+    "rule": "samebib(A,B) :- title(A,T), title(B,T), author(A,Au1), author(B,Au2), Au1 \\= Au2, haswordauthor(Au1,WA), haswordauthor(Au2,WA), venue(A,V1), venue(B,V2), V1 \\= V2, haswordvenue(V1,WV), haswordvenue(V2,WV)",
+    "explanation": "Two papers are the same if their titles match exactly, their distinct authors share words, and their distinct venues also share words.",
+    "w0": 0.0012746021174471212,
+    "w1": 0.4748400852878465
+  },
+  {
+    "rule": "samebib(A,B) :- author(A,Au), author(B,Au), title(A,T1), title(B,T2), T1 \\= T2, haswordtitle(T1,WT), haswordtitle(T2,WT), venue(A,V1), venue(B,V2), V1 \\= V2, haswordvenue(V1,WV), haswordvenue(V2,WV)",
+    "explanation": "Two papers are the same if they share an identical author, and their distinct titles and distinct venues both share at least one common word.",
+    "w0": 0.1279512433584218,
+    "w1": -0.3412657256951351
+  },
+  {
+    "rule": "samebib(A,B) :- venue(A,V), venue(B,V)",
+    "explanation": "Two papers are the same if their venues are identical.",
+    "w0": -0.06736181983116007,
+    "w1": 0.4109654356325773
+  },
+  {
+    "rule": "samebib(A,B) :- title(A,T), title(B,T)",
+    "explanation": "Two papers are the same if their titles are identical.",
+    "w0": -0.2834061189797609,
+    "w1": 0.37793848104965816
+  }
+]

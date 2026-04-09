@@ -1,0 +1,32 @@
+[
+  {
+    "rule": "nr_ahr(A) :- has_fused_rings(A),is_aromatic(A),\\+ has_quinone(A)",
+    "explanation": "This rule captures polycyclic aromatic hydrocarbons with fused rings, explicitly excluding quinone structures.",
+    "w0": 0.08388157894736842,
+    "w1": 0.2609137055837564
+  },
+  {
+    "rule": "nr_ahr(A) :- has_atom(A,'Cl'), is_aromatic(A), has_ring_size(A,6), ring_count_geq(A,2)",
+    "explanation": "This rule identifies aromatic molecules with two or more 6-membered rings and containing Chlorine.",
+    "w0": 0.10966163880962088,
+    "w1": 0.22686567164179106
+  },
+  {
+    "rule": "nr_ahr(A) :- atom_count_geq(A,'O',2),rotatable_bond_count_geq(A,3),\\+ is_aromatic(A)",
+    "explanation": "This rule identifies non-aromatic molecules possessing at least two oxygen atoms and a minimum of three rotatable bonds.",
+    "w0": 0.13690880289658294,
+    "w1": 0.010948905109489052
+  },
+  {
+    "rule": "nr_ahr(A) :- has_fused_rings(A),is_aromatic(A),\\+ has_heterocycle(A,'O')",
+    "explanation": "This rule identifies aromatic molecules with fused rings that do not contain oxygen as a heteroatom in any ring.",
+    "w0": 0.08538220831470719,
+    "w1": 0.30247718383311606
+  },
+  {
+    "rule": "nr_ahr(A) :- is_aromatic(A), has_fused_rings(A), has_heterocycle(A,'N'), \\+ has_heterocycle(A,'O')",
+    "explanation": "This rule identifies aromatic molecules with fused rings containing nitrogen heterocycles, but no oxygen heterocycles.",
+    "w0": 0.09955041746949261,
+    "w1": 0.2614035087719298
+  }
+]

@@ -1,0 +1,113 @@
+### ROLE
+You are an expert in SWI-Prolog and Knowledge Graph reasoning. Your task is to
+define auxiliary Prolog predicates that precompute useful relational features
+over a knowledge graph. These predicates will be evaluated against the full
+knowledge graph to generate ground facts, which will then be used as background
+knowledge in a rule learning system.
+
+### TASK
+Given the domain context and base predicates below, define auxiliary predicates
+that capture aggregate, set-theoretic, or path-based properties that are likely
+to be useful for predicting: {target}
+
+### DOMAIN CONTEXT
+{desc}
+
+### REQUIREMENTS FOR EACH AUXILIARY PREDICATE
+
+Correctness:
+- Must be valid, runnable SWI-Prolog.
+- Must be range-restricted: every variable in the body must be bound before use
+  in arithmetic or comparison.
+- Must terminate for any binding of input arguments.
+- Must use only base predicates or previously defined auxiliary predicates
+  from this same output.
+
+Naming:
+- Use snake_case.
+- The name should be self-documenting, e.g. `num_common_coauthors(A1, A2, N)`
+  rather than `aux1(A1, A2, N)`.
+- Output arguments (counts, lists, booleans) should be the last argument(s).
+
+Design:
+- Prefer definitions that produce a single output binding per input combination
+  (i.e. functional predicates), so that they generate a finite, non-redundant
+  set of ground facts when called with free output variables.
+- Cover a range of feature types:
+    * Cardinality features  (e.g. number of shared neighbours)
+    * Set-overlap features  (e.g. Jaccard numerator: size of intersection)
+    * Existence features    (e.g. whether a path of length 2 exists)
+    * Extreme-value features (e.g. most prolific shared coauthor)
+- Do NOT include predicates that are trivially equivalent to a base predicate
+  with one argument fixed.
+
+### AVAILABLE SWI-PROLOG BUILT-INS
+% Collecting solutions
+findall(X, Goal, List)
+aggregate_all(count, Goal, Count)
+aggregate_all(bag(X), Goal, Bag)
+aggregate_all(max(X), Goal, Max)
+aggregate_all(min(X), Goal, Min)
+
+% List/set operations
+length(List, N)
+list_to_set(List, Set)
+intersection(Set1, Set2, Inter)
+subtract(Set1, Set2, Diff)
+union(Set1, Set2, Union)
+include(Goal, List, Filtered)
+exclude(Goal, List, Filtered)
+maplist(Goal, List)
+max_member(Max, List)
+min_member(Min, List)
+
+% Arithmetic
+N is Expr
+N > K, N >= K, N =:= K, N =\= K, N < K, N =< K
+
+### EXAMPLES OF WELL-FORMED AUXILIARY PREDICATES
+(Illustrative only — define predicates appropriate to YOUR domain, not these)
+
+% Cardinality: how many neighbours does entity E have via relation r
+num_neighbours(E, N) :-
+    findall(X, r(E, X), Xs),
+    list_to_set(Xs, Unique),
+    length(Unique, N).
+
+% Set overlap: shared neighbours between two entities
+common_neighbours(E1, E2, Inter) :-
+    findall(X, r(E1, X), Xs1),
+    findall(X, r(E2, X), Xs2),
+    list_to_set(Xs1, S1),
+    list_to_set(Xs2, S2),
+    intersection(S1, S2, Inter).
+
+num_common_neighbours(E1, E2, N) :-
+    common_neighbours(E1, E2, Inter),
+    length(Inter, N).
+
+% Existence: is there a path of length 2 between E1 and E2 via relation r
+path2_via_r(E1, E2) :-
+    r(E1, Mid), r(Mid, E2), E1 \= E2.
+
+% Extreme value: the shared neighbour with the highest out-degree
+most_connected_common_neighbour(E1, E2, Best) :-
+    common_neighbours(E1, E2, Inter),
+    Inter \= [],
+    maplist([X, X-Deg]>>(num_neighbours(X, Deg)), Inter, Pairs),
+    max_member(_-Best, Pairs).  % Best is the neighbour with max degree
+
+### OUTPUT FORMAT
+Return ONLY a valid JSON object matching this schema:
+{{
+    "auxiliary_predicates": [
+        {{
+            "predicate": "full Prolog predicate definition as a string",
+            "signature": "functor/arity",
+            "output_arguments": "description of what each argument position represents",
+            "feature_type": "one of: cardinality | set_overlap | existence | extreme_value | path",
+            "grounding_query": "the Prolog query to run to generate all ground facts",
+            "explanation": "one sentence on what relational pattern this captures and why it may predict {target}"
+        }}
+    ]
+}}

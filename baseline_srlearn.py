@@ -68,6 +68,7 @@ model.fit(db)
 model.to_json(model_path / "srlearn.json")
 model_data = json.loads((model_path / "srlearn.json").read_text())
 rule_texts = [each[each.index('\n\n\n')+3:].strip() for each in model_data[2]]
+result = []
 for rule_text in rule_texts:
     first, second =  rule_text.split('\n')
     head, body, *_ = (re.split(r'\s*:-\s*', first))
@@ -84,8 +85,15 @@ for rule_text in rule_texts:
     
     body = body[body.index('*/')+2:]
     body = body.replace(', !).', '.')
+    body = body.replace(')).', ').')
+    body = body.rstrip('.')
     # body = body.replace(').', '.')
     print (f"{w0:.2f}", f"{w1:.2f}", body)
-    
+    result.append({
+        "w0": w0,
+        "w1": w1,
+        "rule": f"{config['target']} :- {body}" 
+    })
     
     print ('-'*80)
+(model_path / "srlearn.json").write_text(json.dumps(result))

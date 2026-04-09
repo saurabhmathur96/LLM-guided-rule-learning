@@ -3,12 +3,15 @@ from pathlib import Path
 import json, random
 import sys 
 import numpy as np
+from sklearn.metrics import roc_auc_score
 
 from scipy.special import expit
 from typing import List
 from pydantic import BaseModel, Field, field_validator, model_validator, ValidationError
-
 import json
+
+EPSILON = 1e-5 # relative change in AUC-ROC must be greater than this value for a new rule to be kept
+
 
 class PrologRule(BaseModel):
     """
@@ -70,13 +73,21 @@ if __name__ == "__main__":
         text_prefix = "\n### EXISTING RULES\n"
         existing_rules_text = text_prefix + json.dumps([{"rule": each["rule"], "explanation": each["explanation"]}
                                             for each in rules], indent=2) + '\n'
-        
     
+    lib_json_path = model_path / "lib.json"
+    
+    if not lib_json_path.exists():
+        library_text = ""
+        lib_pl_path = None
+    else:
+        library_text = "\n### RULE LIBRARY\n" + lib_json_path.read_text()
+        lib_pl_path = model_path / "lib.pl"
+        assert lib_pl_path.exists()
+        
 
     # load facts
     facts = parse_facts((base_path / "train" / "bk.pl").read_text())
-    examples = [each["example"] for each in pos_bc + neg_bc]
-    evaluator = RuleEvaluator(facts, examples=examples)
+    evaluator = RuleEvaluator(facts, library_path=lib_pl_path)
         
     # compute regression output by evaluating rules
     current_reg = np.zeros(len(bc))
@@ -86,6 +97,7 @@ if __name__ == "__main__":
     
     # compute residual
     prev_prob = expit(current_reg)
+    prev_auc = roc_auc_score(target_labels, prev_prob)
     residual = target_labels - prev_prob
     
     pos_sample = np.random.choice(bc, size=sample_size // 2, replace=False, p=softmax(residual))
@@ -96,45 +108,49 @@ if __name__ == "__main__":
     prompt = TEMPLATE.format(
         target = target_predicate,
         existing_rules=existing_rules_text,
+        library=library_text,
         desc=desc,
         pos=json.dumps(pos_sample.tolist(), indent=2), # '\n- '.join([','.join(each["body"]) for each in pos_sample]),
         neg=json.dumps(neg_sample.tolist(), indent=2) # '\n- '.join([','.join(each["body"]) for each in neg_sample])
     )
 
-    client = genai.Client(api_key = KEY)
-    response = client.models.generate_content(
-        model="gemini-2.5-flash", 
-        contents=prompt,
-        config={
-            "response_mime_type": "application/json",
-            "response_json_schema": KB.model_json_schema() 
-        }
-    )
-
     try:
+        candidates = []
+        client = genai.Client(api_key = KEY)
+        response = client.models.generate_content(
+            model="gemini-2.5-flash", 
+            contents=prompt,
+            config={
+                "response_mime_type": "application/json",
+                "response_json_schema": KB.model_json_schema() 
+            }
+        )
         kb = KB.model_validate_json(response.text)
-        candidates = [
+        candidates += [
             {
                 "rule": f"{each.head} :- {each.body}",
                 "explanation": each.explanation
             }
             for each in kb.rules
         ]
-        best_rule, best_weights, min_error = find_best_rule(candidates, evaluator, examples, target_labels)
-
+        best_rule, best_weights, min_error = find_best_rule(candidates, evaluator, examples, target_labels, prev_prob=prev_prob)
         if best_rule is None:
-            print("No valid rule found in this iteration, skipping.")
-        else:
-            best_rule["w0"], best_rule["w1"] = best_weights
-            pprint.pprint(best_rule)
-            rules.append(best_rule)
-            rules_path.write_text(json.dumps(rules,indent=2))
-        # with open("candidates.json", "w") as f:
-        #     json.dump([{
-        #         "rule": f"{rule.head} :- {rule.body}",
-        #         "explanation": rule.explanation
-        #     }
-        #     for rule in kb.rules], f, indent = 2)
+            print ("No rules learned. Retry.")
+            exit()
+        best_rule["w0"], best_rule["w1"] = best_weights
+        current_reg += evaluator.apply_weighted_rule(best_rule["rule"], best_rule["w0"], best_rule["w1"], examples) 
+        current_auc = roc_auc_score(target_labels, expit(current_reg))
+        print (prev_auc, current_auc)
+        relative_change = (current_auc - prev_auc)/prev_auc
+        if relative_change < EPSILON:
+            print (f"Relative change < {EPSILON}. No rules learned. Retry.")
+            exit()
+
+        
+        pprint.pprint(best_rule)
+        rules.append(best_rule)
+        rules_path.write_text(json.dumps(rules,indent=2))
+ 
         
     except Exception as e:
         print(f"Validation Error: {e}")

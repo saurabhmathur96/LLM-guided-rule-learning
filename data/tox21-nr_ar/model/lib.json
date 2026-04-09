@@ -1,0 +1,74 @@
+[
+  {
+    "predicate": "num_distinct_atom_types(Mol, N) :- findall(Type, has_atom(Mol, Type), Types), list_to_set(Types, UniqueTypes), length(UniqueTypes, N).",
+    "signature": "num_distinct_atom_types/2",
+    "output_arguments": "Mol is the molecule identifier, N is the count of unique atom types present in the molecule.",
+    "feature_type": "cardinality",
+    "grounding_query": "num_distinct_atom_types(Mol, N)",
+    "explanation": "A higher diversity of atom types might influence a molecule's aromaticity by affecting electron delocalization, making it more likely to be non-aromatic if certain patterns are absent."
+  },
+  {
+    "predicate": "num_distinct_bond_types(Mol, N) :- findall(Type, has_bond_type(Mol, Type), Types), list_to_set(Types, UniqueTypes), length(UniqueTypes, N).",
+    "signature": "num_distinct_bond_types/2",
+    "output_arguments": "Mol is the molecule identifier, N is the count of unique bond types present in the molecule.",
+    "feature_type": "cardinality",
+    "grounding_query": "num_distinct_bond_types(Mol, N)",
+    "explanation": "The variety of bond types in a molecule can indicate structural complexity, which may be correlated with the presence or absence of aromatic rings, hence affecting nr_ar(A)."
+  },
+  {
+    "predicate": "total_ring_count(Mol, N) :- aggregate_all(max(K), ring_count_geq(Mol, K), N).",
+    "signature": "total_ring_count/2",
+    "output_arguments": "Mol is the molecule identifier, N is the total number of rings (SSSR) in the molecule.",
+    "feature_type": "cardinality",
+    "grounding_query": "total_ring_count(Mol, N)",
+    "explanation": "The total number of rings in a molecule is a direct structural feature; molecules with more rings might be constrained in ways that favor or disfavor aromaticity, directly impacting nr_ar(A)."
+  },
+  {
+    "predicate": "largest_ring_size(Mol, MaxSize) :- aggregate_all(max(Size), has_ring_size(Mol, Size), MaxSize).",
+    "signature": "largest_ring_size/2",
+    "output_arguments": "Mol is the molecule identifier, MaxSize is the largest ring size (number of atoms in the ring).",
+    "feature_type": "extreme_value",
+    "grounding_query": "largest_ring_size(Mol, MaxSize)",
+    "explanation": "The size of the largest ring might indicate the overall flexibility or rigidity of the ring system, influencing its potential for aromaticity and thus nr_ar(A)."
+  },
+  {
+    "predicate": "num_distinct_heteroatoms_in_rings(Mol, N) :- findall(Heteroatom, has_heterocycle(Mol, Heteroatom), Heteroatoms), list_to_set(Heteroatoms, UniqueHeteroatoms), length(UniqueHeteroatoms, N).",
+    "signature": "num_distinct_heteroatoms_in_rings/2",
+    "output_arguments": "Mol is the molecule identifier, N is the count of distinct heteroatoms found within any ring in the molecule.",
+    "feature_type": "cardinality",
+    "grounding_query": "num_distinct_heteroatoms_in_rings(Mol, N)",
+    "explanation": "The diversity of heteroatoms forming part of a ring system can profoundly influence a molecule's electronic properties and thus its aromatic character, being relevant for nr_ar(A)."
+  },
+  {
+    "predicate": "has_rotatable_bond_and_fused_rings(Mol) :- has_rotatable_bond(Mol), has_fused_rings(Mol).",
+    "signature": "has_rotatable_bond_and_fused_rings/1",
+    "output_arguments": "Mol is the molecule identifier.",
+    "feature_type": "existence",
+    "grounding_query": "has_rotatable_bond_and_fused_rings(Mol)",
+    "explanation": "The presence of both flexible rotatable bonds and rigid fused ring systems might indicate a complex molecular architecture that is less likely to be fully aromatic, affecting nr_ar(A)."
+  },
+  {
+    "predicate": "num_specific_functional_groups(Mol, N) :- findall(FG, ( (has_michael_acceptor(Mol), FG = michael_acceptor) ; (has_epoxide(Mol), FG = epoxide) ; (has_quinone(Mol), FG = quinone) ; (has_phenol(Mol), FG = phenol) ), FGs), list_to_set(FGs, UniqueFGs), length(UniqueFGs, N).",
+    "signature": "num_specific_functional_groups/2",
+    "output_arguments": "Mol is the molecule identifier, N is the count of distinct specific functional groups (Michael acceptor, epoxide, quinone, phenol) present in the molecule.",
+    "feature_type": "cardinality",
+    "grounding_query": "num_specific_functional_groups(Mol, N)",
+    "explanation": "The presence and count of these characteristic functional groups can signify specific reactivity patterns or structural motifs that are often linked to non-aromatic properties, directly predicting nr_ar(A)."
+  },
+  {
+    "predicate": "rotatable_bond_count(Mol, N) :- aggregate_all(max(K), rotatable_bond_count_geq(Mol, K), N).",
+    "signature": "rotatable_bond_count/2",
+    "output_arguments": "Mol is the molecule identifier, N is the total count of rotatable bonds in the molecule.",
+    "feature_type": "cardinality",
+    "grounding_query": "rotatable_bond_count(Mol, N)",
+    "explanation": "The exact count of rotatable bonds provides a measure of molecular flexibility, which is often inversely related to the rigidity associated with aromatic systems, thus predicting nr_ar(A)."
+  },
+  {
+    "predicate": "has_high_rotatable_bond_to_ring_ratio(Mol) :- rotatable_bond_count(Mol, R), total_ring_count(Mol, N), N > 0, R > N * 2.",
+    "signature": "has_high_rotatable_bond_to_ring_ratio/1",
+    "output_arguments": "Mol is the molecule identifier.",
+    "feature_type": "existence",
+    "grounding_query": "has_high_rotatable_bond_to_ring_ratio(Mol)",
+    "explanation": "A high ratio of rotatable bonds to rings suggests a less rigid, more linear or branched structure, which is often characteristic of non-aromatic compounds, making it a good predictor for nr_ar(A)."
+  }
+]

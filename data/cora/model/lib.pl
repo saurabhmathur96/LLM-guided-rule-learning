@@ -1,0 +1,6 @@
+num_common_authors(P1, P2, N) :-    findall(A, author(P1, A), L1),    list_to_set(L1, S1),    findall(A, author(P2, A), L2),    list_to_set(L2, S2),    intersection(S1, S2, Inter),    length(Inter, N).
+num_common_title_words(P1, P2, N) :-    title(P1, T1),    findall(W, haswordtitle(T1, W), Lw1),    list_to_set(Lw1, Sw1),    title(P2, T2),    findall(W, haswordtitle(T2, W), Lw2),    list_to_set(Lw2, Sw2),    intersection(Sw1, Sw2, Inter),    length(Inter, N).
+has_same_venue(P1, P2) :-    venue(P1, V),    venue(P2, V).
+author_jaccard_similarity(P1, P2, J) :-    findall(A, author(P1, A), L1),    list_to_set(L1, S1),    findall(A, author(P2, A), L2),    list_to_set(L2, S2),    intersection(S1, S2, Inter),    union(S1, S2, Union),    length(Inter, N_inter),    length(Union, N_union),    (   N_union > 0    ->  J is float(N_inter) / N_union    ;   J is 0.0    ).
+num_authors_for_paper(P, N) :-    findall(A, author(P, A), L),    list_to_set(L, S),    length(S, N).
+has_common_author_word_across_papers(P1, P2) :-    author(P1, A1),    author(P2, A2),    A1 \= A2,    haswordauthor(A1, W),    haswordauthor(A2, W).

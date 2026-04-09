@@ -15,8 +15,21 @@ Target predicate: {target}
   that reflect coherent real-world patterns, but all such reasoning must 
   express itself through the given predicates only.
 
+### AVAILABLE SWI-PROLOG BUILT-INS
+You MAY use the following SWI-Prolog predicates to aggregate or count over solutions:
+
+- `aggregate_all(count, Goal, Count)` — counts all solutions to Goal
+- `aggregate_all(bag(X), Goal, Bag)` — collects all X satisfying Goal into Bag
+- `findall(X, Goal, List)` — collects all X satisfying Goal (empty list if none)
+- `length(List, N)` — relates a list to its length
+- `list_to_set(List, Set)` — removes duplicates from List
+- `N is Expr` — arithmetic evaluation
+
+Do NOT invent built-ins not listed here.
+
 ### DOMAIN CONTEXT
 {desc}
+{library}
 {existing_rules}
 ### POSITIVE EXAMPLES — Bottom Clauses (what the rule must cover)
 {pos}

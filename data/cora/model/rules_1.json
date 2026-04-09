@@ -1,0 +1,26 @@
+[
+  {
+    "rule": "samebib(A,B) :- title(A,T), title(B,T)",
+    "explanation": "Two papers are considered the same if they share an identical title.",
+    "w0": 0.21167936694021103,
+    "w1": 0.9830647364108167
+  },
+  {
+    "rule": "samebib(A,B) :- title(A,T), title(B,T), author(A,AuthA), author(B,AuthB), AuthA \\= AuthB, aggregate_all(count, (haswordauthor(AuthA,W_A), haswordauthor(AuthB,W_A)), CountA), CountA >= 1, venue(A,VA), venue(B,VB), VA \\= VB, aggregate_all(count, (haswordvenue(VA,W_V), haswordvenue(VB,W_V)), CountV), CountV >= 2",
+    "explanation": "Two papers are the same if they share an identical title entity, have distinct author entities that share at least one word, and have distinct venue entities that share at least two words.",
+    "w0": -0.1138447445222642,
+    "w1": 0.2722840964080123
+  },
+  {
+    "rule": "samebib(A,B) :- title(A,T), title(B,T), venue(A,V), venue(B,V)",
+    "explanation": "Two papers are considered the same if they share identical title and venue entities.",
+    "w0": -0.11788291900268276,
+    "w1": 0.29541663138137864
+  },
+  {
+    "rule": "samebib(A,B) :- title(A,T), title(B,T), author(A,Auth), author(B,Auth)",
+    "explanation": "Two papers are considered the same if they share identical title and author entities.",
+    "w0": -0.08642918438680405,
+    "w1": 0.2690591292083712
+  }
+]

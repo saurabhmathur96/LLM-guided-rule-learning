@@ -94,11 +94,12 @@ def find_best_rule(candidates, evaluator, examples, target, prev_prob=None):
 
     for item in candidates:
         try:
+            print (item["rule"])
             pred_mask = evaluator.apply_rule(item["rule"], examples)
 
             weights = compute_optimal_leaf_values(residuals, pred_mask)
 
-            # 3. Calculate Error
+            # Calculate Error
             p = evaluator.apply_weighted_rule(item["rule"], *weights, examples)
             error = mean_squared_error(residuals, p)
             
