@@ -16,6 +16,7 @@ Target predicate: {target}
   that reflect coherent real-world patterns, but all such reasoning must
   express itself through the given predicates only.
 {existing_rules}
+{library}
 ### DOMAIN CONTEXT
 {desc}
 

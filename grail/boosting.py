@@ -258,6 +258,7 @@ class GRAIL:
         neg_bcs: List[Dict],
         llm_client: Optional[LLMClient],
         domain_desc: Optional[str],
+        library_text: str = "",
     ) -> List[Dict]:
         """
         Generate candidate rules for this boosting step.
@@ -274,6 +275,7 @@ class GRAIL:
             domain_desc=domain_desc,
             n_candidates=cfg.n_candidates,
             max_retries=3,
+            library_text=library_text,
         )
 
     # ------------------------------------------------------------------
@@ -288,6 +290,7 @@ class GRAIL:
         target_labels: np.ndarray,
         llm_client: Optional[LLMClient] = None,
         domain_desc: Optional[str] = None,
+        library_text: str = "",
     ) -> Optional[Dict]:
         """
         One gradient boosting iteration.
@@ -297,6 +300,10 @@ class GRAIL:
         3. Propose n_candidates rules via _propose_candidates().
         4. Select the rule minimising MSE(r, φ(x)); store with leaf weights.
         5. Retry up to max_retries times if no valid rule is found.
+
+        Args:
+            library_text: Formatted auxiliary predicate library for the LLM
+                prompt. Pass empty string to disable.
 
         Returns:
             The newly added rule dict, or None if all retries failed.
@@ -319,7 +326,9 @@ class GRAIL:
 
         # --- Propose + select loop ---
         for retry in range(cfg.max_retries):
-            candidates = self._propose_candidates(pos_bcs, neg_bcs, llm_client, domain_desc)
+            candidates = self._propose_candidates(
+                pos_bcs, neg_bcs, llm_client, domain_desc, library_text
+            )
 
             if not candidates:
                 logger.warning(f"No candidates returned (retry {retry + 1}/{cfg.max_retries})")

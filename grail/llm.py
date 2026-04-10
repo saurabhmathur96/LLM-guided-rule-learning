@@ -179,6 +179,7 @@ class LLMClient:
         domain_desc: str,
         n_candidates: int,
         max_retries: Optional[int] = None,
+        library_text: str = "",
     ) -> List[Dict]:
         """
         Prompt the LLM to generate n_candidates candidate Prolog rules.
@@ -192,6 +193,8 @@ class LLMClient:
             n_candidates:   Number of rules to request.
             max_retries:    API retry attempts (default: config.max_retries is
                             not used here; pass explicitly or use 3).
+            library_text:   Formatted auxiliary predicate library text to
+                            include in the prompt (empty string to omit).
 
         Returns:
             List of dicts with keys "rule" (Prolog string) and "explanation".
@@ -204,6 +207,7 @@ class LLMClient:
             target=target,
             n_candidates=n_candidates,
             existing_rules=_format_existing_rules(existing_rules),
+            library=library_text,
             desc=domain_desc,
             pos="\n".join(",".join(bc["body"]) for bc in pos_bcs),
             neg="\n".join(",".join(bc["body"]) for bc in neg_bcs),

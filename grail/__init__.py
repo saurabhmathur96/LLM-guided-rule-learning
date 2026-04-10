@@ -21,8 +21,12 @@ __all__ = [
 
 
 def __getattr__(name: str):
-    """Lazy import of GRAIL class to avoid requiring LLM deps at import time."""
+    """Lazy import of heavy classes to avoid requiring LLM/Prolog deps at import time."""
     if name == "GRAIL":
         from .boosting import GRAIL
         return GRAIL
+    if name in ("generate_library", "validate_predicates", "load_library",
+                "save_library", "format_library_for_prompt"):
+        from . import library
+        return getattr(library, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
