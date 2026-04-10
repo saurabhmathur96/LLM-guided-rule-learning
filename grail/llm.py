@@ -41,14 +41,76 @@ class RuleSet(BaseModel):
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _load_api_key(key_file: str) -> str:
+def _parse_key_file(key_file: str) -> Dict[str, str]:
+    """
+    Parse an API key file.  Supports two formats:
+
+    1. **Multi-key** (recommended) — one ``KEY=VALUE`` per line::
+
+           GEMINI_API_KEY=AIza...
+           OPENAI_API_KEY=sk-...
+
+       Blank lines and ``#``-comments are ignored.
+
+    2. **Legacy single-key** — the entire file is one bare key::
+
+           AIza...
+
+       Stored under the key ``"_bare"``.
+
+    Returns:
+        Dict mapping normalised names to key strings.
+    """
     path = Path(key_file)
     if not path.exists():
         raise FileNotFoundError(
             f"API key file not found: '{key_file}'. "
-            "Create it with your provider's API key as the sole contents."
+            "Create it with lines like:\n"
+            "  GEMINI_API_KEY=AIza...\n"
+            "  OPENAI_API_KEY=sk-..."
         )
-    return path.read_text().strip()
+
+    keys: Dict[str, str] = {}
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" in line:
+            name, _, value = line.partition("=")
+            keys[name.strip().upper()] = value.strip()
+        else:
+            # Legacy format: bare key on a single line
+            keys["_bare"] = line
+
+    if not keys:
+        raise ValueError(f"API key file '{key_file}' is empty.")
+    return keys
+
+
+def _load_api_key(key_file: str, provider: str = "") -> str:
+    """
+    Load the API key for *provider* from a (possibly multi-key) file.
+
+    Resolution order:
+      1. ``GEMINI_API_KEY`` / ``OPENAI_API_KEY`` (exact match for provider).
+      2. ``_bare`` — legacy single-key format (any provider).
+    """
+    keys = _parse_key_file(key_file)
+
+    provider_upper = provider.upper()
+    env_name = f"{provider_upper}_API_KEY"
+    if env_name in keys:
+        return keys[env_name]
+
+    if "_bare" in keys:
+        return keys["_bare"]
+
+    available = ", ".join(k for k in keys if k != "_bare")
+    raise KeyError(
+        f"No API key found for provider '{provider}' in '{key_file}'. "
+        f"Available keys: {available}. "
+        f"Add a line like: {env_name}=your-key-here"
+    )
 
 
 def _format_existing_rules(rules: List[Dict]) -> str:
@@ -97,7 +159,7 @@ class LLMClient:
     def _get_backend(self):
         if self._backend is not None:
             return self._backend
-        api_key = _load_api_key(self.config.api_key_file)
+        api_key = _load_api_key(self.config.api_key_file, self.config.provider)
         if self.config.provider == "gemini":
             import google.genai as genai
             self._backend = genai.Client(api_key=api_key)

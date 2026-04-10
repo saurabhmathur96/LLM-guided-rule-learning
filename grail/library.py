@@ -293,7 +293,8 @@ def generate_library(
     prompt = prompt_template.format(target=target, desc=desc)
 
     # --- Call LLM ---
-    api_key = Path(llm_config.api_key_file).read_text().strip()
+    from .llm import _load_api_key
+    api_key = _load_api_key(llm_config.api_key_file, llm_config.provider)
 
     if llm_config.provider == "gemini":
         import google.genai as genai
