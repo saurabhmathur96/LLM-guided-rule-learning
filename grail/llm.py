@@ -103,7 +103,17 @@ class LLMClient:
             self._backend = genai.Client(api_key=api_key)
         elif self.config.provider == "openai":
             import openai
-            self._backend = openai.OpenAI(api_key=api_key)
+            try:
+                self._backend = openai.OpenAI(api_key=api_key)
+            except TypeError:
+                # openai SDK < 1.55 passes 'proxies' to httpx, but
+                # httpx >= 0.28 removed that kwarg. Work around by
+                # supplying an explicit http_client.
+                import httpx
+                self._backend = openai.OpenAI(
+                    api_key=api_key,
+                    http_client=httpx.Client(),
+                )
         else:
             raise ValueError(
                 f"Unknown LLM provider: '{self.config.provider}'. "

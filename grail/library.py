@@ -310,7 +310,14 @@ def generate_library(
 
     elif llm_config.provider == "openai":
         import openai
-        client = openai.OpenAI(api_key=api_key)
+        try:
+            client = openai.OpenAI(api_key=api_key)
+        except TypeError:
+            # openai SDK < 1.55 passes 'proxies' to httpx, but
+            # httpx >= 0.28 removed that kwarg. Work around by
+            # supplying an explicit http_client.
+            import httpx
+            client = openai.OpenAI(api_key=api_key, http_client=httpx.Client())
         response = client.chat.completions.create(
             model=llm_config.model,
             messages=[{"role": "user", "content": prompt}],
