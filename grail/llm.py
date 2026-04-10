@@ -151,6 +151,7 @@ class LLMClient:
         self.config = config
         self._template = Path(config.prompt_template_file).read_text()
         self._backend = None   # lazy-initialised on first call
+        self._last_call_time: float = 0.0  # monotonic timestamp of last API call
 
     # ------------------------------------------------------------------
     # Backend initialisation
@@ -184,6 +185,21 @@ class LLMClient:
         return self._backend
 
     # ------------------------------------------------------------------
+    # Rate-limit pacing
+    # ------------------------------------------------------------------
+
+    def _pace(self):
+        """Sleep if needed to respect request_delay between API calls."""
+        delay = getattr(self.config, "request_delay", 0.0)
+        if delay > 0:
+            elapsed = time.monotonic() - self._last_call_time
+            if elapsed < delay:
+                wait = delay - elapsed
+                logger.debug(f"Rate-limit pacing: sleeping {wait:.1f}s")
+                time.sleep(wait)
+        self._last_call_time = time.monotonic()
+
+    # ------------------------------------------------------------------
     # Provider-specific calls
     # ------------------------------------------------------------------
 
@@ -208,6 +224,7 @@ class LLMClient:
                 }
             },
         }
+        self._pace()
         client = self._get_backend()
         response = client.models.generate_content(
             model=self.config.model,
@@ -224,6 +241,7 @@ class LLMClient:
         ]
 
     def _call_openai(self, prompt: str, n_candidates: int) -> List[Dict]:
+        self._pace()
         client = self._get_backend()
         response = client.chat.completions.create(
             model=self.config.model,

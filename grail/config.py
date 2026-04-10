@@ -72,6 +72,7 @@ class LLMConfig:
     api_key_file: str = "key.txt"
     prompt_template_file: str = "prompt_template.txt"
     library_prompt_template_file: str = "lib_prompt_template.txt"
+    request_delay: float = 0.0                      # Seconds to wait between API calls (rate-limit pacing)
 
 
 @dataclass
