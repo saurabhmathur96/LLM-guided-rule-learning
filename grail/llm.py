@@ -41,14 +41,76 @@ class RuleSet(BaseModel):
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _load_api_key(key_file: str) -> str:
+def _parse_key_file(key_file: str) -> Dict[str, str]:
+    """
+    Parse an API key file.  Supports two formats:
+
+    1. **Multi-key** (recommended) — one ``KEY=VALUE`` per line::
+
+           GEMINI_API_KEY=AIza...
+           OPENAI_API_KEY=sk-...
+
+       Blank lines and ``#``-comments are ignored.
+
+    2. **Legacy single-key** — the entire file is one bare key::
+
+           AIza...
+
+       Stored under the key ``"_bare"``.
+
+    Returns:
+        Dict mapping normalised names to key strings.
+    """
     path = Path(key_file)
     if not path.exists():
         raise FileNotFoundError(
             f"API key file not found: '{key_file}'. "
-            "Create it with your provider's API key as the sole contents."
+            "Create it with lines like:\n"
+            "  GEMINI_API_KEY=AIza...\n"
+            "  OPENAI_API_KEY=sk-..."
         )
-    return path.read_text().strip()
+
+    keys: Dict[str, str] = {}
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" in line:
+            name, _, value = line.partition("=")
+            keys[name.strip().upper()] = value.strip()
+        else:
+            # Legacy format: bare key on a single line
+            keys["_bare"] = line
+
+    if not keys:
+        raise ValueError(f"API key file '{key_file}' is empty.")
+    return keys
+
+
+def _load_api_key(key_file: str, provider: str = "") -> str:
+    """
+    Load the API key for *provider* from a (possibly multi-key) file.
+
+    Resolution order:
+      1. ``GEMINI_API_KEY`` / ``OPENAI_API_KEY`` (exact match for provider).
+      2. ``_bare`` — legacy single-key format (any provider).
+    """
+    keys = _parse_key_file(key_file)
+
+    provider_upper = provider.upper()
+    env_name = f"{provider_upper}_API_KEY"
+    if env_name in keys:
+        return keys[env_name]
+
+    if "_bare" in keys:
+        return keys["_bare"]
+
+    available = ", ".join(k for k in keys if k != "_bare")
+    raise KeyError(
+        f"No API key found for provider '{provider}' in '{key_file}'. "
+        f"Available keys: {available}. "
+        f"Add a line like: {env_name}=your-key-here"
+    )
 
 
 def _format_existing_rules(rules: List[Dict]) -> str:
@@ -89,6 +151,7 @@ class LLMClient:
         self.config = config
         self._template = Path(config.prompt_template_file).read_text()
         self._backend = None   # lazy-initialised on first call
+        self._last_call_time: float = 0.0  # monotonic timestamp of last API call
 
     # ------------------------------------------------------------------
     # Backend initialisation
@@ -97,19 +160,44 @@ class LLMClient:
     def _get_backend(self):
         if self._backend is not None:
             return self._backend
-        api_key = _load_api_key(self.config.api_key_file)
+        api_key = _load_api_key(self.config.api_key_file, self.config.provider)
         if self.config.provider == "gemini":
             import google.genai as genai
             self._backend = genai.Client(api_key=api_key)
         elif self.config.provider == "openai":
             import openai
-            self._backend = openai.OpenAI(api_key=api_key)
+            try:
+                self._backend = openai.OpenAI(api_key=api_key)
+            except TypeError:
+                # openai SDK < 1.55 passes 'proxies' to httpx, but
+                # httpx >= 0.28 removed that kwarg. Work around by
+                # supplying an explicit http_client.
+                import httpx
+                self._backend = openai.OpenAI(
+                    api_key=api_key,
+                    http_client=httpx.Client(),
+                )
         else:
             raise ValueError(
                 f"Unknown LLM provider: '{self.config.provider}'. "
                 "Supported: 'gemini', 'openai'."
             )
         return self._backend
+
+    # ------------------------------------------------------------------
+    # Rate-limit pacing
+    # ------------------------------------------------------------------
+
+    def _pace(self):
+        """Sleep if needed to respect request_delay between API calls."""
+        delay = getattr(self.config, "request_delay", 0.0)
+        if delay > 0:
+            elapsed = time.monotonic() - self._last_call_time
+            if elapsed < delay:
+                wait = delay - elapsed
+                logger.debug(f"Rate-limit pacing: sleeping {wait:.1f}s")
+                time.sleep(wait)
+        self._last_call_time = time.monotonic()
 
     # ------------------------------------------------------------------
     # Provider-specific calls
@@ -136,6 +224,7 @@ class LLMClient:
                 }
             },
         }
+        self._pace()
         client = self._get_backend()
         response = client.models.generate_content(
             model=self.config.model,
@@ -152,6 +241,7 @@ class LLMClient:
         ]
 
     def _call_openai(self, prompt: str, n_candidates: int) -> List[Dict]:
+        self._pace()
         client = self._get_backend()
         response = client.chat.completions.create(
             model=self.config.model,
@@ -179,6 +269,7 @@ class LLMClient:
         domain_desc: str,
         n_candidates: int,
         max_retries: Optional[int] = None,
+        library_text: str = "",
     ) -> List[Dict]:
         """
         Prompt the LLM to generate n_candidates candidate Prolog rules.
@@ -192,6 +283,8 @@ class LLMClient:
             n_candidates:   Number of rules to request.
             max_retries:    API retry attempts (default: config.max_retries is
                             not used here; pass explicitly or use 3).
+            library_text:   Formatted auxiliary predicate library text to
+                            include in the prompt (empty string to omit).
 
         Returns:
             List of dicts with keys "rule" (Prolog string) and "explanation".
@@ -204,6 +297,7 @@ class LLMClient:
             target=target,
             n_candidates=n_candidates,
             existing_rules=_format_existing_rules(existing_rules),
+            library=library_text,
             desc=domain_desc,
             pos="\n".join(",".join(bc["body"]) for bc in pos_bcs),
             neg="\n".join(",".join(bc["body"]) for bc in neg_bcs),

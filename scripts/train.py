@@ -33,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from grail.boosting import GRAIL
 from grail.config import ExperimentConfig
 from grail.evaluator import RuleEvaluator, parse_facts
+from grail.library import load_library, format_library_for_prompt
 from grail.llm import LLMClient
 from grail.metrics import compute_metrics
 
@@ -52,6 +53,7 @@ def main():
     parser.add_argument("--lr",         type=float,     help="Override learning_rate from config")
     parser.add_argument("--eval",       action="store_true", help="Evaluate on test set each iteration")
     parser.add_argument("--resume",     action="store_true", help="Resume from existing checkpoint")
+    parser.add_argument("--no-library", action="store_true", help="Disable auxiliary predicate library even if lib.json exists")
     parser.add_argument("--log-level",  default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     args = parser.parse_args()
 
@@ -103,8 +105,34 @@ def main():
     examples = [each["example"] for each in bc]
     domain_desc = Path(config.data.desc_file).read_text()
 
+    # --- Load auxiliary predicate library (if available and not disabled) ---
+    lib_json_path = model_path / "lib.json"
+    lib_pl_path = model_path / "lib.pl"
+    library_text = ""
+
+    if not args.no_library and lib_json_path.exists() and lib_pl_path.exists():
+        lib_predicates = load_library(lib_json_path)
+        if lib_predicates:
+            library_text = format_library_for_prompt(lib_predicates)
+            logger.info(
+                f"Library loaded: {len(lib_predicates)} auxiliary predicates "
+                f"from {lib_json_path}"
+            )
+        else:
+            lib_pl_path = None
+            logger.info("Library file exists but is empty — skipping")
+    else:
+        lib_pl_path = None
+        if args.no_library:
+            logger.info("Library disabled via --no-library flag")
+        else:
+            logger.info("No auxiliary predicate library found — training without library")
+
     train_facts = parse_facts((train_path / "bk.pl").read_text())
-    train_evaluator = RuleEvaluator(train_facts)
+    train_evaluator = RuleEvaluator(
+        train_facts,
+        library_path=str(lib_pl_path) if lib_pl_path else None,
+    )
 
     # --- Load test data (if eval requested) ---
     test_evaluator = None
@@ -117,7 +145,10 @@ def main():
         test_labels   = np.concatenate([np.ones(len(test_pos)), np.zeros(len(test_neg))])
         test_examples = test_pos + test_neg
         test_facts    = parse_facts((test_path / "bk.pl").read_text())
-        test_evaluator = RuleEvaluator(test_facts)
+        test_evaluator = RuleEvaluator(
+            test_facts,
+            library_path=str(lib_pl_path) if lib_pl_path else None,
+        )
         logger.info(
             f"Test set: {len(test_pos)} positive, {len(test_neg)} negative examples"
         )
@@ -148,6 +179,7 @@ def main():
             target_labels=target_labels,
             llm_client=llm_client,
             domain_desc=domain_desc,
+            library_text=library_text,
         )
 
         if rule is None:
