@@ -289,6 +289,116 @@ def _clear_model_checkpoint(config_path: str):
             rules_file.unlink()
 
 
+def _model_dir_of(config_path: str) -> Path:
+    """Extract data.model_dir from a YAML config."""
+    import yaml
+    with open(config_path) as f:
+        raw = yaml.safe_load(f)
+    return Path(raw["data"]["model_dir"])
+
+
+def _run_setup(config_path: str, force: bool, timeout: int) -> bool:
+    """Run scripts/setup_dataset.py against the unpatched config."""
+    model_dir = _model_dir_of(config_path)
+    pos_bc = model_dir / "pos_bc.json"
+    neg_bc = model_dir / "neg_bc.json"
+    if not force and pos_bc.exists() and neg_bc.exists():
+        logger.info(f"  [setup] already present at {model_dir} — skipping")
+        return True
+    cmd = [
+        sys.executable, "scripts/setup_dataset.py",
+        "--config", config_path,
+        "--log-level", "INFO",
+    ]
+    if force:
+        cmd.append("--force")
+    result = _run_cmd(cmd, f"setup:{model_dir.parent.name}", timeout)
+    return result["success"]
+
+
+def _run_library_gen(config_path: str, force: bool, timeout: int) -> bool:
+    """Run scripts/generate_library.py against the unpatched config."""
+    model_dir = _model_dir_of(config_path)
+    lib_json = model_dir / "lib.json"
+    lib_pl = model_dir / "lib.pl"
+    if not force and lib_json.exists() and lib_pl.exists():
+        logger.info(f"  [library] already present at {model_dir} — skipping")
+        return True
+    if force and lib_json.exists():
+        lib_json.unlink()
+    if force and lib_pl.exists():
+        lib_pl.unlink()
+    cmd = [
+        sys.executable, "scripts/generate_library.py",
+        "--config", config_path,
+        "--log-level", "INFO",
+    ]
+    result = _run_cmd(cmd, f"library:{model_dir.parent.name}", timeout)
+    return result["success"]
+
+
+def preflight(domains: list, methods: list, *,
+              skip_setup: bool, skip_library: bool,
+              force_setup: bool, force_library: bool,
+              dry_run: bool, timeout: int) -> dict:
+    """
+    Run one-shot per-domain prerequisites before launching trials.
+
+    - Bottom clause setup is required by any GRAIL variant. Baselines that
+      import pos_bc.json/neg_bc.json (one_shot, random_boost, uniform_boost)
+      also depend on it. Other baselines don't, but setup is cheap and
+      deterministic, so we always run it unless --skip-setup is passed.
+    - Library generation is only needed if the `grail` method (with library)
+      is in the selected methods. If only `grail_no_lib` is selected, we
+      skip it to save LLM calls.
+    """
+    needs_library = "grail" in methods and not skip_library
+    status: dict = {"setup": {}, "library": {}}
+
+    if skip_setup and not needs_library:
+        logger.info("Preflight skipped (--skip-setup and no library needed).")
+        return status
+
+    logger.info(f"{'═' * 60}")
+    logger.info("PREFLIGHT: per-domain setup and library generation")
+    logger.info(f"{'═' * 60}")
+
+    for domain in domains:
+        config_path = CONFIGS[domain]
+        logger.info(f"\n── {domain} ──")
+
+        # Dataset setup
+        if skip_setup:
+            logger.info(f"  [setup] skipped (--skip-setup)")
+            status["setup"][domain] = "skipped"
+        elif dry_run:
+            logger.info(f"  [setup] DRY RUN: would run setup_dataset.py on {config_path}")
+            status["setup"][domain] = "dry_run"
+        else:
+            ok = _run_setup(config_path, force=force_setup, timeout=timeout)
+            status["setup"][domain] = "ok" if ok else "failed"
+            if not ok:
+                logger.error(f"  [setup] FAILED for {domain} — trials for this domain will likely fail")
+
+        # Library generation (only if grail is in the method list)
+        if not needs_library:
+            status["library"][domain] = "not_needed"
+            continue
+        if dry_run:
+            logger.info(f"  [library] DRY RUN: would run generate_library.py on {config_path}")
+            status["library"][domain] = "dry_run"
+        else:
+            ok = _run_library_gen(config_path, force=force_library, timeout=timeout)
+            status["library"][domain] = "ok" if ok else "failed"
+            if not ok:
+                logger.warning(
+                    f"  [library] FAILED for {domain} — `grail` will fall back "
+                    f"to no-library mode for this domain"
+                )
+
+    return status
+
+
 # ──────────────────────────────────────────────────────────────────────
 # Main
 # ──────────────────────────────────────────────────────────────────────
@@ -336,6 +446,26 @@ def main():
         "--skip-existing", action="store_true",
         help="Skip trials that already have a results.json file",
     )
+    parser.add_argument(
+        "--skip-setup", action="store_true",
+        help="Skip per-domain bottom-clause setup (assume already done)",
+    )
+    parser.add_argument(
+        "--force-setup", action="store_true",
+        help="Force re-running scripts/setup_dataset.py even if bottom clauses exist",
+    )
+    parser.add_argument(
+        "--skip-library", action="store_true",
+        help="Skip auxiliary predicate library generation (grail variant will run without it)",
+    )
+    parser.add_argument(
+        "--force-library", action="store_true",
+        help="Force re-running scripts/generate_library.py even if lib.json exists",
+    )
+    parser.add_argument(
+        "--preflight-timeout", type=int, default=1800,
+        help="Timeout for setup and library-generation steps in seconds (default: 1800)",
+    )
     args = parser.parse_args()
 
     seeds = args.seeds if args.seeds else [42 + i * 17 for i in range(args.trials)]
@@ -351,6 +481,18 @@ def main():
 
     if args.dry_run:
         logger.info("─── DRY RUN ─── (no commands will be executed)")
+
+    # ── Preflight: per-domain setup and library generation ──
+    preflight_status = preflight(
+        domains=args.domains,
+        methods=args.baselines,
+        skip_setup=args.skip_setup,
+        skip_library=args.skip_library,
+        force_setup=args.force_setup,
+        force_library=args.force_library,
+        dry_run=args.dry_run,
+        timeout=args.preflight_timeout,
+    )
 
     manifest = []
 
@@ -470,7 +612,11 @@ def main():
     # ── Save full experiment manifest ──
     if not args.dry_run:
         manifest_path = Path(args.output_dir) / "experiment_manifest.json"
-        manifest_path.write_text(json.dumps(manifest, indent=2))
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        manifest_path.write_text(json.dumps(
+            {"preflight": preflight_status, "trials": manifest},
+            indent=2,
+        ))
         logger.info(f"\nExperiment manifest saved → {manifest_path}")
         logger.info(f"Run: python scripts/summarize_results.py "
                      f"--input {args.output_dir}")
