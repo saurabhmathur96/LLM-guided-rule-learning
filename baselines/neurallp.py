@@ -205,6 +205,25 @@ def _facts_to_triples(
     return triples
 
 
+def _predicate_arities_from_facts(facts: List[str]) -> Dict[str, int]:
+    """Infer original predicate arities from parsed Prolog ground facts."""
+    arities: Dict[str, int] = {}
+    for fact in facts:
+        parsed = _parse_fact(fact)
+        if parsed is None:
+            continue
+        pred, args = parsed
+        arity = len(args)
+        if pred not in arities:
+            arities[pred] = arity
+        elif arities[pred] != arity:
+            logger.warning(
+                "NeuralLP: predicate %s has mixed arity %d vs %d; keeping %d",
+                pred, arities[pred], arity, arities[pred],
+            )
+    return arities
+
+
 # ---------------------------------------------------------------------------
 # Matrix builder
 # ---------------------------------------------------------------------------
@@ -515,6 +534,7 @@ def _chain_to_prolog(
     chain: Tuple[str, ...],
     head_pred: str,
     head_arity: int,
+    predicate_arities: Optional[Dict[str, int]] = None,
 ) -> str:
     """
     Convert a NeuralLP relation chain to a Prolog rule string.
@@ -526,6 +546,8 @@ def _chain_to_prolog(
     Relation name conventions (from _facts_to_triples):
       r_inv     → r(Y, X)  (inverse; swap argument order)
       is_pred   → pred(X)  (unary property; second arg is always pred_true)
+      p_2       → edge between args 2 and 3 of original p/N, when p/N is
+                  known from train facts; rendered back as p(_, X, Y, ...)
 
     Examples:
       chain=("brother","parent"), head="uncle", arity=2
@@ -548,11 +570,110 @@ def _chain_to_prolog(
         # A → V0 → V1 → … → V(L-1)  (endpoint unconstrained)
         vars_chain = ["A"] + [f"V{i}" for i in range(L)]
 
+    predicate_arities = predicate_arities or {}
+    used_vars = set(vars_chain)
+    fresh_counter = 0
+
+    def fresh_var() -> str:
+        nonlocal fresh_counter
+        while True:
+            name = f"E{fresh_counter}"
+            fresh_counter += 1
+            if name not in used_vars:
+                used_vars.add(name)
+                return name
+
+    def segment_for_relation(rel: str) -> Optional[Tuple[str, int, int, bool]]:
+        """Return (original_pred, arity, arg_position, is_inverse)."""
+        is_inverse = rel.endswith("_inv")
+        base_rel = rel[:-4] if is_inverse else rel
+
+        # Prefer longer predicate names so names containing underscores are
+        # handled before a shorter prefix can match their generated suffixes.
+        for pred, arity in sorted(
+            predicate_arities.items(), key=lambda item: len(item[0]), reverse=True
+        ):
+            if arity <= 2:
+                continue
+            if base_rel == pred:
+                return pred, arity, 0, is_inverse
+            prefix = pred + "_"
+            if not base_rel.startswith(prefix):
+                continue
+            suffix = base_rel[len(prefix):]
+            if suffix.isdigit():
+                arg_pos = int(suffix) - 1
+                if 1 <= arg_pos < arity - 1:
+                    return pred, arity, arg_pos, is_inverse
+        return None
+
+    def segment_assignments(
+        segment: Tuple[str, int, int, bool],
+        src: str,
+        dst: str,
+    ) -> Tuple[str, int, Dict[int, str]]:
+        pred, arity, arg_pos, is_inverse = segment
+        if is_inverse:
+            return pred, arity, {arg_pos: dst, arg_pos + 1: src}
+        return pred, arity, {arg_pos: src, arg_pos + 1: dst}
+
+    def compatible_merge(
+        left: Dict[int, str],
+        right: Dict[int, str],
+    ) -> Optional[Dict[int, str]]:
+        shared = set(left) & set(right)
+        if not shared:
+            return None
+        merged = dict(left)
+        for pos, var in right.items():
+            if pos in merged and merged[pos] != var:
+                return None
+            merged[pos] = var
+        positions = sorted(merged)
+        if positions[-1] - positions[0] + 1 != len(positions):
+            return None
+        return merged
+
+    def render_original_literal(
+        pred: str,
+        arity: int,
+        assignments: Dict[int, str],
+    ) -> str:
+        args = [assignments.get(i) or fresh_var() for i in range(arity)]
+        return f"{pred}({', '.join(args)})"
+
     body_lits: List[str] = []
+    current_high_arity: Optional[Tuple[str, int, Dict[int, str]]] = None
+
+    def flush_high_arity() -> None:
+        nonlocal current_high_arity
+        if current_high_arity is None:
+            return
+        pred, arity, assignments = current_high_arity
+        body_lits.append(render_original_literal(pred, arity, assignments))
+        current_high_arity = None
+
     for i, rel in enumerate(chain):
         src = vars_chain[i]
         dst = vars_chain[i + 1]
 
+        segment = segment_for_relation(rel)
+        if segment is not None:
+            pred, arity, assignments = segment_assignments(segment, src, dst)
+            if (
+                current_high_arity is not None
+                and current_high_arity[0] == pred
+                and current_high_arity[1] == arity
+            ):
+                merged = compatible_merge(current_high_arity[2], assignments)
+                if merged is not None:
+                    current_high_arity = (pred, arity, merged)
+                    continue
+            flush_high_arity()
+            current_high_arity = (pred, arity, assignments)
+            continue
+
+        flush_high_arity()
         if rel.endswith("_inv"):
             # Reversed edge: rel_inv(src, dst) = base_rel(dst, src)
             base = rel[:-4]
@@ -564,6 +685,7 @@ def _chain_to_prolog(
         else:
             body_lits.append(f"{rel}({src}, {dst})")
 
+    flush_high_arity()
     if not body_lits:
         return f"{head_str} :- true"
     return f"{head_str} :- {', '.join(body_lits)}"
@@ -819,52 +941,23 @@ def _operator_chain_to_prolog(
     num_relations: int,
     head_pred: str,
     head_arity: int,
+    predicate_arities: Optional[Dict[str, int]] = None,
 ) -> str:
     """
     Convert a Neural-LP operator-ID chain to a Prolog rule string.
 
-    Matrix convention: triple (s, rel, o) → matrix[rel][s, o] = 1.
-    Forward operator r: R @ one_hot(current) → new entities where rel(new, current).
-    Inverse operator r+R: R^T @ one_hot(current) → entities where rel(current, new).
-
-    For binary pred(A, B) the chain runs B (tail/2nd arg) → … → A (head/1st arg).
-    Body literals:
-      forward  r at step i: rel_names[r](vars[i+1], vars[i])
-      inverse  r at step i: rel_names[r](vars[i],   vars[i+1])
+    The neural operator chain is first converted to the same A→B named-chain
+    convention used by the hybrid scorer, then formatted by ``_chain_to_prolog``.
+    This keeps LSTM-derived and enumerated rules identical, including recovery
+    of decomposed higher-arity predicates such as ``atm_2`` → ``atm/5``.
     """
-    L = len(op_chain)
-
-    if head_arity >= 2:
-        head_str = f"{head_pred}(A, B)"
-        # Chain: B (tail) → V0 → … → A (head)
-        vars_chain: List[str] = ["B"] + [f"V{i}" for i in range(L - 1)] + ["A"]
-    else:
-        head_str = f"{head_pred}(A)"
-        # Unary: chain A → V0 → … (endpoint not constrained)
-        vars_chain = ["A"] + [f"V{i}" for i in range(L)]
-
-    body_lits: List[str] = []
-    for i, op_id in enumerate(op_chain):
-        src = vars_chain[i]
-        dst = vars_chain[i + 1]
-        is_inv = op_id >= num_relations
-        rel = rel_names[op_id - num_relations] if is_inv else rel_names[op_id]
-
-        # Skip internal anchor relations from unary encoding
-        if rel in ("__anchor__",):
-            continue
-
-        if rel.startswith("is_"):
-            pred_name = rel[3:]
-            body_lits.append(f"{pred_name}({src})")
-        elif is_inv:
-            body_lits.append(f"{rel}({src}, {dst})")
-        else:
-            body_lits.append(f"{rel}({dst}, {src})")
-
-    if not body_lits:
-        return f"{head_str} :- true"
-    return f"{head_str} :- {', '.join(body_lits)}"
+    named_chain = _op_chain_to_scoring_chain(op_chain, rel_names, num_relations)
+    return _chain_to_prolog(
+        named_chain,
+        head_pred,
+        head_arity,
+        predicate_arities=predicate_arities,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -949,6 +1042,7 @@ class NeuralLP:
         self._head_pred_: str = "unknown"
         self._head_arity_: int = 2
         self._is_unary:   bool = False
+        self._predicate_arities: Dict[str, int] = {}
 
         # Cached attention weights for rule extraction
         self._attn_ops:  Optional[List[np.ndarray]] = None
@@ -1059,6 +1153,7 @@ class NeuralLP:
                 self._head_arity_ = len(parsed[1])
                 break
         self._is_unary = self._head_arity_ < 2
+        self._predicate_arities = _predicate_arities_from_facts(all_facts)
 
         # 1. Parse BK to triples (NO explicit inverses — handled by matrix transpose)
         triples = _facts_to_triples(all_facts, add_inverses=False)
@@ -1285,9 +1380,13 @@ class NeuralLP:
                     rule_str = _operator_chain_to_prolog(
                         list(op_chain), self._rel_names, num_relations_log,
                         self._head_pred_, self._head_arity_,
+                        predicate_arities=self._predicate_arities,
                     )
                 else:
-                    rule_str = _chain_to_prolog(op_chain, self._head_pred_, self._head_arity_)
+                    rule_str = _chain_to_prolog(
+                        op_chain, self._head_pred_, self._head_arity_,
+                        predicate_arities=self._predicate_arities,
+                    )
                 logger.info("  weight=%.4f  %s", w, rule_str)
 
         return self
@@ -1417,11 +1516,13 @@ class NeuralLP:
                 rule_str = _operator_chain_to_prolog(
                     list(op_chain), self._rel_names, num_relations,
                     self._head_pred_, self._head_arity_,
+                    predicate_arities=self._predicate_arities,
                 )
             else:
                 # Named chain in A→B direction; convert to Prolog via old helper
                 rule_str = _chain_to_prolog(
-                    op_chain, self._head_pred_, self._head_arity_
+                    op_chain, self._head_pred_, self._head_arity_,
+                    predicate_arities=self._predicate_arities,
                 )
             results.append({"rule": rule_str, "weight": float(w)})
         return results

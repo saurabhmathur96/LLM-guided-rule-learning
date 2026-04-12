@@ -266,6 +266,48 @@ class TestFactsToTriples:
         assert len(triples) == 0
 
 
+class TestNeuralLPRuleFormatting:
+    """Tests for converting NeuralLP chains back to Prolog rules."""
+
+    def test_higher_arity_chain_collapses_to_original_predicate(self):
+        from baselines.neurallp import _chain_to_prolog
+
+        rule = _chain_to_prolog(
+            ("atm", "atm_2", "atm_3", "atm_4"),
+            "active",
+            1,
+            predicate_arities={"atm": 5},
+        )
+
+        assert rule == "active(A) :- atm(A, V0, V1, V2, V3)"
+
+    def test_higher_arity_partial_inverse_uses_original_arity(self):
+        from baselines.neurallp import _chain_to_prolog
+
+        rule = _chain_to_prolog(
+            ("atm_3_inv",),
+            "target",
+            2,
+            predicate_arities={"atm": 5},
+        )
+
+        assert rule == "target(A, B) :- atm(E0, E1, B, A, E2)"
+
+    def test_operator_chain_uses_same_higher_arity_formatter(self):
+        from baselines.neurallp import _operator_chain_to_prolog
+
+        rule = _operator_chain_to_prolog(
+            [2, 1, 0],
+            ["atm", "atm_2", "atm_3"],
+            3,
+            "active",
+            1,
+            predicate_arities={"atm": 4},
+        )
+
+        assert rule == "active(A) :- atm(A, V0, V1, V2)"
+
+
 class TestBuildMatrices:
     """Tests for neurallp._build_matrices."""
 

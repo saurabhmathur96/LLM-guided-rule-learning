@@ -498,7 +498,15 @@ GRAIL does not require Aleph. Instead, relevant context is gathered by a two-pha
 ### NeuralLP adaptations
 
 NeuralLP [12] was originally designed for knowledge graph link prediction. Adaptations for this codebase:
-- Multi-arity predicates decomposed into binary relations.
+- Multi-arity predicates decomposed into binary relations:
+  - unary `p(X)` becomes `is_p(X, p_true)`;
+  - binary `p(X, Y)` stays `p(X, Y)`;
+  - arity > 2 becomes a consecutive chain, e.g. `p(A, B, C, D)` becomes
+    `p(A, B)`, `p_2(B, C)`, `p_3(C, D)`.
+- NeuralLP rule summaries convert decomposed higher-arity chain relations back
+  to original predicate arity where metadata is available, e.g. a learned
+  `atm -> atm_2` path is printed as an `atm/5` literal/projection instead of
+  exposing internal `atm_2/2` relation names.
 - Inverse relations automatically added for bidirectional path traversal.
 - Chain scores binarised (`S > 0`) to avoid coverage-count normalisation artefacts.
 - Softmax attention replaced with unconstrained logistic regression weights for better gradient flow.
