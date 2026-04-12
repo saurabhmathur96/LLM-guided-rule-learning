@@ -37,6 +37,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -69,16 +70,22 @@ METHODS = {
     # GRAIL variants
     "grail": {
         "type": "grail",
+        "uses_llm": True,
+        "uses_library": True,
         "description": "GRAIL (full: LLM + boosting + library)",
     },
     "grail_no_lib": {
         "type": "grail_no_lib",
+        "uses_llm": True,
+        "uses_library": False,
         "description": "GRAIL without auxiliary predicate library",
     },
     # Traditional ILP
     "aleph_ilp": {
         "type": "baseline",
         "baseline_name": "aleph_ilp",
+        "uses_llm": False,
+        "uses_library": False,
         "extra_args": [],
         "description": "Aleph-style sequential covering",
     },
@@ -86,18 +93,24 @@ METHODS = {
     "boostsrl": {
         "type": "baseline",
         "baseline_name": "boostsrl",
+        "uses_llm": False,
+        "uses_library": False,
         "extra_args": [],
         "description": "BoostSRL: gradient boosting + beam search stumps",
     },
     "boosted_rrt": {
         "type": "baseline",
         "baseline_name": "boosted_rrt",
+        "uses_llm": False,
+        "uses_library": False,
         "extra_args": [],
         "description": "Boosted Relational Regression Trees",
     },
     "boosted_rdn": {
         "type": "baseline",
         "baseline_name": "boosted_rdn",
+        "uses_llm": False,
+        "uses_library": False,
         "extra_args": [],
         "description": "BoostedRDN via srlearn (Java)",
     },
@@ -105,12 +118,16 @@ METHODS = {
     "alphailp": {
         "type": "baseline",
         "baseline_name": "alphailp",
+        "uses_llm": False,
+        "uses_library": False,
         "extra_args": [],
         "description": "AlphaILP: differentiable ILP with soft attention",
     },
     "neurallp": {
         "type": "baseline",
         "baseline_name": "neurallp",
+        "uses_llm": False,
+        "uses_library": False,
         "extra_args": [],
         "description": "NeuralLP: chain-of-relations scoring",
     },
@@ -118,18 +135,24 @@ METHODS = {
     "direct_llm": {
         "type": "baseline",
         "baseline_name": "direct_llm",
+        "uses_llm": True,
+        "uses_library": False,
         "extra_args": [],
         "description": "Direct LLM: per-example LLM classification (no rules)",
     },
     "one_shot": {
         "type": "baseline",
         "baseline_name": "one_shot",
+        "uses_llm": True,
+        "uses_library": False,
         "extra_args": [],
         "description": "One-shot LLM: single call → N rules + LR weights",
     },
     "random_boost": {
         "type": "baseline",
         "baseline_name": "random_boost",
+        "uses_llm": False,
+        "uses_library": False,
         "extra_args": [],
         "description": "Random boosting: GRAIL loop with random literal sampling",
     },
@@ -140,12 +163,43 @@ METHODS = {
 # Helpers
 # ──────────────────────────────────────────────────────────────────────
 
-def _trial_dir(base_output: str, domain: str, method: str, seed: int) -> Path:
-    return Path(base_output) / domain / method / f"trial_{seed}"
+def _llm_tag(provider: Optional[str], model: Optional[str]) -> str:
+    """
+    Build a filesystem-safe tag identifying an LLM configuration.
+    Example: ('anthropic', 'claude-opus-4-6') → 'anthropic-claude-opus-4-6'.
+    Returns 'default' if provider/model are both unset (use config defaults).
+    """
+    if not provider and not model:
+        return "default"
+    parts: List[str] = []
+    if provider:
+        parts.append(provider.lower())
+    if model:
+        parts.append(model)
+    tag = "-".join(parts)
+    # Sanitize for filesystem
+    return "".join(c if (c.isalnum() or c in "-_.") else "_" for c in tag)
+
+
+def _composite_method(method: str, llm_tag: str, uses_llm: bool) -> str:
+    """
+    Combine method name with the LLM tag so runs over different LLMs stay
+    in separate subdirectories and appear as distinct rows in the summary.
+    Non-LLM methods never get an llm suffix (it would be meaningless).
+    """
+    if not uses_llm or llm_tag == "default":
+        return method
+    return f"{method}__{llm_tag}"
+
+
+def _trial_dir(base_output: str, domain: str, composite_method: str,
+               seed: int) -> Path:
+    return Path(base_output) / domain / composite_method / f"trial_{seed}"
 
 
 def _build_grail_cmd(config_path: str, trial_out: Path, seed: int,
-                     iterations: int, no_library: bool) -> list:
+                     iterations: int, no_library: bool,
+                     library_tag: Optional[str] = None) -> list:
     """Build command list for running GRAIL training + evaluation."""
     cmd = [
         sys.executable, "scripts/train.py",
@@ -156,6 +210,8 @@ def _build_grail_cmd(config_path: str, trial_out: Path, seed: int,
     ]
     if no_library:
         cmd.append("--no-library")
+    if library_tag and not no_library:
+        cmd.extend(["--library-tag", library_tag])
     return cmd
 
 
@@ -175,10 +231,14 @@ def _build_baseline_cmd(config_path: str, baseline_name: str,
     return cmd
 
 
-def _patch_config_seed(config_path: str, seed: int, output_dir: str) -> str:
+def _patch_config_seed(config_path: str, seed: int, output_dir: str,
+                       llm_overrides: Optional[Dict[str, Any]] = None) -> str:
     """
-    Read a YAML config, override seed and output_dir, write to a temp file.
-    Returns path to the patched config.
+    Read a YAML config, override seed / output_dir / llm fields, write to
+    a temp file inside output_dir. Returns the patched config path.
+
+    llm_overrides: dict with optional keys provider, model, api_key_file,
+    temperature, request_delay. Missing keys leave the config value as-is.
     """
     import yaml
     with open(config_path) as f:
@@ -186,6 +246,12 @@ def _patch_config_seed(config_path: str, seed: int, output_dir: str) -> str:
 
     raw.setdefault("experiment", {})["seed"] = seed
     raw["experiment"]["output_dir"] = output_dir
+
+    if llm_overrides:
+        raw.setdefault("llm", {})
+        for k, v in llm_overrides.items():
+            if v is not None:
+                raw["llm"][k] = v
 
     patched_path = Path(output_dir) / "config_patched.yaml"
     patched_path.parent.mkdir(parents=True, exist_ok=True)
@@ -316,13 +382,23 @@ def _run_setup(config_path: str, force: bool, timeout: int) -> bool:
     return result["success"]
 
 
-def _run_library_gen(config_path: str, force: bool, timeout: int) -> bool:
-    """Run scripts/generate_library.py against the unpatched config."""
+def _run_library_gen(config_path: str, force: bool, timeout: int,
+                     library_tag: Optional[str] = None) -> bool:
+    """
+    Run scripts/generate_library.py against the unpatched config.
+    If library_tag is set, writes to lib.<tag>.json / lib.<tag>.pl so
+    multiple LLMs can produce independent libraries side by side.
+    """
     model_dir = _model_dir_of(config_path)
-    lib_json = model_dir / "lib.json"
-    lib_pl = model_dir / "lib.pl"
+    if library_tag:
+        lib_json = model_dir / f"lib.{library_tag}.json"
+        lib_pl   = model_dir / f"lib.{library_tag}.pl"
+    else:
+        lib_json = model_dir / "lib.json"
+        lib_pl   = model_dir / "lib.pl"
+    label_suffix = f"[{library_tag}]" if library_tag else ""
     if not force and lib_json.exists() and lib_pl.exists():
-        logger.info(f"  [library] already present at {model_dir} — skipping")
+        logger.info(f"  [library{label_suffix}] already present at {lib_json} — skipping")
         return True
     if force and lib_json.exists():
         lib_json.unlink()
@@ -333,26 +409,53 @@ def _run_library_gen(config_path: str, force: bool, timeout: int) -> bool:
         "--config", config_path,
         "--log-level", "INFO",
     ]
-    result = _run_cmd(cmd, f"library:{model_dir.parent.name}", timeout)
+    if library_tag:
+        cmd.extend(["--library-tag", library_tag])
+    result = _run_cmd(cmd, f"library{label_suffix}:{model_dir.parent.name}", timeout)
     return result["success"]
 
 
-def preflight(domains: list, methods: list, *,
+def _write_preflight_config(base_config_path: str, llm_spec: Dict[str, Any]
+                            ) -> str:
+    """
+    Write a temporary config for a preflight library generation run:
+    same data/boosting sections, LLM section overridden from llm_spec.
+    Stored under the model_dir so it sits next to the lib.*.json outputs.
+    """
+    import yaml
+    with open(base_config_path) as f:
+        raw = yaml.safe_load(f)
+
+    raw.setdefault("llm", {})
+    for k in ("provider", "model", "api_key_file", "temperature",
+              "request_delay"):
+        if llm_spec.get(k) is not None:
+            raw["llm"][k] = llm_spec[k]
+
+    model_dir = Path(raw["data"]["model_dir"])
+    model_dir.mkdir(parents=True, exist_ok=True)
+    out_path = model_dir / f"preflight_config_{llm_spec['tag']}.yaml"
+    with open(out_path, "w") as f:
+        yaml.dump(raw, f, default_flow_style=False, sort_keys=False)
+    return str(out_path)
+
+
+def preflight(domains: list, methods: list, llm_specs: List[Dict[str, Any]], *,
               skip_setup: bool, skip_library: bool,
               force_setup: bool, force_library: bool,
               dry_run: bool, timeout: int) -> dict:
     """
     Run one-shot per-domain prerequisites before launching trials.
 
-    - Bottom clause setup is required by any GRAIL variant. Baselines that
-      import pos_bc.json/neg_bc.json (one_shot, random_boost, uniform_boost)
-      also depend on it. Other baselines don't, but setup is cheap and
-      deterministic, so we always run it unless --skip-setup is passed.
-    - Library generation is only needed if the `grail` method (with library)
-      is in the selected methods. If only `grail_no_lib` is selected, we
-      skip it to save LLM calls.
+    - Bottom clause setup is domain-scoped (LLM-independent) and runs once
+      per domain, unless --skip-setup is passed.
+    - Library generation is scoped per (domain × LLM) and only runs if the
+      `grail` method (with library) is in the selected methods. Each LLM's
+      library is written to lib.<tag>.json / lib.<tag>.pl so they can
+      coexist.
     """
-    needs_library = "grail" in methods and not skip_library
+    needs_library = any(METHODS[m].get("uses_library") for m in methods) \
+                    and not skip_library
     status: dict = {"setup": {}, "library": {}}
 
     if skip_setup and not needs_library:
@@ -367,9 +470,9 @@ def preflight(domains: list, methods: list, *,
         config_path = CONFIGS[domain]
         logger.info(f"\n── {domain} ──")
 
-        # Dataset setup
+        # Dataset setup (LLM-independent, once per domain)
         if skip_setup:
-            logger.info(f"  [setup] skipped (--skip-setup)")
+            logger.info("  [setup] skipped (--skip-setup)")
             status["setup"][domain] = "skipped"
         elif dry_run:
             logger.info(f"  [setup] DRY RUN: would run setup_dataset.py on {config_path}")
@@ -380,21 +483,46 @@ def preflight(domains: list, methods: list, *,
             if not ok:
                 logger.error(f"  [setup] FAILED for {domain} — trials for this domain will likely fail")
 
-        # Library generation (only if grail is in the method list)
+        # Library generation: one per (domain × LLM)
         if not needs_library:
-            status["library"][domain] = "not_needed"
+            status["library"][domain] = {"_": "not_needed"}
             continue
-        if dry_run:
-            logger.info(f"  [library] DRY RUN: would run generate_library.py on {config_path}")
-            status["library"][domain] = "dry_run"
-        else:
-            ok = _run_library_gen(config_path, force=force_library, timeout=timeout)
-            status["library"][domain] = "ok" if ok else "failed"
-            if not ok:
-                logger.warning(
-                    f"  [library] FAILED for {domain} — `grail` will fall back "
-                    f"to no-library mode for this domain"
+
+        status["library"][domain] = {}
+        for spec in llm_specs:
+            tag = spec["tag"]
+            # A "default" tag means no LLM override — call generate_library
+            # against the unpatched config and use None for library_tag so
+            # the resulting files are lib.json / lib.pl (backward-compat).
+            if tag == "default":
+                pre_config = config_path
+                file_tag = None
+            else:
+                if dry_run:
+                    pre_config = config_path  # not really used below
+                else:
+                    pre_config = _write_preflight_config(config_path, spec)
+                file_tag = tag
+
+            if dry_run:
+                logger.info(
+                    f"  [library:{tag}] DRY RUN: would run generate_library.py "
+                    f"on {config_path} (provider={spec.get('provider')}, "
+                    f"model={spec.get('model')}, library_tag={file_tag})"
                 )
+                status["library"][domain][tag] = "dry_run"
+            else:
+                ok = _run_library_gen(
+                    pre_config, force=force_library, timeout=timeout,
+                    library_tag=file_tag,
+                )
+                status["library"][domain][tag] = "ok" if ok else "failed"
+                if not ok:
+                    logger.warning(
+                        f"  [library:{tag}] FAILED for {domain} — `grail` "
+                        f"will fall back to no-library mode for this "
+                        f"(domain, LLM)"
+                    )
 
     return status
 
@@ -466,26 +594,115 @@ def main():
         "--preflight-timeout", type=int, default=1800,
         help="Timeout for setup and library-generation steps in seconds (default: 1800)",
     )
+    # LLM override flags
+    parser.add_argument(
+        "--llm", action="append", default=None,
+        help=(
+            "Repeatable: one LLM specification as "
+            "provider:model[:api_key_file]. Examples: "
+            "'anthropic:claude-opus-4-6', "
+            "'openai:gpt-4o-mini:keys/openai.txt', "
+            "'gemini:gemini-2.5-flash'. Pass multiple --llm flags to "
+            "sweep GRAIL over several LLMs; results land in separate "
+            "sub-directories keyed by provider+model so they can be "
+            "compared in the summary."
+        ),
+    )
+    parser.add_argument(
+        "--llm-provider", default=None,
+        help="Shortcut for a single LLM: provider (gemini/openai/anthropic)",
+    )
+    parser.add_argument(
+        "--llm-model", default=None,
+        help="Shortcut for a single LLM: model name (e.g. claude-opus-4-6)",
+    )
+    parser.add_argument(
+        "--llm-key-file", default=None,
+        help="Shortcut for a single LLM: API key file path override",
+    )
+    parser.add_argument(
+        "--llm-temperature", type=float, default=None,
+        help="Override LLM temperature for all LLM-based methods",
+    )
     args = parser.parse_args()
 
     seeds = args.seeds if args.seeds else [42 + i * 17 for i in range(args.trials)]
-    jobs = list(itertools.product(args.domains, args.baselines, seeds))
+
+    # ── Resolve LLM specs ──
+    llm_specs: List[Dict[str, Any]] = []
+    if args.llm:
+        for spec_str in args.llm:
+            parts = spec_str.split(":")
+            if len(parts) < 2 or len(parts) > 3:
+                parser.error(
+                    f"Invalid --llm value '{spec_str}'. "
+                    f"Expected 'provider:model' or 'provider:model:key_file'."
+                )
+            provider = parts[0]
+            model = parts[1]
+            key_file = parts[2] if len(parts) == 3 else None
+            llm_specs.append({
+                "provider": provider,
+                "model": model,
+                "api_key_file": key_file,
+                "temperature": args.llm_temperature,
+                "tag": _llm_tag(provider, model),
+            })
+    elif args.llm_provider or args.llm_model:
+        llm_specs.append({
+            "provider": args.llm_provider,
+            "model": args.llm_model,
+            "api_key_file": args.llm_key_file,
+            "temperature": args.llm_temperature,
+            "tag": _llm_tag(args.llm_provider, args.llm_model),
+        })
+    else:
+        # No LLM override — each config's default LLM is used, tag="default".
+        llm_specs.append({
+            "provider": None,
+            "model": None,
+            "api_key_file": None,
+            "temperature": args.llm_temperature,
+            "tag": "default",
+        })
+
+    # Partition methods into LLM-dependent and LLM-independent. Non-LLM
+    # methods ignore the LLM sweep and run once per (domain, seed).
+    llm_methods = [m for m in args.baselines if METHODS[m].get("uses_llm")]
+    non_llm_methods = [m for m in args.baselines if not METHODS[m].get("uses_llm")]
+
+    # Build job list: LLM methods get Cartesian product with llm_specs,
+    # non-LLM methods get a single pseudo-spec (tag="default").
+    default_spec = {
+        "provider": None, "model": None, "api_key_file": None,
+        "temperature": None, "tag": "default",
+    }
+    jobs: List[tuple] = []
+    for domain, seed in itertools.product(args.domains, seeds):
+        for method in llm_methods:
+            for spec in llm_specs:
+                jobs.append((domain, method, seed, spec))
+        for method in non_llm_methods:
+            jobs.append((domain, method, seed, default_spec))
 
     logger.info(f"Experiment matrix: {len(args.domains)} domains × "
-                f"{len(args.baselines)} methods × {len(seeds)} trials "
+                f"{len(args.baselines)} methods × {len(seeds)} trials × "
+                f"{len(llm_specs)} LLM spec(s) "
                 f"= {len(jobs)} total runs")
     logger.info(f"Domains:  {args.domains}")
     logger.info(f"Methods:  {args.baselines}")
     logger.info(f"Seeds:    {seeds}")
+    logger.info(f"LLMs:     {[s['tag'] for s in llm_specs]}")
     logger.info(f"Output:   {args.output_dir}")
 
     if args.dry_run:
         logger.info("─── DRY RUN ─── (no commands will be executed)")
 
-    # ── Preflight: per-domain setup and library generation ──
+    # ── Preflight: per-domain setup and per-(domain, LLM) library generation ──
     preflight_status = preflight(
         domains=args.domains,
         methods=args.baselines,
+        llm_specs=llm_specs,
         skip_setup=args.skip_setup,
         skip_library=args.skip_library,
         force_setup=args.force_setup,
@@ -496,9 +713,13 @@ def main():
 
     manifest = []
 
-    for idx, (domain, method, seed) in enumerate(jobs, 1):
-        trial_out = _trial_dir(args.output_dir, domain, method, seed)
-        label = f"{idx}/{len(jobs)} {domain}/{method}/seed={seed}"
+    for idx, (domain, method, seed, spec) in enumerate(jobs, 1):
+        method_info = METHODS[method]
+        uses_llm = method_info.get("uses_llm", False)
+        composite = _composite_method(method, spec["tag"], uses_llm)
+        trial_out = _trial_dir(args.output_dir, domain, composite, seed)
+        llm_label = f" llm={spec['tag']}" if uses_llm and spec["tag"] != "default" else ""
+        label = f"{idx}/{len(jobs)} {domain}/{composite}/seed={seed}{llm_label}"
         logger.info(f"{'─' * 60}")
         logger.info(f"[{label}]")
 
@@ -511,13 +732,30 @@ def main():
             continue
 
         config_path = CONFIGS[domain]
-        method_info = METHODS[method]
+
+        # LLM overrides apply only to LLM-using methods
+        llm_overrides: Optional[Dict[str, Any]] = None
+        if uses_llm and spec["tag"] != "default":
+            llm_overrides = {
+                "provider": spec.get("provider"),
+                "model": spec.get("model"),
+                "api_key_file": spec.get("api_key_file"),
+                "temperature": spec.get("temperature"),
+            }
+
+        # Library tag: only grail uses the library, and only under a
+        # non-default LLM spec do we need to disambiguate lib files.
+        library_tag = (spec["tag"]
+                       if method_info.get("uses_library")
+                          and spec["tag"] != "default"
+                       else None)
 
         # Dry-run: show command without touching disk
         if args.dry_run:
             if method_info["type"] == "grail":
                 preview = _build_grail_cmd(config_path, trial_out, seed,
-                                           args.iterations, no_library=False)
+                                           args.iterations, no_library=False,
+                                           library_tag=library_tag)
             elif method_info["type"] == "grail_no_lib":
                 preview = _build_grail_cmd(config_path, trial_out, seed,
                                            args.iterations, no_library=True)
@@ -531,14 +769,17 @@ def main():
             else:
                 logger.error(f"  Unknown method type: {method_info['type']}")
                 continue
+            if llm_overrides:
+                override_str = " ".join(f"{k}={v}" for k, v in llm_overrides.items() if v)
+                logger.info(f"  LLM overrides: {override_str}")
             logger.info(f"  CMD: {' '.join(preview)}")
             continue
 
         trial_out.mkdir(parents=True, exist_ok=True)
 
-        # Patch config with trial seed and output dir
+        # Patch config with trial seed, output dir, and LLM overrides
         patched_config = _patch_config_seed(
-            config_path, seed, str(trial_out)
+            config_path, seed, str(trial_out), llm_overrides=llm_overrides
         )
 
         # Clear model checkpoint to avoid cross-trial contamination
@@ -547,7 +788,8 @@ def main():
         # Build command
         if method_info["type"] == "grail":
             cmd = _build_grail_cmd(patched_config, trial_out, seed,
-                                   args.iterations, no_library=False)
+                                   args.iterations, no_library=False,
+                                   library_tag=library_tag)
         elif method_info["type"] == "grail_no_lib":
             cmd = _build_grail_cmd(patched_config, trial_out, seed,
                                    args.iterations, no_library=True)
@@ -572,6 +814,10 @@ def main():
         trial_summary = {
             "domain": domain,
             "method": method,
+            "composite_method": composite,
+            "llm_tag": spec["tag"],
+            "llm_provider": spec.get("provider"),
+            "llm_model": spec.get("model"),
             "seed": seed,
             "iterations": args.iterations,
             "success": run_result["success"],

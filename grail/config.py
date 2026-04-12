@@ -66,7 +66,7 @@ class BoostingConfig:
 @dataclass
 class LLMConfig:
     """LLM backend settings."""
-    provider: str = "gemini"                        # "gemini" | "openai"
+    provider: str = "gemini"                        # "gemini" | "openai" | "anthropic" (alias: "claude")
     model: str = "gemini-2.5-flash"
     temperature: float = 0.7
     api_key_file: str = "key.txt"

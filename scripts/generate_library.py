@@ -55,6 +55,14 @@ def main():
         help="Timeout in seconds for each grounding query (default: 10)",
     )
     parser.add_argument(
+        "--library-tag", default=None,
+        help=(
+            "Optional suffix for library filenames; writes to "
+            "lib.<tag>.json / lib.<tag>.pl instead of lib.json / lib.pl. "
+            "Use this to keep per-LLM libraries side by side."
+        ),
+    )
+    parser.add_argument(
         "--log-level", default="INFO",
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
     )
@@ -69,8 +77,12 @@ def main():
     bk_path = config.data.train_path / "bk.pl"
     model_path = config.data.model_path
     model_path.mkdir(parents=True, exist_ok=True)
-    lib_json_path = model_path / "lib.json"
-    lib_pl_path = model_path / "lib.pl"
+    if args.library_tag:
+        lib_json_path = model_path / f"lib.{args.library_tag}.json"
+        lib_pl_path   = model_path / f"lib.{args.library_tag}.pl"
+    else:
+        lib_json_path = model_path / "lib.json"
+        lib_pl_path   = model_path / "lib.pl"
 
     if not bk_path.exists():
         logger.error(f"Background knowledge not found: {bk_path}")

@@ -293,10 +293,11 @@ def generate_library(
     prompt = prompt_template.format(target=target, desc=desc)
 
     # --- Call LLM ---
-    from .llm import _load_api_key
-    api_key = _load_api_key(llm_config.api_key_file, llm_config.provider)
+    from .llm import _load_api_key, _normalize_provider
+    provider = _normalize_provider(llm_config.provider)
+    api_key = _load_api_key(llm_config.api_key_file, provider)
 
-    if llm_config.provider == "gemini":
+    if provider == "gemini":
         import google.genai as genai
         client = genai.Client(api_key=api_key)
         response = client.models.generate_content(
@@ -309,7 +310,7 @@ def generate_library(
         )
         result = AuxiliaryPredicateList.model_validate_json(response.text)
 
-    elif llm_config.provider == "openai":
+    elif provider == "openai":
         import openai
         try:
             client = openai.OpenAI(api_key=api_key)
@@ -328,8 +329,44 @@ def generate_library(
         result = AuxiliaryPredicateList.model_validate_json(
             response.choices[0].message.content
         )
+
+    elif provider == "anthropic":
+        import anthropic
+        client = anthropic.Anthropic(api_key=api_key)
+        # Use forced tool use for structured output
+        tool_schema = AuxiliaryPredicateList.model_json_schema()
+        # Strip Pydantic-specific $defs — Anthropic expects a plain JSON schema
+        tool_schema.pop("$defs", None)
+        response = client.messages.create(
+            model=llm_config.model,
+            max_tokens=8192,
+            temperature=llm_config.temperature,
+            tools=[{
+                "name": "submit_auxiliary_predicates",
+                "description": (
+                    "Submit the auxiliary Prolog predicate definitions you "
+                    "propose for enriching the hypothesis space."
+                ),
+                "input_schema": tool_schema,
+            }],
+            tool_choice={"type": "tool", "name": "submit_auxiliary_predicates"},
+            messages=[{"role": "user", "content": prompt}],
+        )
+        tool_block = None
+        for block in response.content:
+            if getattr(block, "type", None) == "tool_use":
+                tool_block = block
+                break
+        if tool_block is None:
+            raise ValueError(
+                f"Anthropic response had no tool_use block: {response.content}"
+            )
+        result = AuxiliaryPredicateList.model_validate(tool_block.input)
     else:
-        raise ValueError(f"Unknown LLM provider: {llm_config.provider}")
+        raise ValueError(
+            f"Unknown LLM provider: {llm_config.provider}. "
+            "Supported: 'gemini', 'openai', 'anthropic' (alias: 'claude')."
+        )
 
     raw = [p.model_dump() for p in result.auxiliary_predicates]
     logger.info(f"LLM proposed {len(raw)} auxiliary predicates")

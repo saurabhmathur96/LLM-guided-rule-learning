@@ -54,6 +54,14 @@ def main():
     parser.add_argument("--eval",       action="store_true", help="Evaluate on test set each iteration")
     parser.add_argument("--resume",     action="store_true", help="Resume from existing checkpoint")
     parser.add_argument("--no-library", action="store_true", help="Disable auxiliary predicate library even if lib.json exists")
+    parser.add_argument(
+        "--library-tag", default=None,
+        help=(
+            "Load per-LLM library from lib.<tag>.json / lib.<tag>.pl "
+            "(instead of lib.json / lib.pl). Must match the tag used with "
+            "scripts/generate_library.py."
+        ),
+    )
     parser.add_argument("--log-level",  default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     args = parser.parse_args()
 
@@ -106,8 +114,12 @@ def main():
     domain_desc = Path(config.data.desc_file).read_text()
 
     # --- Load auxiliary predicate library (if available and not disabled) ---
-    lib_json_path = model_path / "lib.json"
-    lib_pl_path = model_path / "lib.pl"
+    if args.library_tag:
+        lib_json_path = model_path / f"lib.{args.library_tag}.json"
+        lib_pl_path   = model_path / f"lib.{args.library_tag}.pl"
+    else:
+        lib_json_path = model_path / "lib.json"
+        lib_pl_path   = model_path / "lib.pl"
     library_text = ""
 
     if not args.no_library and lib_json_path.exists() and lib_pl_path.exists():

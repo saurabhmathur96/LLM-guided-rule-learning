@@ -56,6 +56,18 @@ logger = logging.getLogger("summarize")
 METRIC_KEYS = ("auc_roc", "auc_pr", "log_loss")
 
 
+def _split_method_llm(composite: str) -> tuple:
+    """
+    Split a composite method label of the form ``method__llm_tag`` into
+    ``(base_method, llm_tag)``. Returns ``(composite, "default")`` if
+    there is no ``__`` separator.
+    """
+    if "__" in composite:
+        base, tag = composite.split("__", 1)
+        return base, tag
+    return composite, "default"
+
+
 def _safe_load_json(path: Path) -> Optional[Any]:
     try:
         return json.loads(path.read_text())
@@ -325,10 +337,10 @@ def render_markdown(agg: Dict[str, Any], primary_metric: str) -> str:
             continue
 
         header = (
-            "| Method | Trials | AUC-ROC | AUC-PR | Log-Loss "
+            "| Method | LLM | Trials | AUC-ROC | AUC-PR | Log-Loss "
             "| #Rules | Time (s) |"
         )
-        sep = "|---|---|---|---|---|---|---|"
+        sep = "|---|---|---|---|---|---|---|---|"
         lines.append(header)
         lines.append(sep)
 
@@ -337,9 +349,12 @@ def render_markdown(agg: Dict[str, Any], primary_metric: str) -> str:
             stats = item[1][primary_metric]
             return -(stats["mean"] if stats["mean"] is not None else -1e9)
 
-        for method, m in sorted(methods.items(), key=sort_key):
+        for composite, m in sorted(methods.items(), key=sort_key):
+            base_method, llm_tag = _split_method_llm(composite)
+            llm_display = llm_tag if llm_tag != "default" else "—"
             lines.append(
-                f"| `{method}` "
+                f"| `{base_method}` "
+                f"| {llm_display} "
                 f"| {m['n_successful']}/{m['n_trials']} "
                 f"| {_fmt_mean_std(m['auc_roc'])} "
                 f"| {_fmt_mean_std(m['auc_pr'])} "
@@ -350,23 +365,108 @@ def render_markdown(agg: Dict[str, Any], primary_metric: str) -> str:
 
     # Cross-domain wins table
     lines.append("\n\n## Cross-Domain Method Ranking\n")
-    lines.append(f"Number of domains where each method has the best mean **{primary_metric}**.\n")
+    lines.append(f"Number of domains where each (method, LLM) has the best mean **{primary_metric}**.\n")
     win_count: Counter = Counter()
     for domain, methods in agg.items():
         best_method = None
         best_mean = -math.inf
-        for method, m in methods.items():
+        for composite, m in methods.items():
             mean = m[primary_metric]["mean"]
             if mean is not None and mean > best_mean:
                 best_mean = mean
-                best_method = method
+                best_method = composite
         if best_method:
             win_count[best_method] += 1
 
-    lines.append("| Method | Wins |")
+    lines.append("| Method | LLM | Wins |")
+    lines.append("|---|---|---|")
+    for composite, wins in win_count.most_common():
+        base_method, llm_tag = _split_method_llm(composite)
+        llm_display = llm_tag if llm_tag != "default" else "—"
+        lines.append(f"| `{base_method}` | {llm_display} | {wins} |")
+
+    return "\n".join(lines) + "\n"
+
+
+def render_llm_comparison(agg: Dict[str, Any], primary_metric: str) -> str:
+    """
+    For LLM-using methods, render a pivot table with rows = (domain, method)
+    and columns = LLM. Each cell is mean ± std of the primary metric.
+    This makes it obvious how GRAIL performance changes with the underlying LLM.
+    """
+    # Collect observed LLM tags for LLM-using methods
+    observed: Dict[tuple, Dict[str, Dict]] = {}  # (domain, base) -> { llm_tag: stats }
+    all_llms: set = set()
+    for domain, methods in agg.items():
+        for composite, m in methods.items():
+            base, llm = _split_method_llm(composite)
+            if llm == "default":
+                continue
+            observed.setdefault((domain, base), {})[llm] = m
+            all_llms.add(llm)
+
+    lines: List[str] = []
+    lines.append("# LLM Comparison\n")
+    if not observed:
+        lines.append(
+            "_No multi-LLM trials found. Run with_ `--llm provider:model` _flags "
+            "to enable LLM comparison._\n"
+        )
+        return "\n".join(lines) + "\n"
+
+    lines.append(
+        f"Rows are **(domain, method)** pairs; columns are underlying LLMs. "
+        f"Each cell shows mean ± std of **{primary_metric}** across trials. "
+        f"Best LLM per row is shown in **bold**.\n"
+    )
+
+    sorted_llms = sorted(all_llms)
+    header = "| Domain | Method | " + " | ".join(sorted_llms) + " |"
+    sep = "|---|---|" + "".join("---|" for _ in sorted_llms)
+    lines.append(header)
+    lines.append(sep)
+
+    for (domain, base_method) in sorted(observed.keys()):
+        row_data = observed[(domain, base_method)]
+        # Find best LLM in this row
+        best_llm = None
+        best_mean = -math.inf
+        for llm, m in row_data.items():
+            v = m[primary_metric]["mean"]
+            if v is not None and v > best_mean:
+                best_mean = v
+                best_llm = llm
+
+        cells = [f"`{domain}`", f"`{base_method}`"]
+        for llm in sorted_llms:
+            m = row_data.get(llm)
+            if not m:
+                cells.append("—")
+                continue
+            stats = m[primary_metric]
+            txt = _fmt_mean_std(stats)
+            if llm == best_llm:
+                txt = f"**{txt}**"
+            cells.append(txt)
+        lines.append("| " + " | ".join(cells) + " |")
+
+    # Per-LLM cross-domain wins
+    lines.append("\n## Per-LLM Wins (across all (domain, method) rows)\n")
+    win_count: Counter = Counter()
+    for row_data in observed.values():
+        best_llm = None
+        best_mean = -math.inf
+        for llm, m in row_data.items():
+            v = m[primary_metric]["mean"]
+            if v is not None and v > best_mean:
+                best_mean = v
+                best_llm = llm
+        if best_llm:
+            win_count[best_llm] += 1
+    lines.append("| LLM | Wins |")
     lines.append("|---|---|")
-    for method, wins in win_count.most_common():
-        lines.append(f"| `{method}` | {wins} |")
+    for llm, wins in win_count.most_common():
+        lines.append(f"| {llm} | {wins} |")
 
     return "\n".join(lines) + "\n"
 
@@ -605,6 +705,9 @@ def main():
 
     rules_md = render_rules_report(results)
     (output_dir / "rules_by_method.md").write_text(rules_md)
+
+    llm_md = render_llm_comparison(agg, primary_metric=args.metric)
+    (output_dir / "llm_comparison.md").write_text(llm_md)
 
     logger.info(f"\nSummary files written to: {output_dir}")
     for f in sorted(output_dir.iterdir()):

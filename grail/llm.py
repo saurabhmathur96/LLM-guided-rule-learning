@@ -87,20 +87,37 @@ def _parse_key_file(key_file: str) -> Dict[str, str]:
     return keys
 
 
+def _normalize_provider(provider: str) -> str:
+    """Map user-facing provider aliases to canonical names."""
+    p = provider.lower().strip()
+    if p in ("claude", "anthropic"):
+        return "anthropic"
+    if p in ("gpt", "openai"):
+        return "openai"
+    if p in ("gemini", "google"):
+        return "gemini"
+    return p
+
+
 def _load_api_key(key_file: str, provider: str = "") -> str:
     """
     Load the API key for *provider* from a (possibly multi-key) file.
 
     Resolution order:
-      1. ``GEMINI_API_KEY`` / ``OPENAI_API_KEY`` (exact match for provider).
+      1. ``GEMINI_API_KEY`` / ``OPENAI_API_KEY`` / ``ANTHROPIC_API_KEY``.
       2. ``_bare`` — legacy single-key format (any provider).
     """
     keys = _parse_key_file(key_file)
 
-    provider_upper = provider.upper()
-    env_name = f"{provider_upper}_API_KEY"
+    canonical = _normalize_provider(provider)
+    # Primary lookup: canonical provider name
+    env_name = f"{canonical.upper()}_API_KEY"
     if env_name in keys:
         return keys[env_name]
+
+    # Accept CLAUDE_API_KEY as an alias for ANTHROPIC_API_KEY
+    if canonical == "anthropic" and "CLAUDE_API_KEY" in keys:
+        return keys["CLAUDE_API_KEY"]
 
     if "_bare" in keys:
         return keys["_bare"]
@@ -160,11 +177,12 @@ class LLMClient:
     def _get_backend(self):
         if self._backend is not None:
             return self._backend
-        api_key = _load_api_key(self.config.api_key_file, self.config.provider)
-        if self.config.provider == "gemini":
+        provider = _normalize_provider(self.config.provider)
+        api_key = _load_api_key(self.config.api_key_file, provider)
+        if provider == "gemini":
             import google.genai as genai
             self._backend = genai.Client(api_key=api_key)
-        elif self.config.provider == "openai":
+        elif provider == "openai":
             import openai
             try:
                 self._backend = openai.OpenAI(api_key=api_key)
@@ -177,10 +195,13 @@ class LLMClient:
                     api_key=api_key,
                     http_client=httpx.Client(),
                 )
+        elif provider == "anthropic":
+            import anthropic
+            self._backend = anthropic.Anthropic(api_key=api_key)
         else:
             raise ValueError(
                 f"Unknown LLM provider: '{self.config.provider}'. "
-                "Supported: 'gemini', 'openai'."
+                "Supported: 'gemini', 'openai', 'anthropic' (alias: 'claude')."
             )
         return self._backend
 
@@ -256,6 +277,69 @@ class LLMClient:
             for r in rs.rules
         ]
 
+    def _call_anthropic(self, prompt: str, n_candidates: int) -> List[Dict]:
+        """
+        Use Claude via the Messages API with a forced tool call to get
+        structured output. The tool's input_schema *is* the RuleSet schema,
+        so Claude must return a parseable RuleSet as the tool arguments.
+        """
+        self._pace()
+        client = self._get_backend()
+
+        tool_schema = {
+            "type": "object",
+            "required": ["rules"],
+            "properties": {
+                "rules": {
+                    "type": "array",
+                    "minItems": n_candidates,
+                    "maxItems": n_candidates,
+                    "items": {
+                        "type": "object",
+                        "required": ["head", "body", "explanation"],
+                        "properties": {
+                            "head":        {"type": "string"},
+                            "body":        {"type": "string"},
+                            "explanation": {"type": "string"},
+                        },
+                    },
+                }
+            },
+        }
+
+        response = client.messages.create(
+            model=self.config.model,
+            max_tokens=4096,
+            temperature=self.config.temperature,
+            tools=[{
+                "name": "submit_rules",
+                "description": (
+                    "Submit the candidate first-order rules you propose "
+                    "for the target predicate."
+                ),
+                "input_schema": tool_schema,
+            }],
+            tool_choice={"type": "tool", "name": "submit_rules"},
+            messages=[{"role": "user", "content": prompt}],
+        )
+
+        # Extract the tool_use block from the response
+        tool_block = None
+        for block in response.content:
+            if getattr(block, "type", None) == "tool_use":
+                tool_block = block
+                break
+        if tool_block is None:
+            raise ValueError(
+                f"Anthropic response had no tool_use block: {response.content}"
+            )
+
+        rs = RuleSet.model_validate(tool_block.input)
+        return [
+            {"rule": f"{r.head} :- {r.body}", "explanation": r.explanation}
+            for r in rs.rules
+        ]
+
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
@@ -303,12 +387,15 @@ class LLMClient:
             neg="\n".join(",".join(bc["body"]) for bc in neg_bcs),
         )
 
+        provider = _normalize_provider(self.config.provider)
         for attempt in range(1, max_retries + 1):
             try:
-                if self.config.provider == "gemini":
+                if provider == "gemini":
                     candidates = self._call_gemini(prompt, n_candidates)
-                elif self.config.provider == "openai":
+                elif provider == "openai":
                     candidates = self._call_openai(prompt, n_candidates)
+                elif provider == "anthropic":
+                    candidates = self._call_anthropic(prompt, n_candidates)
                 else:
                     raise ValueError(f"Unknown provider: {self.config.provider}")
 
