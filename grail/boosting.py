@@ -259,6 +259,7 @@ class GRAIL:
         llm_client: Optional[LLMClient],
         domain_desc: Optional[str],
         library_text: str = "",
+        prompt_label: Optional[str] = None,
     ) -> List[Dict]:
         """
         Generate candidate rules for this boosting step.
@@ -276,6 +277,8 @@ class GRAIL:
             n_candidates=cfg.n_candidates,
             max_retries=3,
             library_text=library_text,
+            prompt_label=prompt_label,
+            prompt_meta={"iteration": len(self.rules) + 1},
         )
 
     # ------------------------------------------------------------------
@@ -327,7 +330,12 @@ class GRAIL:
         # --- Propose + select loop ---
         for retry in range(cfg.max_retries):
             candidates = self._propose_candidates(
-                pos_bcs, neg_bcs, llm_client, domain_desc, library_text
+                pos_bcs,
+                neg_bcs,
+                llm_client,
+                domain_desc,
+                library_text,
+                prompt_label=f"iter_{len(self.rules)+1}_retry_{retry+1}",
             )
 
             if not candidates:

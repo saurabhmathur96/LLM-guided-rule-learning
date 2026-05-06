@@ -27,11 +27,12 @@ boosting:
   allow_duplicates: false  # Reject rules with identical coverage to existing ones
 
 llm:
-  provider: gemini               # "gemini" | "openai"
-  model: gemini-2.5-flash
+  provider: openai               # "gemini" | "openai"
+  model: gpt-5.4-mini
   temperature: 0.7
   api_key_file: key.txt
   prompt_template_file: prompt_template.txt
+  request_delay: 5.0              # Seconds to wait between LLM calls (e.g., for rate limits)
 
 experiment:
   seed: 42

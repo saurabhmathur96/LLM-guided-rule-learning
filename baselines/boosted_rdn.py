@@ -129,6 +129,7 @@ def _ensure_large_jvm_stack(min_stack: str = "64m") -> None:
 # ---------------------------------------------------------------------------
 
 _FACT_RE = re.compile(r"^([a-z][a-zA-Z0-9_]*)\s*\(([^)]*)\)\s*\.?\s*$")
+_MODE_RE = re.compile(r"^:-\s*mode[hb]\([^,]*,\s*(.+)\)\s*\.\s*$")
 
 
 def _parse_prolog_lines(text: str) -> List[str]:
@@ -144,6 +145,53 @@ def _parse_prolog_lines(text: str) -> List[str]:
     return out
 
 
+def _parse_modes_text(text: str) -> List[str]:
+    """
+    Parse Aleph-style modeh/modeb declarations into srlearn mode strings.
+
+    Example line:
+        :- modeb(*, parent(+person,-person)).
+    Returns:
+        ["parent(+person,-person).", ...]
+    """
+    modes: List[str] = []
+    for line in text.splitlines():
+        s = re.sub(r"%.*$", "", line).strip()
+        if not s:
+            continue
+        m = _MODE_RE.match(s)
+        if not m:
+            continue
+        body = m.group(1).strip()
+        if not body.endswith("."):
+            body += "."
+        modes.append(body)
+    return modes
+
+
+def _count_top_level_commas(body: str) -> int:
+    depth_paren = 0
+    depth_brack = 0
+    depth_brace = 0
+    count = 0
+    for ch in body:
+        if ch == "(":
+            depth_paren += 1
+        elif ch == ")":
+            depth_paren = max(0, depth_paren - 1)
+        elif ch == "[":
+            depth_brack += 1
+        elif ch == "]":
+            depth_brack = max(0, depth_brack - 1)
+        elif ch == "{":
+            depth_brace += 1
+        elif ch == "}":
+            depth_brace = max(0, depth_brace - 1)
+        elif ch == "," and depth_paren == 0 and depth_brack == 0 and depth_brace == 0:
+            count += 1
+    return count
+
+
 def _predicate_arities(facts: List[str]) -> Dict[str, int]:
     """Scan facts and return {predicate: arity}. Skips malformed lines."""
     preds: Dict[str, int] = {}
@@ -152,8 +200,9 @@ def _predicate_arities(facts: List[str]) -> Dict[str, int]:
         if not m:
             continue
         name, body = m.group(1), m.group(2)
-        # Count top-level commas (no nested terms in ground facts)
-        arity = 1 if not body.strip() else body.count(",") + 1
+        # Count commas only at the top level so list-valued arguments
+        # like benzene(d1, [a,b,c]) stay arity-2.
+        arity = 1 if not body.strip() else _count_top_level_commas(body) + 1
         if name not in preds:
             preds[name] = arity
         elif preds[name] != arity:
@@ -196,6 +245,9 @@ def _infer_modes(
 _RESULT_LINE_RE = re.compile(
     r"^\s*(!?)\s*[a-z][a-zA-Z0-9_]*\([^)]*\)\s+([-+0-9.eE]+)\s*$"
 )
+_TREE_RULE_RE = re.compile(
+    r"^\s*\(?\s*([a-z][a-zA-Z0-9_]*)\s*\((.*)\)\s*"
+)
 
 
 def _parse_srlearn_results(path: Path) -> Tuple[np.ndarray, np.ndarray]:
@@ -223,6 +275,83 @@ def _parse_srlearn_results(path: Path) -> Tuple[np.ndarray, np.ndarray]:
         else:
             pos_probs.append(value)
     return np.array(pos_probs), np.array(neg_probs)
+
+
+def _split_top_level_args(s: str) -> List[str]:
+    args: List[str] = []
+    buf: List[str] = []
+    depth_paren = depth_brack = depth_brace = 0
+    for ch in s:
+        if ch == "(":
+            depth_paren += 1
+        elif ch == ")":
+            depth_paren = max(0, depth_paren - 1)
+        elif ch == "[":
+            depth_brack += 1
+        elif ch == "]":
+            depth_brack = max(0, depth_brack - 1)
+        elif ch == "{":
+            depth_brace += 1
+        elif ch == "}":
+            depth_brace = max(0, depth_brace - 1)
+        if ch == "," and depth_paren == 0 and depth_brack == 0 and depth_brace == 0:
+            args.append("".join(buf).strip())
+            buf = []
+            continue
+        buf.append(ch)
+    if buf:
+        args.append("".join(buf).strip())
+    return [a for a in args if a]
+
+
+def _strip_tree_line(line: str) -> str:
+    s = line.strip()
+    if not s:
+        return ""
+    if s.startswith("setParam") or s.startswith("usePrologVariables"):
+        return ""
+    if s.startswith("(") and s.endswith(")."):
+        return s[1:-2].strip()
+    if s.endswith(")."):
+        return s[:-2].strip()
+    if s.endswith("."):
+        return s[:-1].strip()
+    return s
+
+
+def _parse_tree_rules(tree_text: str) -> List[Dict]:
+    rules: List[Dict] = []
+    for raw in tree_text.splitlines():
+        s = _strip_tree_line(raw)
+        if not s:
+            continue
+        if ":-" in s:
+            head_str, body_str = s.split(":-", 1)
+        else:
+            head_str, body_str = s, ""
+        head_str = re.sub(r"/\*.*?\*/", "", head_str).strip()
+        body_str = re.sub(r"/\*.*?\*/", "", body_str).strip()
+        body_str = body_str.rstrip("!").strip()
+        body_str = body_str.rstrip(",").strip()
+
+        m = _TREE_RULE_RE.match(head_str)
+        if not m:
+            continue
+        pred = m.group(1)
+        args = _split_top_level_args(m.group(2))
+        if len(args) < 2:
+            continue
+        try:
+            leaf_value = float(args[-1])
+        except ValueError:
+            continue
+        head = f"{pred}({', '.join(args[:-1])})"
+        if body_str:
+            rule = f"{head} :- {body_str}."
+        else:
+            rule = f"{head}."
+        rules.append({"rule": rule, "leaf_value": leaf_value})
+    return rules
 
 
 # ---------------------------------------------------------------------------
@@ -276,6 +405,7 @@ class BoostedRDN:
         train_pos_text: str,
         train_neg_text: str,
         target: str,
+        modes: Optional[List[str]] = None,
     ) -> None:
         """
         Train via BoostSRL on raw Prolog text (bk.pl / pos.pl / neg.pl).
@@ -308,7 +438,13 @@ class BoostedRDN:
         target_arity = tgt_arities.get(target, 2)
 
         bk_arities = _predicate_arities(bk_facts)
-        self._modes = _infer_modes(target, target_arity, bk_arities)
+        if modes:
+            self._modes = modes
+            logger.info(
+                f"Using {len(self._modes)} modes from modes.pl"
+            )
+        else:
+            self._modes = _infer_modes(target, target_arity, bk_arities)
 
         logger.info(
             f"BoostedRDN: {n_pos} pos / {n_neg} neg / {len(bk_facts)} bk | "
@@ -432,8 +568,13 @@ class BoostedRDN:
     # ------------------------------------------------------------------
 
     def rule_summary(self) -> List[Dict]:
-        """Return a serializable summary of the learned trees."""
-        return [
-            {"tree_index": i, "tree": t}
-            for i, t in enumerate(self.trees_)
-        ]
+        """Flatten all tree leaves into a list of rule dicts for export."""
+        summary: List[Dict] = []
+        for i, t in enumerate(self.trees_):
+            for r in _parse_tree_rules(t):
+                summary.append({
+                    "tree": i + 1,
+                    "rule": r["rule"],
+                    "leaf_value": r["leaf_value"],
+                })
+        return summary

@@ -35,6 +35,8 @@ from __future__ import annotations
 import logging
 import re
 from typing import Dict, List, Optional, Set, Tuple
+import random
+from concurrent.futures import ProcessPoolExecutor, as_completed
 
 from pyswip import Prolog
 
@@ -312,12 +314,58 @@ def _compute_high_freq_consts(
     return {c for c, n in cnt.items() if n > threshold}
 
 
+def _build_for_examples(
+    examples: List[str],
+    ground_facts: List[str],
+    rules: List[str],
+    max_depth: int,
+    high_freq_threshold: float,
+) -> List[Dict]:
+    _, rule_preds = _extract_known_predicates(ground_facts, rules)
+    high_freq = _compute_high_freq_consts(ground_facts, high_freq_threshold)
+    if high_freq:
+        logger.debug(
+            f"High-freq type constants (excluded from BFS frontier): "
+            f"{sorted(high_freq)[:20]}"
+        )
+
+    prolog = _load_prolog(ground_facts, rules)
+
+    results: List[Dict] = []
+    for i, example in enumerate(examples):
+        constants = _constants_in(example)
+        body = _build_body(constants, ground_facts, prolog, rule_preds, max_depth, high_freq)
+        results.append({"example": example, "head": example, "body": body})
+        logger.debug(f"  [{i+1}/{len(examples)}] {example} → {len(body)} body literals")
+    return results
+
+
+def _chunk_indices(n: int, k: int) -> List[Tuple[int, int]]:
+    k = max(1, min(k, n))
+    chunk = (n + k - 1) // k
+    return [(i, min(i + chunk, n)) for i in range(0, n, chunk)]
+
+
+def _worker_build(
+    examples: List[str],
+    ground_facts: List[str],
+    rules: List[str],
+    max_depth: int,
+    high_freq_threshold: float,
+) -> List[Dict]:
+    return _build_for_examples(examples, ground_facts, rules, max_depth, high_freq_threshold)
+
+
 def get_bottom_clauses(
     bk_text: str,
     pos_text: str,
     neg_text: str,
     max_depth: int = 2,
     high_freq_threshold: float = 0.05,
+    max_examples: Optional[int] = None,
+    sample_seed: int = 42,
+    max_bk_facts: Optional[int] = None,
+    jobs: int = 1,
 ) -> List[Dict]:
     """
     Generate approximate bottom clauses for positive examples.
@@ -345,10 +393,9 @@ def get_bottom_clauses(
             }
     """
     ground_facts, rules = _parse_bk(bk_text)
-    _, rule_preds = _extract_known_predicates(ground_facts, rules)
-    high_freq = _compute_high_freq_consts(ground_facts, high_freq_threshold)
-    if high_freq:
-        logger.debug(f"High-freq type constants (excluded from BFS frontier): {sorted(high_freq)[:20]}")
+    if max_bk_facts is not None and len(ground_facts) > max_bk_facts:
+        rng = random.Random(sample_seed)
+        ground_facts = rng.sample(ground_facts, max_bk_facts)
 
     # Parse examples
     examples: List[str] = []
@@ -363,21 +410,32 @@ def get_bottom_clauses(
         logger.warning("No examples found in pos_text")
         return []
 
+    if max_examples is not None and len(examples) > max_examples:
+        rng = random.Random(sample_seed)
+        examples = rng.sample(examples, max_examples)
+
     logger.info(
         f"Building bottom clauses: {len(examples)} examples | "
         f"{len(ground_facts)} ground facts | {len(rules)} rules | "
-        f"depth={max_depth}"
+        f"depth={max_depth} | jobs={jobs}"
     )
-    if rule_preds:
-        logger.info(f"Derived predicates (Prolog queries): {list(rule_preds)}")
 
-    prolog = _load_prolog(ground_facts, rules)
+    if jobs <= 1 or len(examples) <= 1:
+        return _build_for_examples(examples, ground_facts, rules, max_depth, high_freq_threshold)
 
     results: List[Dict] = []
-    for i, example in enumerate(examples):
-        constants = _constants_in(example)
-        body = _build_body(constants, ground_facts, prolog, rule_preds, max_depth, high_freq)
-        results.append({"example": example, "head": example, "body": body})
-        logger.debug(f"  [{i+1}/{len(examples)}] {example} → {len(body)} body literals")
-
+    chunks = _chunk_indices(len(examples), jobs)
+    with ProcessPoolExecutor(max_workers=jobs) as executor:
+        futures = []
+        for start, end in chunks:
+            futures.append(executor.submit(
+                _worker_build,
+                examples[start:end],
+                ground_facts,
+                rules,
+                max_depth,
+                high_freq_threshold,
+            ))
+        for fut in as_completed(futures):
+            results.extend(fut.result())
     return results

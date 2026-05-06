@@ -1,0 +1,27 @@
+boosting:
+  learning_rate: 0.1
+  max_iterations: 10
+  n_candidates: 5
+  sample_size: 16
+  max_retries: 3
+  init_log_odds: true
+  allow_duplicates: false
+  sampling_strategy: residual
+llm:
+  provider: openai
+  model: gpt-5-nano
+  temperature: 0.7
+  api_key_file: key.txt
+  prompt_template_file: prompt_template.txt
+  library_prompt_template_file: lib_prompt_template.txt
+experiment:
+  seed: 42
+  output_dir: results
+  eval_every: 1
+data:
+  name: db100k
+  target: associatedband(A,B)
+  train_dir: data/db100k_associatedband/train
+  test_dir: data/db100k_associatedband/test
+  desc_file: data/db100k_associatedband/desc.txt
+  model_dir: data/db100k_associatedband/model

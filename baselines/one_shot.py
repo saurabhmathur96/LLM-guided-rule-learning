@@ -107,6 +107,8 @@ class OneShotBaseline:
             domain_desc=domain_desc,
             n_candidates=n_rules,
             max_retries=self.config.boosting.max_retries,
+            prompt_label="one_shot",
+            prompt_meta={"iteration": 1},
         )
 
         if not candidates:

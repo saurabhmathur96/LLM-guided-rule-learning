@@ -46,7 +46,7 @@ class BoostingConfig:
     """Hyperparameters for the gradient boosting loop."""
     # Core boosting
     learning_rate: float = 0.1      # Shrinkage applied to each rule's leaf weights
-    max_iterations: int = 50        # Maximum number of boosting rounds
+    max_iterations: int = 10        # Maximum number of boosting rounds
 
     # LLM interaction
     n_candidates: int = 5           # Candidate rules requested per LLM call

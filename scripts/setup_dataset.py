@@ -15,6 +15,7 @@ Usage:
 import argparse
 import json
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -40,12 +41,25 @@ def generate_and_save(
     out_path: Path,
     label: str,
     max_depth: int = 2,
+    max_examples: int = None,
+    sample_seed: int = 42,
+    max_bk_facts: int = None,
+    jobs: int = 1,
 ):
     """Generate bottom clauses for one set of examples and save as JSON."""
     logger = logging.getLogger("setup")
     logger.info(f"Generating bottom clauses for {label} examples…")
 
-    results = get_bottom_clauses(bk_text, pos_text, neg_text, max_depth=max_depth)
+    results = get_bottom_clauses(
+        bk_text,
+        pos_text,
+        neg_text,
+        max_depth=max_depth,
+        max_examples=max_examples,
+        sample_seed=sample_seed,
+        max_bk_facts=max_bk_facts,
+        jobs=jobs,
+    )
     keys = ["example", "head", "body"]
     cleaned = [{k: r[k] for k in keys} for r in results if "error" not in r]
 
@@ -63,11 +77,29 @@ def main():
     parser.add_argument("--config", required=True, help="Path to YAML config file")
     parser.add_argument("--force", action="store_true", help="Overwrite existing bottom clauses")
     parser.add_argument("--depth", type=int, default=2, help="BFS depth for context collection (default: 2)")
+    parser.add_argument("--max-examples", type=int, default=None,
+                        help="Cap the number of examples to process (default: all)")
+    parser.add_argument("--max-bk-facts", type=int, default=None,
+                        help="Cap the number of background facts used (default: all)")
+    parser.add_argument("--seed", type=int, default=42,
+                        help="Random seed for sampling examples/BK (default: 42)")
+    parser.add_argument("--jobs", type=int, default=0,
+                        help="Parallel workers for bottom clause generation "
+                             "(default: auto based on CPU count)")
     parser.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING"])
     args = parser.parse_args()
 
     setup_logging(args.log_level)
     logger = logging.getLogger("setup")
+
+    if args.jobs <= 0:
+        cpu_count = os.cpu_count() or 1
+        args.jobs = max(1, min(8, cpu_count))
+    if args.jobs > (os.cpu_count() or 1):
+        logger.warning(
+            f"jobs={args.jobs} exceeds CPU count "
+            f"({os.cpu_count() or 1}); may oversubscribe"
+        )
 
     config = ExperimentConfig.from_yaml(args.config)
     train_path = config.data.train_path
@@ -103,6 +135,10 @@ def main():
         out_path=pos_bc_path,
         label="positive",
         max_depth=args.depth,
+        max_examples=args.max_examples,
+        sample_seed=args.seed,
+        max_bk_facts=args.max_bk_facts,
+        jobs=args.jobs,
     )
 
     # Generate negative bottom clauses
@@ -113,6 +149,10 @@ def main():
         out_path=neg_bc_path,
         label="negative",
         max_depth=args.depth,
+        max_examples=args.max_examples,
+        sample_seed=args.seed,
+        max_bk_facts=args.max_bk_facts,
+        jobs=args.jobs,
     )
 
     logger.info("Setup complete.")

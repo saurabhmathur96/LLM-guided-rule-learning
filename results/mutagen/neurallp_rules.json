@@ -1,304 +1,874 @@
 [
   {
-    "chain": [
-      "ring_size_5"
-    ],
-    "weight": 3.4335058269317207,
-    "rule_string": "ring_size_5"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.13293605140183826
   },
   {
-    "chain": [
-      "hetero_aromatic_5_ring"
-    ],
-    "weight": -3.3306237760261475,
-    "rule_string": "hetero_aromatic_5_ring"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.09545647885263679
   },
   {
-    "chain": [
-      "phenanthrene"
-    ],
-    "weight": 2.924980048666308,
-    "rule_string": "phenanthrene"
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.07103106431900084
   },
   {
-    "chain": [
-      "carbon_5_aromatic_ring"
-    ],
-    "weight": 2.469854631773218,
-    "rule_string": "carbon_5_aromatic_ring"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_6_ring(V2, V1), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.051004789276847956
   },
   {
-    "chain": [
-      "anthracene"
-    ],
-    "weight": 2.403467909062648,
-    "rule_string": "anthracene"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.048522984511565025
   },
   {
-    "chain": [
-      "ball3"
-    ],
-    "weight": 2.3105709029327253,
-    "rule_string": "ball3"
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_6_ring(V2, V1), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.03977859824598013
   },
   {
-    "chain": [
-      "ring_size_6",
-      "carbon_6_ring_inv"
-    ],
-    "weight": 2.1912109216163187,
-    "rule_string": "ring_size_6 \u2192 carbon_6_ring_inv"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.03877102776804836
   },
   {
-    "chain": [
-      "carbon_6_ring"
-    ],
-    "weight": 2.1912109216163187,
-    "rule_string": "carbon_6_ring"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), atm(V1, V2, E6, E7, E8), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.03484256675334784
   },
   {
-    "chain": [
-      "methyl"
-    ],
-    "weight": -1.9640113363492773,
-    "rule_string": "methyl"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), bond(V1, V2, E6, E7), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.027840046046264052
   },
   {
-    "chain": [
-      "hetero_aromatic_6_ring"
-    ],
-    "weight": -1.8337849062989757,
-    "rule_string": "hetero_aromatic_6_ring"
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.025927046857833754
   },
   {
-    "chain": [
-      "ring_size_6",
-      "hetero_aromatic_6_ring_inv"
-    ],
-    "weight": -1.8337849062989757,
-    "rule_string": "ring_size_6 \u2192 hetero_aromatic_6_ring_inv"
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), hetero_aromatic_6_ring(V2, V1), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.02125470209724341
   },
   {
-    "chain": [
-      "logp",
-      "atm_3_inv"
-    ],
-    "weight": 1.5882688527464361,
-    "rule_string": "logp \u2192 atm_3_inv"
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.020716331936032884
   },
   {
-    "chain": [
-      "logp",
-      "atm_4"
-    ],
-    "weight": 1.5882688527464361,
-    "rule_string": "logp \u2192 atm_4"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), atm(V1, V2, E3, E4, E5)",
+    "weight": 0.019337268017787245
   },
   {
-    "chain": [
-      "logp",
-      "bond_3_inv"
-    ],
-    "weight": 1.5882688527464361,
-    "rule_string": "logp \u2192 bond_3_inv"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), atm(V1, V2, E5, E6, E7), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.018617256748622725
   },
   {
-    "chain": [
-      "nitro",
-      "nitro_inv"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "nitro \u2192 nitro_inv"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), bond(V1, V2, E3, E4)",
+    "weight": 0.018257739002361273
   },
   {
-    "chain": [
-      "logp",
-      "logp_inv"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "logp \u2192 logp_inv"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), bond(V1, V2, E5, E6), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.014875634415968382
   },
   {
-    "chain": [
-      "atm",
-      "atm_2"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "atm \u2192 atm_2"
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), atm(V1, V2, E5, E6, E7), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.014519585065355497
   },
   {
-    "chain": [
-      "atm",
-      "atm_inv"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "atm \u2192 atm_inv"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1), atm(V2, V3, E6, E7, E8)",
+    "weight": 0.01388537944479787
   },
   {
-    "chain": [
-      "bond",
-      "atm_inv"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "bond \u2192 atm_inv"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1), bond(V2, V3, E6, E7)",
+    "weight": 0.013110209447305433
   },
   {
-    "chain": [
-      "lumo",
-      "lumo_inv"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "lumo \u2192 lumo_inv"
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), bond(V1, V2, E5, E6), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.011601496515847385
   },
   {
-    "chain": [
-      "bond",
-      "bond_2"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "bond \u2192 bond_2"
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), atm(V1, V2, E2, E3, E4)",
+    "weight": 0.01033238699239874
   },
   {
-    "chain": [
-      "bond",
-      "bond_inv"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "bond \u2192 bond_inv"
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), bond(V1, V2, E2, E3)",
+    "weight": 0.009755567580957355
   },
   {
-    "chain": [
-      "bond",
-      "bond_3"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "bond \u2192 bond_3"
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.009053713738687455
   },
   {
-    "chain": [
-      "bond",
-      "bond_2_inv"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "bond \u2192 bond_2_inv"
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), atm(V1, V2, E4, E5, E6), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.007758178235224828
   },
   {
-    "chain": [
-      "ind1"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "ind1"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_6_ring(V2, V1), atm(V2, V3, E5, E6, E7)",
+    "weight": 0.007419306275735606
   },
   {
-    "chain": [
-      "nitro"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "nitro"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), atm(V1, V2, E6, E7, E8)",
+    "weight": 0.007058295673961151
   },
   {
-    "chain": [
-      "atm",
-      "bond_2"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "atm \u2192 bond_2"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_6_ring(V2, V1), bond(V2, V3, E5, E6)",
+    "weight": 0.007005113516364362
   },
   {
-    "chain": [
-      "atm",
-      "bond_inv"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "atm \u2192 bond_inv"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), bond(V1, V2, E6, E7)",
+    "weight": 0.00666425681736115
   },
   {
-    "chain": [
-      "atm",
-      "bond_2_inv"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "atm \u2192 bond_2_inv"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.006501138140642075
   },
   {
-    "chain": [
-      "atm",
-      "bond_3"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "atm \u2192 bond_3"
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), bond(V1, V2, E4, E5), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.006198970381050634
   },
   {
-    "chain": [
-      "bond",
-      "atm_2"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "bond \u2192 atm_2"
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_6_ring(V2, V1), atm(V2, V3, E5, E6, E7)",
+    "weight": 0.005786311595258972
   },
   {
-    "chain": [
-      "inda"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "inda"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), atm(V1, V2, E5, E6, E7)",
+    "weight": 0.00563974743773272
   },
   {
-    "chain": [
-      "bond"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "bond"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0)",
+    "weight": 0.005536931371491942
   },
   {
-    "chain": [
-      "atm"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "atm"
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_6_ring(V2, V1), bond(V2, V3, E5, E6)",
+    "weight": 0.005463282961967443
   },
   {
-    "chain": [
-      "lumo"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "lumo"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), bond(V1, V2, E5, E6)",
+    "weight": 0.00532490094581326
   },
   {
-    "chain": [
-      "logp"
-    ],
-    "weight": -0.04494437505390042,
-    "rule_string": "logp"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), atm(V1, V2, E6, E7, E8), atm(V2, V3, E9, E10, E11)",
+    "weight": 0.005068301974010742
   },
   {
-    "chain": [
-      "ring_size_6",
-      "ring_size_6_inv"
-    ],
-    "weight": -0.014472669509732038,
-    "rule_string": "ring_size_6 \u2192 ring_size_6_inv"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), atm(V1, V2, E6, E7, E8), bond(V2, V3, E9, E10)",
+    "weight": 0.004785357194280094
   },
   {
-    "chain": [
-      "ring_size_6",
-      "benzene_inv"
-    ],
-    "weight": -0.014472669509732038,
-    "rule_string": "ring_size_6 \u2192 benzene_inv"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), bond(V1, V2, E6, E7), atm(V2, V3, E8, E9, E10)",
+    "weight": 0.004049694769380682
   },
   {
-    "chain": [
-      "ring_size_6"
-    ],
-    "weight": -0.014472669509732038,
-    "rule_string": "ring_size_6"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.0039758663417319845
   },
   {
-    "chain": [
-      "benzene"
-    ],
-    "weight": -0.014472669509732038,
-    "rule_string": "benzene"
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), bond(V1, V2, E6, E7), bond(V2, V3, E8, E9)",
+    "weight": 0.003823615107913309
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), atm(V1, V2, E5, E6, E7)",
+    "weight": 0.0037714242954618635
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), bond(V1, V2, E5, E6)",
+    "weight": 0.0035608794577583927
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), atm(V0, V1, E0, E1, E2), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.003304695805854212
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), hetero_aromatic_6_ring(V2, V1), atm(V2, V3, E4, E5, E6)",
+    "weight": 0.003091771319807209
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), atm(V1, V2, E4, E5, E6)",
+    "weight": 0.003013458416796135
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0)",
+    "weight": 0.0029585212155090325
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), hetero_aromatic_6_ring(V2, V1), bond(V2, V3, E4, E5)",
+    "weight": 0.002919169024295577
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), bond(V1, V2, E4, E5)",
+    "weight": 0.0028452280445057645
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.0027091525409967073
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), atm(V1, V2, E5, E6, E7), atm(V2, V3, E8, E9, E10)",
+    "weight": 0.002708120782193608
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), bond(V0, V1, E0, E1), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.002640531165662096
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), atm(V1, V2, E5, E6, E7), bond(V2, V3, E8, E9)",
+    "weight": 0.002556936294345226
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), hetero_aromatic_6_ring(V1, V0)",
+    "weight": 0.0024926863021326458
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.0024109904156761498
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), atm(V1, V2, E3, E4, E5), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.0023729802561410964
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0)",
+    "weight": 0.0021715329354076024
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), bond(V1, V2, E5, E6), atm(V2, V3, E7, E8, E9)",
+    "weight": 0.002163853421271567
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.002124405041862181
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), atm(V1, V2, E5, E6, E7), atm(V2, V3, E8, E9, E10)",
+    "weight": 0.0021120614382259114
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), bond(V1, V2, E5, E6), bond(V2, V3, E7, E8)",
+    "weight": 0.002043053391440946
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5)",
+    "weight": 0.0020210351695220193
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), atm(V1, V2, E5, E6, E7), bond(V2, V3, E8, E9)",
+    "weight": 0.0019941527655618152
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), bond(V1, V2, E3, E4), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.001896068107310029
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), bond(V1, V2, E5, E6), atm(V2, V3, E7, E8, E9)",
+    "weight": 0.001687587717317016
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.0016568219547635525
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4)",
+    "weight": 0.0016148555466340838
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), bond(V1, V2, E5, E6), bond(V2, V3, E7, E8)",
+    "weight": 0.001593375861472415
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.0015592977641554478
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), atm(V1, V2, E6, E7, E8)",
+    "weight": 0.001451230865408765
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), logp(V2, V1)",
+    "weight": 0.0013619512421697258
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), hetero_aromatic_6_ring(V1, V0), atm(V1, V2, E0, E1, E2)",
+    "weight": 0.001316979760381998
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), ind1(V1, V2)",
+    "weight": 0.0012454835484833695
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), hetero_aromatic_6_ring(V1, V0), bond(V1, V2, E0, E1)",
+    "weight": 0.0012434575925786993
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0)",
+    "weight": 0.0011603044770715464
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), bond(V1, V2, E6, E7)",
+    "weight": 0.0011595682488821694
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), ball3(V1, V2)",
+    "weight": 0.0011330559758196332
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), atm(V1, V2, E4, E5, E6), atm(V2, V3, E7, E8, E9)",
+    "weight": 0.001128527365468534
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4)",
+    "weight": 0.0010798897485178067
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), atm(V1, V2, E4, E5, E6), bond(V2, V3, E7, E8)",
+    "weight": 0.0010655258062718116
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.0010047072788861937
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), atm(V1, V2, E2, E3, E4), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.00098886769540706
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1), logp(V3, V2)",
+    "weight": 0.000977966989206805
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1), atm(V2, V3, E3, E4, E5)",
+    "weight": 0.0009456746256607745
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0)",
+    "weight": 0.0009098553594386369
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), bond(V1, V2, E4, E5), atm(V2, V3, E6, E7, E8)",
+    "weight": 0.0009017204169120011
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1), ind1(V2, V3)",
+    "weight": 0.0008943358310510625
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1), bond(V2, V3, E3, E4)",
+    "weight": 0.0008928810667871088
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.0008852814988328685
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.0008800355461420589
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3)",
+    "weight": 0.0008628577950772106
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), bond(V1, V2, E4, E5), bond(V2, V3, E6, E7)",
+    "weight": 0.0008513806609049426
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.0008331718793376788
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_5_ring(V2, V1)",
+    "weight": 0.0008193069093683458
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1), ball3(V2, V3)",
+    "weight": 0.0008136057348938599
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), bond(V1, V2, E2, E3), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.0007901289927542533
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), atm(V1, V2, E5, E6, E7)",
+    "weight": 0.0007754290266300464
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), logp(V2, V1)",
+    "weight": 0.0007277246861310276
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0)",
+    "weight": 0.0007269962423126567
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.0007031694966786555
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), ind1(V1, V2)",
+    "weight": 0.0006654930781203894
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.0006497901457474647
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), bond(V1, V2, E5, E6)",
+    "weight": 0.0006195863800681656
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), ball3(V1, V2)",
+    "weight": 0.0006054202080381614
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), atm(V1, V2, E5, E6, E7)",
+    "weight": 0.0006047565367080028
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1), hetero_aromatic_5_ring(V3, V2)",
+    "weight": 0.000588314094207083
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_6_ring(V2, V1), logp(V3, V2)",
+    "weight": 0.0005225522751704628
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), logp(V2, V1)",
+    "weight": 0.000497125785912989
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), bond(V1, V2, E5, E6)",
+    "weight": 0.0004832149694342552
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), atm(V0, V1, E0, E1, E2), atm(V1, V2, E3, E4, E5)",
+    "weight": 0.0004807107465671019
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_6_ring(V2, V1), ind1(V2, V3)",
+    "weight": 0.0004778660511447737
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), ind1(V1, V2)",
+    "weight": 0.00045461391620386194
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), atm(V0, V1, E0, E1, E2), bond(V1, V2, E3, E4)",
+    "weight": 0.00045387442209412457
+  },
+  {
+    "rule": "active(A) :- methyl(V0, A), atm(V0, V1, E0, E1, E2), hetero_aromatic_6_ring(V2, V1), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.0004513927972064987
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_5_ring(V2, V1)",
+    "weight": 0.0004377762176825121
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_6_ring(V2, V1), ball3(V2, V3)",
+    "weight": 0.0004347299372603042
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), ball3(V1, V2)",
+    "weight": 0.00041357673095946947
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_6_ring(V2, V1), logp(V3, V2)",
+    "weight": 0.0004075381412459642
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), logp(V2, V1)",
+    "weight": 0.0003972154195348713
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1), atm(V2, V3, E2, E3, E4)",
+    "weight": 0.0003940812761766614
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), bond(V0, V1, E0, E1), atm(V1, V2, E2, E3, E4)",
+    "weight": 0.0003840994096129896
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), hetero_aromatic_6_ring(V1, V0)",
+    "weight": 0.00037709704101797153
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_6_ring(V2, V1), ind1(V2, V3)",
+    "weight": 0.00037268738746675743
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1), bond(V2, V3, E2, E3)",
+    "weight": 0.00037208115849315617
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.00036672817657781945
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), ind1(V1, V2)",
+    "weight": 0.00036324741658626085
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), bond(V0, V1, E0, E1), bond(V1, V2, E2, E3)",
+    "weight": 0.00036265654306618495
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), atm(V0, V1, E0, E1, E2)",
+    "weight": 0.0003625934620466651
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), atm(V1, V2, E6, E7, E8), logp(V3, V2)",
+    "weight": 0.00035696770416822744
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), atm(V1, V2, E3, E4, E5)",
+    "weight": 0.0003507097387398502
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.00034719916192578335
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), atm(V1, V2, E3, E4, E5), atm(V2, V3, E6, E7, E8)",
+    "weight": 0.0003451806694273701
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), bond(V0, V1, E0, E1)",
+    "weight": 0.00034235119397016763
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_6_ring(V2, V1), ball3(V2, V3)",
+    "weight": 0.00033904556346490755
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), ind1(V2, V1)",
+    "weight": 0.00033451669131593953
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), bond(V1, V2, E3, E4)",
+    "weight": 0.0003311308955126747
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), ball3(V1, V2)",
+    "weight": 0.0003304577218745995
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), atm(V1, V2, E6, E7, E8), ind1(V2, V3)",
+    "weight": 0.00032644149740127047
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), atm(V1, V2, E3, E4, E5), bond(V2, V3, E6, E7)",
+    "weight": 0.000325910493936797
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), atm(V1, V2, E4, E5, E6)",
+    "weight": 0.00032313657584422833
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5)",
+    "weight": 0.00031587755118810774
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_6_ring(V2, V1), hetero_aromatic_5_ring(V3, V2)",
+    "weight": 0.0003143509666845738
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_5_ring(V2, V1)",
+    "weight": 0.00029905519273569085
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4)",
+    "weight": 0.0002982432617157997
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), atm(V1, V2, E6, E7, E8), ball3(V2, V3)",
+    "weight": 0.00029697420719560603
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.00029302460391807816
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), bond(V1, V2, E6, E7), logp(V3, V2)",
+    "weight": 0.00028522575249476204
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), bond(V1, V2, E3, E4), atm(V2, V3, E5, E6, E7)",
+    "weight": 0.00027580762919008744
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.00027077948639014666
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), logp(V2, V1)",
+    "weight": 0.0002656267679192634
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), bond(V1, V2, E6, E7), ind1(V2, V3)",
+    "weight": 0.0002608345815449869
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), bond(V1, V2, E3, E4), bond(V2, V3, E5, E6)",
+    "weight": 0.00026041029704820123
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), bond(V1, V2, E4, E5)",
+    "weight": 0.00025819386999871417
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_6_ring(V2, V1), hetero_aromatic_5_ring(V3, V2)",
+    "weight": 0.00024516209142848376
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), ind1(V1, V2)",
+    "weight": 0.00024291161036954682
+  },
+  {
+    "rule": "active(A) :- methyl(V0, A), bond(V0, V1, E0, E1), hetero_aromatic_6_ring(V2, V1), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.00024119048575159613
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1), ind1(V3, V2)",
+    "weight": 0.0002402041066642698
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_5_ring(V2, V1)",
+    "weight": 0.00023895226764073088
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), bond(V1, V2, E6, E7), ball3(V2, V3)",
+    "weight": 0.00023728951031094819
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), atm(V1, V2, E6, E7, E8)",
+    "weight": 0.00022682002712616563
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), ball3(V1, V2)",
+    "weight": 0.0002209844136924467
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), hetero_aromatic_6_ring(V2, V1), logp(V3, V2)",
+    "weight": 0.00021775784385068503
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), atm(V1, V2, E6, E7, E8), hetero_aromatic_5_ring(V3, V2)",
+    "weight": 0.00021474051154757664
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), bond(V1, V2, E6, E7)",
+    "weight": 0.00021415749380774806
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), logp(V2, V1)",
+    "weight": 0.000212242154900429
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), hetero_aromatic_6_ring(V2, V1), ind1(V2, V3)",
+    "weight": 0.0001991362125689373
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), ind1(V1, V2)",
+    "weight": 0.00019409219951370388
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), atm(V1, V2, E5, E6, E7), logp(V3, V2)",
+    "weight": 0.0001907367917671489
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), lumo(V2, V1)",
+    "weight": 0.0001884922481693249
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), hetero_aromatic_6_ring(V2, V1), ball3(V2, V3)",
+    "weight": 0.00018116054276917328
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), ind1(V2, V1)",
+    "weight": 0.00017874065286336072
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), ball3(V1, V2)",
+    "weight": 0.00017657184375239075
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), atm(V1, V2, E5, E6, E7), ind1(V2, V3)",
+    "weight": 0.0001744258743492358
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), bond(V1, V2, E6, E7), hetero_aromatic_5_ring(V3, V2)",
+    "weight": 0.0001715828162662098
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4)",
+    "weight": 0.00016878129310120838
+  },
+  {
+    "rule": "active(A) :- methyl(V0, A), atm(V0, V1, E0, E1, E2), atm(V1, V2, E3, E4, E5), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.00016476287264825495
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_5_ring(V2, V1)",
+    "weight": 0.00015979268532603875
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3)",
+    "weight": 0.0001593588502309813
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), atm(V1, V2, E5, E6, E7), ball3(V2, V3)",
+    "weight": 0.00015868076259186739
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), bond(E3, E4, V2, V1)",
+    "weight": 0.00015658548648900142
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), bond(V1, V2, E5, E6), logp(V3, V2)",
+    "weight": 0.00015240326876905197
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), atm(V1, V2, E5, E6, E7), logp(V3, V2)",
+    "weight": 0.00014875548586721802
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), hetero_aromatic_6_ring(V1, V0)",
+    "weight": 0.0001478939487369206
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), atm(V1, V2, E2, E3, E4)",
+    "weight": 0.00014614766819360628
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), atm(V1, V2, E2, E3, E4), atm(V2, V3, E5, E6, E7)",
+    "weight": 0.00014384359591376804
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), bond(V1, V2, E5, E6), ind1(V2, V3)",
+    "weight": 0.00013937045476352576
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), bond(V1, V2, E2, E3)",
+    "weight": 0.00013798877789913857
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), atm(V0, V1, E0, E1, E2)",
+    "weight": 0.0001376441806997963
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), atm(V1, V2, E5, E6, E7), ind1(V2, V3)",
+    "weight": 0.00013603461317683637
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), atm(V1, V2, E2, E3, E4), bond(V2, V3, E5, E6)",
+    "weight": 0.0001358133335556477
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1), lumo(V3, V2)",
+    "weight": 0.0001353493361020073
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5)",
+    "weight": 0.0001323502297334053
+  },
+  {
+    "rule": "active(A) :- methyl(V0, A), atm(V0, V1, E0, E1, E2), bond(V1, V2, E3, E4), hetero_aromatic_6_ring(V3, V2)",
+    "weight": 0.0001316494847728581
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), hetero_aromatic_6_ring(V2, V1), hetero_aromatic_5_ring(V3, V2)",
+    "weight": 0.00013099625046179603
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), hetero_aromatic_6_ring(V2, V1), ind1(V3, V2)",
+    "weight": 0.00012834707492990837
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), atm(V1, V2, E6, E7, E8)",
+    "weight": 0.0001280125522119536
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), bond(V0, V1, E2, E3), hetero_aromatic_5_ring(V2, V1)",
+    "weight": 0.00012767818596216523
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), bond(V1, V2, E5, E6), ball3(V2, V3)",
+    "weight": 0.00012678973304368886
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4)",
+    "weight": 0.00012496160001259466
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), atm(V1, V2, E5, E6, E7), ball3(V2, V3)",
+    "weight": 0.00012375501191165254
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), ind1(V2, V1)",
+    "weight": 0.00012210192841156448
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), atm(V1, V2, E5, E6, E7)",
+    "weight": 0.00012119562575944993
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), bond(V1, V2, E6, E7)",
+    "weight": 0.00012086607917737497
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), bond(V1, V2, E5, E6), logp(V3, V2)",
+    "weight": 0.0001188591990221217
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), bond(V1, V2, E2, E3), atm(V2, V3, E4, E5, E6)",
+    "weight": 0.00011493448120651786
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), atm(V1, V2, E5, E6, E7), hetero_aromatic_5_ring(V3, V2)",
+    "weight": 0.00011474123781158238
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), bond(V1, V2, E5, E6)",
+    "weight": 0.00011442971681979587
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.00011283915488853124
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), atm(V0, V1, E3, E4, E5), hetero_aromatic_6_ring(V2, V1), bond(E6, E7, V3, V2)",
+    "weight": 0.00011243826653527723
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A), bond(V0, V1, E0, E1)",
+    "weight": 0.00010998099984451979
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), bond(V1, V2, E5, E6), ind1(V2, V3)",
+    "weight": 0.00010869491681076996
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), bond(V1, V2, E2, E3), bond(V2, V3, E4, E5)",
+    "weight": 0.0001085181090891517
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0), hetero_aromatic_6_ring(V2, V1)",
+    "weight": 0.00010619719362180178
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4)",
+    "weight": 0.00010575100612120064
+  },
+  {
+    "rule": "active(A) :- hetero_aromatic_6_ring(V0, A)",
+    "weight": 0.0001038231002051234
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), bond(V0, V1, E3, E4), atm(V1, V2, E5, E6, E7)",
+    "weight": 0.00010228509780319599
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), hetero_aromatic_6_ring(V1, V0), lumo(V2, V1)",
+    "weight": 0.00010071613277331963
+  },
+  {
+    "rule": "active(A) :- atm(A, V0, E0, E1, E2), hetero_aromatic_6_ring(V1, V0)",
+    "weight": 0.00010042037752852254
+  },
+  {
+    "rule": "active(A) :- bond(A, V0, E0, E1), atm(V0, V1, E2, E3, E4), hetero_aromatic_6_ring(V2, V1), ind1(V3, V2)",
+    "weight": 0.00010009779085590701
   }
 ]

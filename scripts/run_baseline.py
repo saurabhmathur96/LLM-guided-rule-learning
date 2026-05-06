@@ -57,6 +57,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import random
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -79,6 +80,19 @@ def setup_logging(level: str = "INFO"):
         level=getattr(logging, level.upper()),
         datefmt="%H:%M:%S",
     )
+
+def set_global_seed(seed: int):
+    random.seed(seed)
+    np.random.seed(seed)
+    try:
+        import torch
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
+    except Exception:
+        pass
 
 
 # ---------------------------------------------------------------------------
@@ -149,7 +163,9 @@ def run_one_shot(config: ExperimentConfig, args) -> list:
     test_examples = test_pos + test_neg
     test_eval  = RuleEvaluator(test_facts)
 
-    llm_client = LLMClient(config.llm)
+    out_dir = Path(config.output_dir) / config.data.name
+    llm_prompt_dir = out_dir / "llm_prompts"
+    llm_client = LLMClient(config.llm, prompt_log_dir=llm_prompt_dir)
     n_rules = args.n_rules or (config.boosting.n_candidates * 4)
 
     baseline = OneShotBaseline(config, n_rules=n_rules)
@@ -229,7 +245,9 @@ def run_boosting_baseline(
     model.fit_init(target_labels)
 
     n_iter = args.iterations or config.boosting.max_iterations
-    llm_client = LLMClient(config.llm) if use_llm else None
+    out_dir = Path(config.output_dir) / config.data.name
+    llm_prompt_dir = out_dir / "llm_prompts"
+    llm_client = LLMClient(config.llm, prompt_log_dir=llm_prompt_dir) if use_llm else None
 
     results = []
     skipped = 0
@@ -593,6 +611,22 @@ def run_boosted_rdn(config: ExperimentConfig, args) -> tuple:
     rdn_work_dir = Path(config.output_dir) / config.data.name / "boosted_rdn"
     rdn_work_dir.mkdir(parents=True, exist_ok=True)
 
+    modes_path = None
+    if (train_path / "modes.pl").exists():
+        modes_path = train_path / "modes.pl"
+    elif (config.data.model_path / "bkmodes.pl").exists():
+        modes_path = config.data.model_path / "bkmodes.pl"
+
+    modes = None
+    if modes_path:
+        try:
+            from baselines.boosted_rdn import _parse_modes_text
+            modes = _parse_modes_text(modes_path.read_text())
+            if not modes:
+                logger.warning(f"modes file {modes_path} had no usable mode lines")
+        except Exception as e:
+            logger.warning(f"Failed to parse modes file {modes_path}: {e}")
+
     model = BoostedRDN(
         n_estimators=args.iterations or 10,
         max_tree_depth=args.tree_depth,
@@ -603,6 +637,7 @@ def run_boosted_rdn(config: ExperimentConfig, args) -> tuple:
         train_pos_text=(train_path / "pos.pl").read_text(),
         train_neg_text=(train_path / "neg.pl").read_text(),
         target=target_pred,
+        modes=modes,
     )
 
     proba = model.predict_proba(
@@ -777,6 +812,8 @@ def main():
                         help="Max chain depth for neurallp (default: 3)")
     parser.add_argument("--max-chains", type=int, default=None, dest="max_chains",
                         help="Max number of relation chains for neurallp (default: 200)")
+    parser.add_argument("--output-dir", default=None,
+                        help="Override output directory (default: config output_dir)")
     parser.add_argument("--log-level", default="INFO",
                         choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     args = parser.parse_args()
@@ -785,6 +822,9 @@ def main():
     logger = logging.getLogger("run_baseline")
 
     config = ExperimentConfig.from_yaml(args.config)
+    if args.output_dir:
+        config.output_dir = args.output_dir
+    set_global_seed(config.seed)
     out_dir = Path(config.output_dir) / config.data.name
     out_dir.mkdir(parents=True, exist_ok=True)
 

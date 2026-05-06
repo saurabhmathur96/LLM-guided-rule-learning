@@ -16,7 +16,7 @@ import json
 import logging
 import time
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -164,11 +164,37 @@ class LLMClient:
         )
     """
 
-    def __init__(self, config):
+    def __init__(self, config, prompt_log_dir: Optional[Path] = None):
         self.config = config
         self._template = Path(config.prompt_template_file).read_text()
         self._backend = None   # lazy-initialised on first call
         self._last_call_time: float = 0.0  # monotonic timestamp of last API call
+        self._prompt_log_dir = Path(prompt_log_dir) if prompt_log_dir else None
+
+    def _write_prompt_log(
+        self,
+        prompt: str,
+        label: str,
+        meta: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        if self._prompt_log_dir is None:
+            return
+        safe_label = "".join(c if (c.isalnum() or c in "-_") else "_" for c in label)
+        ts = int(time.time() * 1000)
+        path = self._prompt_log_dir / f"{safe_label}_{ts}.txt"
+        self._prompt_log_dir.mkdir(parents=True, exist_ok=True)
+        header = {
+            "label": label,
+            "timestamp_ms": ts,
+            "provider": self.config.provider,
+            "model": self.config.model,
+            "temperature": getattr(self.config, "temperature", None),
+            "prompt_chars": len(prompt),
+        }
+        if meta:
+            header.update(meta)
+        header_lines = "\n".join(f"# {k}: {v}" for k, v in header.items())
+        path.write_text(f"{header_lines}\n\n{prompt}")
 
     # ------------------------------------------------------------------
     # Backend initialisation
@@ -354,6 +380,8 @@ class LLMClient:
         n_candidates: int,
         max_retries: Optional[int] = None,
         library_text: str = "",
+        prompt_label: Optional[str] = None,
+        prompt_meta: Optional[Dict[str, Any]] = None,
     ) -> List[Dict]:
         """
         Prompt the LLM to generate n_candidates candidate Prolog rules.
@@ -390,6 +418,19 @@ class LLMClient:
         provider = _normalize_provider(self.config.provider)
         for attempt in range(1, max_retries + 1):
             try:
+                label = prompt_label or "llm_call"
+                attempt_meta = {
+                    "attempt": attempt,
+                    "target": target,
+                    "n_candidates": n_candidates,
+                }
+                if prompt_meta:
+                    attempt_meta.update(prompt_meta)
+                self._write_prompt_log(
+                    prompt,
+                    f"{label}_attempt{attempt}",
+                    attempt_meta,
+                )
                 if provider == "gemini":
                     candidates = self._call_gemini(prompt, n_candidates)
                 elif provider == "openai":
@@ -413,3 +454,52 @@ class LLMClient:
 
         logger.error("All LLM retries exhausted. Returning empty candidate list.")
         return []
+
+    def generate_text(
+        self,
+        prompt: str,
+        max_tokens: int = 1200,
+        prompt_label: Optional[str] = None,
+        prompt_meta: Optional[Dict[str, Any]] = None,
+    ) -> str:
+        """
+        Prompt the LLM for unstructured text (no tool/schema).
+        """
+        label = prompt_label or "llm_text"
+        self._write_prompt_log(prompt, label, prompt_meta)
+        provider = _normalize_provider(self.config.provider)
+        self._pace()
+        client = self._get_backend()
+
+        if provider == "gemini":
+            response = client.models.generate_content(
+                model=self.config.model,
+                contents=prompt,
+                config={"max_output_tokens": max_tokens},
+            )
+            return response.text
+        if provider == "openai":
+            response = client.chat.completions.create(
+                model=self.config.model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=self.config.temperature,
+                max_tokens=max_tokens,
+            )
+            return response.choices[0].message.content or ""
+        if provider == "anthropic":
+            response = client.messages.create(
+                model=self.config.model,
+                max_tokens=max_tokens,
+                temperature=self.config.temperature,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            parts = []
+            for block in response.content:
+                if getattr(block, "type", None) == "text":
+                    parts.append(block.text)
+            return "\n".join(parts)
+
+        raise ValueError(
+            f"Unknown LLM provider: '{self.config.provider}'. "
+            "Supported: 'gemini', 'openai', 'anthropic' (alias: 'claude')."
+        )

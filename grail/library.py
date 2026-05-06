@@ -26,6 +26,7 @@ import json
 import logging
 import signal
 from pathlib import Path
+import time
 from typing import Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field
@@ -274,6 +275,7 @@ def generate_library(
     llm_config,
     runtime_check: bool = True,
     timeout_seconds: int = 10,
+    prompt_log_dir: Optional[Path] = None,
 ) -> List[Dict]:
     """
     Generate and validate auxiliary predicates using an LLM.
@@ -291,6 +293,18 @@ def generate_library(
         List of validated predicate dicts.
     """
     prompt = prompt_template.format(target=target, desc=desc)
+    if prompt_log_dir:
+        prompt_log_dir.mkdir(parents=True, exist_ok=True)
+        ts = int(time.time() * 1000)
+        path = prompt_log_dir / f"library_prompt_{ts}.txt"
+        header = "\n".join([
+            f"# timestamp_ms: {ts}",
+            f"# provider: {llm_config.provider}",
+            f"# model: {llm_config.model}",
+            f"# temperature: {llm_config.temperature}",
+            f"# prompt_chars: {len(prompt)}",
+        ])
+        path.write_text(f"{header}\n\n{prompt}")
 
     # --- Call LLM ---
     from .llm import _load_api_key, _normalize_provider

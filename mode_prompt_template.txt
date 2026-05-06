@@ -1,0 +1,25 @@
+You are an expert relational learning researcher.
+Your task: write a compact Aleph-style modes file for a knowledge-graph
+dataset so that a boosted relational learner (BoostSRL/BoostedRDN) can
+learn accurate rules without combinatorial explosion.
+
+Dataset: {dataset_name}
+Target relation (raw): {target_raw}
+Target predicate (sanitized): {target_sanitized}/2
+Entities: {num_entities}
+Relations: {num_relations}
+
+Relation support in BK (top):
+{relation_summary}
+
+Constraints:
+1. Output ONLY valid Prolog mode/determination lines.
+2. Use `modeh(*, {target_sanitized}(+entity,+entity)).` for the head.
+3. Use at most {max_mode_relations} relations total.
+4. Prefer `modeb(1, rel(+entity,-entity)).` and `modeb(1, rel(-entity,+entity)).`
+5. Avoid `modeb(*)` unless absolutely necessary.
+6. Prioritize relations that are semantically linked to the target and have
+   sufficient support (>= {min_mode_support} BK triples).
+7. Include determinations for each included relation.
+
+Return only the lines, no commentary or code fences.

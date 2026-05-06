@@ -103,6 +103,7 @@ def main():
     logger.info(f"Runtime check: {not args.no_runtime_check}, Timeout: {args.timeout}s")
 
     # Generate
+    prompt_log_dir = model_path / "llm_prompts"
     predicates = generate_library(
         bk_path=bk_path,
         desc=desc,
@@ -111,6 +112,7 @@ def main():
         llm_config=config.llm,
         runtime_check=not args.no_runtime_check,
         timeout_seconds=args.timeout,
+        prompt_log_dir=prompt_log_dir,
     )
 
     if not predicates:

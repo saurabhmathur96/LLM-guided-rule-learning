@@ -25,9 +25,13 @@ Usage:
 
     # Dry run — print what would be executed
     python scripts/run_experiments.py --dry-run
+
+    # Run up to 4 trials concurrently; each trial writes console.log
+    python scripts/run_experiments.py --jobs 4
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import itertools
 import json
 import logging
@@ -37,7 +41,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -52,15 +56,17 @@ logger = logging.getLogger("run_experiments")
 # Configuration
 # ──────────────────────────────────────────────────────────────────────
 
-CONFIGS = {
-    "mutagen":          "configs/mutagen.yaml",
-    "carcinogenesis":   "configs/carcinogenesis.yaml",
-    "kinship":          "configs/kinship.yaml",
-    "imdb":             "configs/imdb.yaml",
-    "uwcse":            "configs/uwcse.yaml",
-    "nations_embassy":  "configs/nations_embassy.yaml",
-    "umls_causes":      "configs/umls_causes.yaml",
-}
+CONFIGS_DIR = Path("configs")
+
+
+def discover_configs() -> Dict[str, str]:
+    configs: Dict[str, str] = {}
+    for path in sorted(CONFIGS_DIR.glob("*.yaml")):
+        configs[path.stem] = path.as_posix()
+    return configs
+
+
+CONFIGS = discover_configs()
 
 # Methods and how to invoke them.
 # "type" is one of: grail, grail_no_lib, baseline
@@ -231,14 +237,21 @@ def _build_baseline_cmd(config_path: str, baseline_name: str,
     return cmd
 
 
-def _patch_config_seed(config_path: str, seed: int, output_dir: str,
-                       llm_overrides: Optional[Dict[str, Any]] = None) -> str:
+def _patch_config_seed(
+    config_path: str,
+    seed: int,
+    output_dir: str,
+    llm_overrides: Optional[Dict[str, Any]] = None,
+    model_dir: Optional[str] = None,
+) -> str:
     """
     Read a YAML config, override seed / output_dir / llm fields, write to
     a temp file inside output_dir. Returns the patched config path.
 
     llm_overrides: dict with optional keys provider, model, api_key_file,
     temperature, request_delay. Missing keys leave the config value as-is.
+    model_dir: optional per-trial data.model_dir override. This isolates
+    learned GRAIL checkpoints so parallel trials do not race on rules.json.
     """
     import yaml
     with open(config_path) as f:
@@ -246,6 +259,8 @@ def _patch_config_seed(config_path: str, seed: int, output_dir: str,
 
     raw.setdefault("experiment", {})["seed"] = seed
     raw["experiment"]["output_dir"] = output_dir
+    if model_dir:
+        raw.setdefault("data", {})["model_dir"] = model_dir
 
     if llm_overrides:
         raw.setdefault("llm", {})
@@ -260,34 +275,74 @@ def _patch_config_seed(config_path: str, seed: int, output_dir: str,
     return str(patched_path)
 
 
-def _run_cmd(cmd: list, label: str, timeout: int) -> dict:
-    """Execute a command and return status dict."""
+def _run_cmd(
+    cmd: list,
+    label: str,
+    timeout: int,
+    log_path: Optional[Path] = None,
+    live_logs: bool = True,
+    env: Optional[Dict[str, str]] = None,
+) -> dict:
+    """Execute a command and return status dict (stream logs live)."""
     logger.info(f"  [{label}] Running: {' '.join(cmd)}")
     start = time.time()
+    log_file = None
+    if log_path:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_file = log_path.open("w", encoding="utf-8")
+        log_file.write(f"$ {' '.join(cmd)}\n")
+        log_file.write(f"# label: {label}\n")
+        log_file.flush()
     try:
-        result = subprocess.run(
+        proc = subprocess.Popen(
             cmd,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
             text=True,
-            timeout=timeout,
+            bufsize=1,
+            env=env,
         )
+        output_tail: List[str] = []
+        while True:
+            line = proc.stdout.readline() if proc.stdout else ""
+            if not line and proc.poll() is not None:
+                break
+            if line:
+                if log_file:
+                    log_file.write(line)
+                if live_logs:
+                    logger.info(f"[{label}] {line.rstrip()}")
+                output_tail.append(line)
+                if len(output_tail) > 2000:
+                    output_tail = output_tail[-2000:]
+        returncode = proc.wait(timeout=1)
         elapsed = time.time() - start
-        success = result.returncode == 0
+        if log_file:
+            log_file.write(f"\n# returncode: {returncode}\n")
+            log_file.write(f"# elapsed_seconds: {elapsed:.1f}\n")
+        success = returncode == 0
+        combined_tail = "".join(output_tail)
         if not success:
-            logger.warning(f"  [{label}] FAILED (exit {result.returncode}) "
+            logger.warning(f"  [{label}] FAILED (exit {returncode}) "
                            f"after {elapsed:.0f}s")
-            logger.warning(f"  stderr: {result.stderr[-500:]}")
+            logger.warning(f"  output tail: {combined_tail[-500:]}")
         else:
             logger.info(f"  [{label}] Completed in {elapsed:.0f}s")
         return {
             "success": success,
-            "returncode": result.returncode,
+            "returncode": returncode,
             "elapsed_seconds": round(elapsed, 1),
-            "stdout": result.stdout[-2000:] if result.stdout else "",
-            "stderr": result.stderr[-2000:] if result.stderr else "",
+            "stdout": combined_tail[-2000:],
+            "stderr": "",
+            "log_file": str(log_path) if log_path else None,
         }
     except subprocess.TimeoutExpired:
         elapsed = time.time() - start
+        if log_file:
+            log_file.write("\n# status: TIMEOUT\n")
+            log_file.write(f"# elapsed_seconds: {elapsed:.1f}\n")
+        if proc and proc.poll() is None:
+            proc.kill()
         logger.error(f"  [{label}] TIMEOUT after {elapsed:.0f}s")
         return {
             "success": False,
@@ -295,7 +350,12 @@ def _run_cmd(cmd: list, label: str, timeout: int) -> dict:
             "elapsed_seconds": round(elapsed, 1),
             "stdout": "",
             "stderr": "TIMEOUT",
+            "log_file": str(log_path) if log_path else None,
         }
+    finally:
+        if log_file:
+            log_file.flush()
+            log_file.close()
 
 
 def _collect_results(trial_out: Path, domain: str, method: str) -> dict:
@@ -335,6 +395,7 @@ def _collect_results(trial_out: Path, domain: str, method: str) -> dict:
     # GRAIL rules checkpoint
     for candidate in [
         trial_out / domain / "rules.json",
+        trial_out / "model" / "rules.json",
     ]:
         if candidate.exists():
             collected["rules"] = json.loads(candidate.read_text())
@@ -363,7 +424,32 @@ def _model_dir_of(config_path: str) -> Path:
     return Path(raw["data"]["model_dir"])
 
 
-def _run_setup(config_path: str, force: bool, timeout: int) -> bool:
+def _prepare_trial_model_dir(config_path: str, trial_out: Path) -> Path:
+    """
+    Copy preflight model artifacts into a per-trial model directory.
+
+    GRAIL writes learned checkpoints to data.model_dir/rules.json. The base
+    configs point every trial for a domain at the same model_dir, so concurrent
+    trials would otherwise delete or overwrite each other's checkpoints.
+    """
+    src = _model_dir_of(config_path)
+    dst = trial_out / "model"
+    if dst.exists():
+        shutil.rmtree(dst)
+    if src.exists():
+        shutil.copytree(src, dst)
+    else:
+        dst.mkdir(parents=True, exist_ok=True)
+
+    rules_file = dst / "rules.json"
+    if rules_file.exists():
+        rules_file.unlink()
+    return dst
+
+
+def _run_setup(config_path: str, force: bool, timeout: int,
+               live_logs: bool = True, jobs: int = 0,
+               env: Optional[Dict[str, str]] = None) -> bool:
     """Run scripts/setup_dataset.py against the unpatched config."""
     model_dir = _model_dir_of(config_path)
     pos_bc = model_dir / "pos_bc.json"
@@ -376,14 +462,19 @@ def _run_setup(config_path: str, force: bool, timeout: int) -> bool:
         "--config", config_path,
         "--log-level", "INFO",
     ]
+    if jobs:
+        cmd.extend(["--jobs", str(jobs)])
     if force:
         cmd.append("--force")
-    result = _run_cmd(cmd, f"setup:{model_dir.parent.name}", timeout)
+    result = _run_cmd(cmd, f"setup:{model_dir.parent.name}", timeout,
+                      live_logs=live_logs, env=env)
     return result["success"]
 
 
 def _run_library_gen(config_path: str, force: bool, timeout: int,
-                     library_tag: Optional[str] = None) -> bool:
+                     library_tag: Optional[str] = None,
+                     live_logs: bool = True,
+                     env: Optional[Dict[str, str]] = None) -> bool:
     """
     Run scripts/generate_library.py against the unpatched config.
     If library_tag is set, writes to lib.<tag>.json / lib.<tag>.pl so
@@ -411,7 +502,8 @@ def _run_library_gen(config_path: str, force: bool, timeout: int,
     ]
     if library_tag:
         cmd.extend(["--library-tag", library_tag])
-    result = _run_cmd(cmd, f"library{label_suffix}:{model_dir.parent.name}", timeout)
+    result = _run_cmd(cmd, f"library{label_suffix}:{model_dir.parent.name}",
+                      timeout, live_logs=live_logs, env=env)
     return result["success"]
 
 
@@ -443,7 +535,10 @@ def _write_preflight_config(base_config_path: str, llm_spec: Dict[str, Any]
 def preflight(domains: list, methods: list, llm_specs: List[Dict[str, Any]], *,
               skip_setup: bool, skip_library: bool,
               force_setup: bool, force_library: bool,
-              dry_run: bool, timeout: int) -> dict:
+              dry_run: bool, timeout: int,
+              live_logs: bool = True,
+              setup_jobs: int = 0,
+              preflight_jobs: int = 0) -> dict:
     """
     Run one-shot per-domain prerequisites before launching trials.
 
@@ -466,40 +561,38 @@ def preflight(domains: list, methods: list, llm_specs: List[Dict[str, Any]], *,
     logger.info("PREFLIGHT: per-domain setup and library generation")
     logger.info(f"{'═' * 60}")
 
-    for domain in domains:
+    def _preflight_domain(domain: str) -> Tuple[str, Dict[str, Any]]:
         config_path = CONFIGS[domain]
         logger.info(f"\n── {domain} ──")
+        domain_status: Dict[str, Any] = {"setup": None, "library": {}}
 
         # Dataset setup (LLM-independent, once per domain)
         if skip_setup:
             logger.info("  [setup] skipped (--skip-setup)")
-            status["setup"][domain] = "skipped"
+            domain_status["setup"] = "skipped"
         elif dry_run:
             logger.info(f"  [setup] DRY RUN: would run setup_dataset.py on {config_path}")
-            status["setup"][domain] = "dry_run"
+            domain_status["setup"] = "dry_run"
         else:
-            ok = _run_setup(config_path, force=force_setup, timeout=timeout)
-            status["setup"][domain] = "ok" if ok else "failed"
+            ok = _run_setup(config_path, force=force_setup, timeout=timeout,
+                            live_logs=live_logs, jobs=setup_jobs)
+            domain_status["setup"] = "ok" if ok else "failed"
             if not ok:
                 logger.error(f"  [setup] FAILED for {domain} — trials for this domain will likely fail")
 
         # Library generation: one per (domain × LLM)
         if not needs_library:
-            status["library"][domain] = {"_": "not_needed"}
-            continue
+            domain_status["library"] = {"_": "not_needed"}
+            return domain, domain_status
 
-        status["library"][domain] = {}
         for spec in llm_specs:
             tag = spec["tag"]
-            # A "default" tag means no LLM override — call generate_library
-            # against the unpatched config and use None for library_tag so
-            # the resulting files are lib.json / lib.pl (backward-compat).
             if tag == "default":
                 pre_config = config_path
                 file_tag = None
             else:
                 if dry_run:
-                    pre_config = config_path  # not really used below
+                    pre_config = config_path
                 else:
                     pre_config = _write_preflight_config(config_path, spec)
                 file_tag = tag
@@ -510,13 +603,14 @@ def preflight(domains: list, methods: list, llm_specs: List[Dict[str, Any]], *,
                     f"on {config_path} (provider={spec.get('provider')}, "
                     f"model={spec.get('model')}, library_tag={file_tag})"
                 )
-                status["library"][domain][tag] = "dry_run"
+                domain_status["library"][tag] = "dry_run"
             else:
                 ok = _run_library_gen(
                     pre_config, force=force_library, timeout=timeout,
                     library_tag=file_tag,
+                    live_logs=live_logs,
                 )
-                status["library"][domain][tag] = "ok" if ok else "failed"
+                domain_status["library"][tag] = "ok" if ok else "failed"
                 if not ok:
                     logger.warning(
                         f"  [library:{tag}] FAILED for {domain} — `grail` "
@@ -524,7 +618,197 @@ def preflight(domains: list, methods: list, llm_specs: List[Dict[str, Any]], *,
                         f"(domain, LLM)"
                     )
 
+        return domain, domain_status
+
+    if dry_run or preflight_jobs <= 1:
+        for domain in domains:
+            d, dstatus = _preflight_domain(domain)
+            status["setup"][d] = dstatus["setup"]
+            status["library"][d] = dstatus["library"]
+    else:
+        max_workers = min(preflight_jobs, len(domains))
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            futures = {executor.submit(_preflight_domain, d): d for d in domains}
+            for future in as_completed(futures):
+                d, dstatus = future.result()
+                status["setup"][d] = dstatus["setup"]
+                status["library"][d] = dstatus["library"]
+
     return status
+
+
+def _job_identity(job: Dict[str, Any], total: int, output_dir: str) -> Dict[str, Any]:
+    """Compute derived labels and paths for one experiment job."""
+    domain = job["domain"]
+    method = job["method"]
+    seed = job["seed"]
+    spec = job["spec"]
+    method_info = METHODS[method]
+    uses_llm = method_info.get("uses_llm", False)
+    composite = _composite_method(method, spec["tag"], uses_llm)
+    trial_out = _trial_dir(output_dir, domain, composite, seed)
+    llm_label = f" llm={spec['tag']}" if uses_llm and spec["tag"] != "default" else ""
+    label = f"{job['index']}/{total} {domain}/{composite}/seed={seed}{llm_label}"
+    return {
+        "method_info": method_info,
+        "uses_llm": uses_llm,
+        "composite": composite,
+        "trial_out": trial_out,
+        "label": label,
+    }
+
+
+def _llm_overrides_for_job(uses_llm: bool, spec: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Return config LLM overrides for an LLM-scoped job, if any."""
+    if uses_llm and spec["tag"] != "default":
+        return {
+            "provider": spec.get("provider"),
+            "model": spec.get("model"),
+            "api_key_file": spec.get("api_key_file"),
+            "temperature": spec.get("temperature"),
+        }
+    return None
+
+
+def _library_tag_for_job(method_info: Dict[str, Any], spec: Dict[str, Any]) -> Optional[str]:
+    """Return the per-LLM library tag needed by GRAIL, if any."""
+    if method_info.get("uses_library") and spec["tag"] != "default":
+        return spec["tag"]
+    return None
+
+
+def _build_job_cmd(
+    method_info: Dict[str, Any],
+    config_path: str,
+    trial_out: Path,
+    seed: int,
+    iterations: int,
+    library_tag: Optional[str],
+) -> Optional[List[str]]:
+    """Build the subprocess command for one job."""
+    if method_info["type"] == "grail":
+        return _build_grail_cmd(
+            config_path, trial_out, seed, iterations,
+            no_library=False, library_tag=library_tag,
+        )
+    if method_info["type"] == "grail_no_lib":
+        return _build_grail_cmd(
+            config_path, trial_out, seed, iterations,
+            no_library=True,
+        )
+    if method_info["type"] == "baseline":
+        return _build_baseline_cmd(
+            config_path,
+            method_info["baseline_name"],
+            iterations,
+            method_info.get("extra_args", []),
+        )
+    return None
+
+
+def _run_trial_job(job: Dict[str, Any], total: int, args) -> Dict[str, Any]:
+    """Run one trial job and write its summary into the trial directory."""
+    domain = job["domain"]
+    method = job["method"]
+    seed = job["seed"]
+    spec = job["spec"]
+
+    ident = _job_identity(job, total, args.output_dir)
+    method_info = ident["method_info"]
+    composite = ident["composite"]
+    trial_out: Path = ident["trial_out"]
+    label = ident["label"]
+
+    summary_file = trial_out / "trial_summary.json"
+    if args.skip_existing and summary_file.exists():
+        existing = json.loads(summary_file.read_text())
+        existing.setdefault("skipped_existing", True)
+        return existing
+
+    config_path = CONFIGS[domain]
+    llm_overrides = _llm_overrides_for_job(ident["uses_llm"], spec)
+    library_tag = _library_tag_for_job(method_info, spec)
+
+    trial_out.mkdir(parents=True, exist_ok=True)
+    trial_model_dir = _prepare_trial_model_dir(config_path, trial_out)
+
+    patched_config = _patch_config_seed(
+        config_path,
+        seed,
+        str(trial_out),
+        llm_overrides=llm_overrides,
+        model_dir=str(trial_model_dir),
+    )
+
+    _clear_model_checkpoint(patched_config)
+
+    cmd = _build_job_cmd(
+        method_info,
+        patched_config,
+        trial_out,
+        seed,
+        args.iterations,
+        library_tag,
+    )
+    if cmd is None:
+        raise ValueError(f"Unknown method type: {method_info['type']}")
+
+    log_file = trial_out / "console.log"
+    env = os.environ.copy()
+    gpu_id = None
+    if args.gpus is not None and len(args.gpus) > 0:
+        gpu_id = args.gpus[(job["index"] - 1) % len(args.gpus)]
+        env["CUDA_VISIBLE_DEVICES"] = str(gpu_id)
+    run_result = _run_cmd(cmd, label, args.timeout, log_path=log_file,
+                          live_logs=args.live_logs, env=env)
+    collected = _collect_results(trial_out, domain, method)
+
+    trial_summary = {
+        "job_index": job["index"],
+        "domain": domain,
+        "method": method,
+        "composite_method": composite,
+        "llm_tag": spec["tag"],
+        "llm_provider": spec.get("provider"),
+        "llm_model": spec.get("model"),
+        "seed": seed,
+        "iterations": args.iterations,
+        "success": run_result["success"],
+        "returncode": run_result["returncode"],
+        "elapsed_seconds": run_result["elapsed_seconds"],
+        "log_file": run_result.get("log_file"),
+        "metrics": collected.get("metrics"),
+        "n_rules": len(collected.get("rules", collected.get("rules_detail", []))),
+    }
+
+    metrics_list = collected.get("metrics")
+    if metrics_list and isinstance(metrics_list, list) and len(metrics_list) > 0:
+        last = metrics_list[-1]
+        trial_summary["final_auc_roc"] = last.get("auc_roc")
+        trial_summary["final_auc_pr"] = last.get("auc_pr")
+        trial_summary["final_log_loss"] = last.get("log_loss")
+        trial_summary["final_accuracy"] = last.get("accuracy")
+        trial_summary["final_precision"] = last.get("precision")
+        trial_summary["final_recall"] = last.get("recall")
+        trial_summary["final_f1"] = last.get("f1")
+        trial_summary["final_brier"] = last.get("brier")
+
+    summary_file.write_text(json.dumps(trial_summary, indent=2))
+
+    if metrics_list is not None:
+        (trial_out / "metrics.json").write_text(
+            json.dumps(metrics_list, indent=2)
+        )
+    if "rules" in collected:
+        (trial_out / "rules.json").write_text(
+            json.dumps(collected["rules"], indent=2)
+        )
+    if "rules_detail" in collected:
+        (trial_out / "rules_detail.json").write_text(
+            json.dumps(collected["rules_detail"], indent=2)
+        )
+
+    return trial_summary
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -532,10 +816,16 @@ def preflight(domains: list, methods: list, llm_specs: List[Dict[str, Any]], *,
 # ──────────────────────────────────────────────────────────────────────
 
 def main():
+    global CONFIGS
+    CONFIGS = discover_configs()
+
     parser = argparse.ArgumentParser(
         description="Run GRAIL experiments across domains, baselines, and trials",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
+    if not CONFIGS:
+        parser.error(f"No config files found in {CONFIGS_DIR.as_posix()}")
+
     parser.add_argument(
         "--domains", nargs="+", default=list(CONFIGS.keys()),
         choices=list(CONFIGS.keys()),
@@ -555,16 +845,23 @@ def main():
         help="Explicit seed list (overrides --trials; e.g., --seeds 42 123 456)",
     )
     parser.add_argument(
-        "--iterations", type=int, default=30,
-        help="Boosting iterations for GRAIL and iterative baselines (default: 30)",
+        "--iterations", type=int, default=10,
+        help="Boosting iterations for GRAIL and iterative baselines (default: 10)",
     )
     parser.add_argument(
-        "--output-dir", default="experiment_results",
-        help="Top-level output directory (default: experiment_results)",
+        "--output-dir", default="results/neurips",
+        help="Top-level output directory (default: results/neurips)",
     )
     parser.add_argument(
         "--timeout", type=int, default=3600,
         help="Timeout per trial in seconds (default: 3600 = 1 hour)",
+    )
+    parser.add_argument(
+        "--jobs", type=int, default=None,
+        help=(
+            "Number of trial jobs to run concurrently "
+            "(default: min(4, CPU count); use 1 for serial execution)"
+        ),
     )
     parser.add_argument(
         "--dry-run", action="store_true",
@@ -593,6 +890,29 @@ def main():
     parser.add_argument(
         "--preflight-timeout", type=int, default=1800,
         help="Timeout for setup and library-generation steps in seconds (default: 1800)",
+    )
+    parser.add_argument(
+        "--setup-jobs", type=int, default=0,
+        help="Parallel workers for setup_dataset.py "
+             "(default: auto based on CPU count)",
+    )
+    parser.add_argument(
+        "--preflight-jobs", type=int, default=0,
+        help="Parallel domains during preflight "
+             "(default: auto based on CPU count)",
+    )
+    parser.add_argument(
+        "--gpus", default=None,
+        help="Comma-separated GPU ids to round-robin across trial jobs "
+             "(e.g. '0,1,2'). If unset, no GPU pinning is applied.",
+    )
+    parser.add_argument(
+        "--live-logs", action="store_true",
+        help="Stream per-trial stdout to the console while running",
+    )
+    parser.add_argument(
+        "--no-live-logs", action="store_true",
+        help="Disable live log streaming (still writes console.log)",
     )
     # LLM override flags
     parser.add_argument(
@@ -625,6 +945,28 @@ def main():
         help="Override LLM temperature for all LLM-based methods",
     )
     args = parser.parse_args()
+    if args.jobs is None:
+        args.jobs = max(1, min(4, os.cpu_count() or 1))
+    if args.jobs < 1:
+        parser.error("--jobs must be >= 1")
+    if args.setup_jobs < 0:
+        parser.error("--setup-jobs must be >= 0")
+    if args.setup_jobs == 0:
+        cpu_count = os.cpu_count() or 1
+        args.setup_jobs = max(1, min(24, cpu_count))
+    if args.preflight_jobs < 0:
+        parser.error("--preflight-jobs must be >= 0")
+    if args.preflight_jobs == 0:
+        cpu_count = os.cpu_count() or 1
+        args.preflight_jobs = max(1, min(8, cpu_count))
+    if args.gpus:
+        args.gpus = [g.strip() for g in args.gpus.split(",") if g.strip() != ""]
+    else:
+        args.gpus = None
+    if args.no_live_logs:
+        args.live_logs = False
+    if not args.live_logs and not args.no_live_logs:
+        args.live_logs = True
 
     seeds = args.seeds if args.seeds else [42 + i * 17 for i in range(args.trials)]
 
@@ -677,13 +1019,28 @@ def main():
         "provider": None, "model": None, "api_key_file": None,
         "temperature": None, "tag": "default",
     }
-    jobs: List[tuple] = []
+    jobs: List[Dict[str, Any]] = []
+    job_index = 1
     for domain, seed in itertools.product(args.domains, seeds):
         for method in llm_methods:
             for spec in llm_specs:
-                jobs.append((domain, method, seed, spec))
+                jobs.append({
+                    "index": job_index,
+                    "domain": domain,
+                    "method": method,
+                    "seed": seed,
+                    "spec": spec,
+                })
+                job_index += 1
         for method in non_llm_methods:
-            jobs.append((domain, method, seed, default_spec))
+            jobs.append({
+                "index": job_index,
+                "domain": domain,
+                "method": method,
+                "seed": seed,
+                "spec": default_spec,
+            })
+            job_index += 1
 
     logger.info(f"Experiment matrix: {len(args.domains)} domains × "
                 f"{len(args.baselines)} methods × {len(seeds)} trials × "
@@ -694,6 +1051,29 @@ def main():
     logger.info(f"Seeds:    {seeds}")
     logger.info(f"LLMs:     {[s['tag'] for s in llm_specs]}")
     logger.info(f"Output:   {args.output_dir}")
+    logger.info(f"Jobs:     {args.jobs}")
+
+    output_root = Path(args.output_dir)
+    output_root.mkdir(parents=True, exist_ok=True)
+    run_info_path = output_root / "run_info.json"
+    if not run_info_path.exists():
+        run_info_path.write_text(json.dumps({
+            "output_dir": args.output_dir,
+            "domains": args.domains,
+            "methods": args.baselines,
+            "seeds": seeds,
+            "llm_tags": [s["tag"] for s in llm_specs],
+            "iterations": args.iterations,
+            "jobs": args.jobs,
+            "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }, indent=2))
+        logger.info(f"Run metadata written → {run_info_path}")
+
+    if args.jobs > (os.cpu_count() or 1) * 4:
+        logger.warning(
+            f"Jobs ({args.jobs}) is much larger than CPU count "
+            f"({os.cpu_count() or 1}); this can stall or thrash."
+        )
 
     if args.dry_run:
         logger.info("─── DRY RUN ─── (no commands will be executed)")
@@ -709,151 +1089,92 @@ def main():
         force_library=args.force_library,
         dry_run=args.dry_run,
         timeout=args.preflight_timeout,
+        live_logs=args.live_logs,
+        setup_jobs=args.setup_jobs,
+        preflight_jobs=args.preflight_jobs,
     )
 
     manifest = []
 
-    for idx, (domain, method, seed, spec) in enumerate(jobs, 1):
-        method_info = METHODS[method]
-        uses_llm = method_info.get("uses_llm", False)
-        composite = _composite_method(method, spec["tag"], uses_llm)
-        trial_out = _trial_dir(args.output_dir, domain, composite, seed)
-        llm_label = f" llm={spec['tag']}" if uses_llm and spec["tag"] != "default" else ""
-        label = f"{idx}/{len(jobs)} {domain}/{composite}/seed={seed}{llm_label}"
-        logger.info(f"{'─' * 60}")
-        logger.info(f"[{label}]")
-
-        # Skip if already done
-        summary_file = trial_out / "trial_summary.json"
-        if args.skip_existing and summary_file.exists():
-            logger.info(f"  Skipping (already exists: {summary_file})")
-            existing = json.loads(summary_file.read_text())
-            manifest.append(existing)
-            continue
-
-        config_path = CONFIGS[domain]
-
-        # LLM overrides apply only to LLM-using methods
-        llm_overrides: Optional[Dict[str, Any]] = None
-        if uses_llm and spec["tag"] != "default":
-            llm_overrides = {
-                "provider": spec.get("provider"),
-                "model": spec.get("model"),
-                "api_key_file": spec.get("api_key_file"),
-                "temperature": spec.get("temperature"),
-            }
-
-        # Library tag: only grail uses the library, and only under a
-        # non-default LLM spec do we need to disambiguate lib files.
-        library_tag = (spec["tag"]
-                       if method_info.get("uses_library")
-                          and spec["tag"] != "default"
-                       else None)
-
-        # Dry-run: show command without touching disk
-        if args.dry_run:
-            if method_info["type"] == "grail":
-                preview = _build_grail_cmd(config_path, trial_out, seed,
-                                           args.iterations, no_library=False,
-                                           library_tag=library_tag)
-            elif method_info["type"] == "grail_no_lib":
-                preview = _build_grail_cmd(config_path, trial_out, seed,
-                                           args.iterations, no_library=True)
-            elif method_info["type"] == "baseline":
-                preview = _build_baseline_cmd(
-                    config_path,
-                    method_info["baseline_name"],
-                    args.iterations,
-                    method_info.get("extra_args", []),
-                )
-            else:
+    if args.dry_run:
+        for job in jobs:
+            ident = _job_identity(job, len(jobs), args.output_dir)
+            method_info = ident["method_info"]
+            config_path = CONFIGS[job["domain"]]
+            llm_overrides = _llm_overrides_for_job(ident["uses_llm"], job["spec"])
+            library_tag = _library_tag_for_job(method_info, job["spec"])
+            preview = _build_job_cmd(
+                method_info,
+                config_path,
+                ident["trial_out"],
+                job["seed"],
+                args.iterations,
+                library_tag,
+            )
+            logger.info(f"{'─' * 60}")
+            logger.info(f"[{ident['label']}]")
+            if preview is None:
                 logger.error(f"  Unknown method type: {method_info['type']}")
                 continue
             if llm_overrides:
-                override_str = " ".join(f"{k}={v}" for k, v in llm_overrides.items() if v)
+                override_str = " ".join(
+                    f"{k}={v}" for k, v in llm_overrides.items() if v
+                )
                 logger.info(f"  LLM overrides: {override_str}")
             logger.info(f"  CMD: {' '.join(preview)}")
-            continue
+    else:
+        logger.info(f"Launching {len(jobs)} trial jobs with {args.jobs} worker(s)")
+        with ThreadPoolExecutor(max_workers=args.jobs) as executor:
+            futures = {
+                executor.submit(_run_trial_job, job, len(jobs), args): job
+                for job in jobs
+            }
+            for future in as_completed(futures):
+                job = futures[future]
+                ident = _job_identity(job, len(jobs), args.output_dir)
+                try:
+                    trial_summary = future.result()
+                except Exception as exc:
+                    trial_summary = {
+                        "job_index": job["index"],
+                        "domain": job["domain"],
+                        "method": job["method"],
+                        "composite_method": ident["composite"],
+                        "llm_tag": job["spec"]["tag"],
+                        "llm_provider": job["spec"].get("provider"),
+                        "llm_model": job["spec"].get("model"),
+                        "seed": job["seed"],
+                        "iterations": args.iterations,
+                        "success": False,
+                        "returncode": None,
+                        "elapsed_seconds": 0.0,
+                        "log_file": str(ident["trial_out"] / "console.log"),
+                        "error": repr(exc),
+                        "metrics": None,
+                        "n_rules": 0,
+                    }
+                    ident["trial_out"].mkdir(parents=True, exist_ok=True)
+                    (ident["trial_out"] / "trial_summary.json").write_text(
+                        json.dumps(trial_summary, indent=2)
+                    )
+                    logger.exception(f"  [{ident['label']}] worker crashed")
 
-        trial_out.mkdir(parents=True, exist_ok=True)
+                manifest.append(trial_summary)
+                if trial_summary.get("skipped_existing"):
+                    logger.info(
+                        f"  [{ident['label']}] Skipped existing summary"
+                    )
+                else:
+                    logger.info(
+                        f"  [{ident['label']}] Result: "
+                        f"success={trial_summary.get('success')}, "
+                        f"AUC-ROC={trial_summary.get('final_auc_roc', 'N/A')}, "
+                        f"F1={trial_summary.get('final_f1', 'N/A')}, "
+                        f"elapsed={trial_summary.get('elapsed_seconds')}s, "
+                        f"log={trial_summary.get('log_file')}"
+                    )
 
-        # Patch config with trial seed, output dir, and LLM overrides
-        patched_config = _patch_config_seed(
-            config_path, seed, str(trial_out), llm_overrides=llm_overrides
-        )
-
-        # Clear model checkpoint to avoid cross-trial contamination
-        _clear_model_checkpoint(config_path)
-
-        # Build command
-        if method_info["type"] == "grail":
-            cmd = _build_grail_cmd(patched_config, trial_out, seed,
-                                   args.iterations, no_library=False,
-                                   library_tag=library_tag)
-        elif method_info["type"] == "grail_no_lib":
-            cmd = _build_grail_cmd(patched_config, trial_out, seed,
-                                   args.iterations, no_library=True)
-        elif method_info["type"] == "baseline":
-            cmd = _build_baseline_cmd(
-                patched_config,
-                method_info["baseline_name"],
-                args.iterations,
-                method_info.get("extra_args", []),
-            )
-        else:
-            logger.error(f"  Unknown method type: {method_info['type']}")
-            continue
-
-        # Run
-        run_result = _run_cmd(cmd, label, args.timeout)
-
-        # Collect outputs
-        collected = _collect_results(trial_out, domain, method)
-
-        # Build trial summary
-        trial_summary = {
-            "domain": domain,
-            "method": method,
-            "composite_method": composite,
-            "llm_tag": spec["tag"],
-            "llm_provider": spec.get("provider"),
-            "llm_model": spec.get("model"),
-            "seed": seed,
-            "iterations": args.iterations,
-            "success": run_result["success"],
-            "elapsed_seconds": run_result["elapsed_seconds"],
-            "metrics": collected.get("metrics"),
-            "n_rules": len(collected.get("rules", collected.get("rules_detail", []))),
-        }
-
-        # Extract final metrics
-        metrics_list = collected.get("metrics")
-        if metrics_list and isinstance(metrics_list, list) and len(metrics_list) > 0:
-            last = metrics_list[-1]
-            trial_summary["final_auc_roc"] = last.get("auc_roc")
-            trial_summary["final_auc_pr"] = last.get("auc_pr")
-            trial_summary["final_log_loss"] = last.get("log_loss")
-
-        # Save per-trial summary
-        summary_file.write_text(json.dumps(trial_summary, indent=2))
-
-        # Save collected rules separately
-        if "rules" in collected:
-            (trial_out / "rules.json").write_text(
-                json.dumps(collected["rules"], indent=2)
-            )
-        if "rules_detail" in collected:
-            (trial_out / "rules_detail.json").write_text(
-                json.dumps(collected["rules_detail"], indent=2)
-            )
-
-        manifest.append(trial_summary)
-
-        logger.info(
-            f"  Result: success={run_result['success']}, "
-            f"AUC-ROC={trial_summary.get('final_auc_roc', 'N/A')}, "
-            f"elapsed={run_result['elapsed_seconds']}s"
-        )
+        manifest.sort(key=lambda m: m.get("job_index", 0))
 
     # ── Save full experiment manifest ──
     if not args.dry_run:

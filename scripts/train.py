@@ -23,6 +23,7 @@ Usage:
 import argparse
 import json
 import logging
+import random
 import sys
 from pathlib import Path
 
@@ -44,6 +45,19 @@ def setup_logging(level: str = "INFO"):
         level=getattr(logging, level.upper()),
         datefmt="%H:%M:%S",
     )
+
+def set_global_seed(seed: int):
+    random.seed(seed)
+    np.random.seed(seed)
+    try:
+        import torch
+        torch.manual_seed(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
+    except Exception:
+        pass
 
 
 def main():
@@ -75,7 +89,7 @@ def main():
     if args.lr is not None:
         config.boosting.learning_rate = args.lr
 
-    np.random.seed(config.seed)
+    set_global_seed(config.seed)
     logger.info(
         f"GRAIL | dataset={config.data.name} | "
         f"lr={config.boosting.learning_rate} | "
@@ -166,7 +180,8 @@ def main():
         )
 
     # --- Initialise model ---
-    llm_client = LLMClient(config.llm)
+    llm_prompt_dir = out_dir / "llm_prompts"
+    llm_client = LLMClient(config.llm, prompt_log_dir=llm_prompt_dir)
     model = GRAIL(config)
 
     if args.resume and rules_path.exists():

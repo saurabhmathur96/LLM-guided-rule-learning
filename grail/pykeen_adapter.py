@@ -132,14 +132,25 @@ class PyKEENAdapter:
         subgraph_hops:    If > 0, restrict BK to a BFS subgraph of this
                           radius around positive-example entities.
         seed:             RNG seed for negative sampling / subsampling.
+        max_mode_relations: Optional cap on relations included in modes.pl.
+        min_mode_support: Minimum BK triples required to keep a relation
+                          in modes.pl.
+        llm_config:       Optional LLM config to draft modes.pl content.
+        llm_mode_prompt:  Prompt template file for LLM mode drafting.
+        llm_prompt_log_dir: Optional directory for LLM prompt logging.
         dataset_kwargs:   Extra kwargs forwarded to the PyKEEN dataset ctor.
     """
     dataset_name: str
-    target_relation: str
+    target_relation: Optional[str]
     neg_ratio: int = 2
     max_bk_triples: Optional[int] = None
     subgraph_hops: int = 0
     seed: int = 42
+    max_mode_relations: Optional[int] = 100
+    min_mode_support: int = 1
+    llm_config: Optional[object] = None
+    llm_mode_prompt: Optional[str] = "mode_prompt_template.txt"
+    llm_prompt_log_dir: Optional[Path] = None
     dataset_kwargs: Dict = field(default_factory=dict)
 
     # Populated by load()
@@ -148,6 +159,7 @@ class PyKEENAdapter:
     _relation_names: Dict[int, str] = field(default_factory=dict)
     _target_rel_id: int = -1
     _entity_types: Dict[int, str] = field(default_factory=dict)  # OGBBioKG
+    _llm_modes: Optional[List[str]] = None
 
     # ------------------------------------------------------------------
     # Loading
@@ -181,36 +193,49 @@ class PyKEENAdapter:
             [(v, k) for k, v in d.relation_to_id.items()]
         )
 
-        # Resolve target relation (accept sanitized or raw name)
-        target = self.target_relation
-        if target in d.relation_to_id:
-            self._target_rel_id = d.relation_to_id[target]
-        else:
-            sanitized_target = _sanitize_atom(target)
-            inv = {v: k for k, v in self._relation_names.items()}
-            if sanitized_target not in inv:
-                available = list(d.relation_to_id.keys())[:20]
-                raise ValueError(
-                    f"Target relation '{target}' not found in "
-                    f"{self.dataset_name}. Available (first 20): {available}"
-                )
-            self._target_rel_id = inv[sanitized_target]
+        # Resolve target relation (accept sanitized or raw name).
+        # target_relation=None means "just load for scoring" — skip resolution.
+        if self.target_relation:
+            target = self.target_relation
+            if target in d.relation_to_id:
+                self._target_rel_id = d.relation_to_id[target]
+            else:
+                sanitized_target = _sanitize_atom(target)
+                inv = {v: k for k, v in self._relation_names.items()}
+                if sanitized_target not in inv:
+                    available = list(d.relation_to_id.keys())[:20]
+                    raise ValueError(
+                        f"Target relation '{target}' not found in "
+                        f"{self.dataset_name}. Available (first 20): {available}"
+                    )
+                self._target_rel_id = inv[sanitized_target]
 
-        logger.info(
-            f"  entities={d.num_entities}  relations={d.num_relations}  "
-            f"target_rel_id={self._target_rel_id} "
-            f"({self._relation_names[self._target_rel_id]})"
-        )
+            logger.info(
+                f"  entities={d.num_entities}  relations={d.num_relations}  "
+                f"target_rel_id={self._target_rel_id} "
+                f"({self._relation_names[self._target_rel_id]})"
+            )
+        else:
+            logger.info(
+                f"  entities={d.num_entities}  relations={d.num_relations}  "
+                f"(no target relation — scoring mode)"
+            )
 
         # OGBBioKG exposes entity types — load them if available for typed
         # negative sampling.
         self._load_entity_types()
 
     def _load_entity_types(self) -> None:
-        """Best-effort: populate entity_id → type string (OGBBioKG only)."""
+        """
+        Best-effort: populate entity_id → type string from pykeen metadata.
+
+        Only works for datasets that expose head_type/tail_type on their
+        TriplesFactory (e.g. OGBBioKG in some pykeen versions).  When this
+        attribute is absent the dict stays empty and _build_tail_pool() falls
+        back to relation-induced typing, which is always available.
+        """
         d = self._dataset
         try:
-            # OGBBioKG builds a mapping via NODE_TYPES during loading.
             head_type = getattr(d.training, "head_type", None)
             tail_type = getattr(d.training, "tail_type", None)
             if head_type is None or tail_type is None:
@@ -221,10 +246,79 @@ class PyKEENAdapter:
                 self._entity_types.setdefault(int(t), str(tt))
             logger.info(
                 f"  loaded entity types for {len(self._entity_types)} nodes "
-                f"(OGBBioKG-style typed negative sampling enabled)"
+                f"(pykeen-metadata typed negative sampling enabled)"
             )
         except Exception as e:
-            logger.debug(f"  no entity types available: {e}")
+            logger.debug(f"  no pykeen entity-type metadata available: {e}")
+
+    def _build_tail_pool(self) -> List[int]:
+        """
+        Build the corruption pool for negative tail sampling.
+
+        Strategy (in priority order):
+
+        1. Relation-induced typing (always available):
+           Collect every entity that ever appears as a tail of the target
+           relation in train+valid+test.  These are the only entities that
+           make type-valid negative examples.  For drug-sideeffect this is
+           exactly the set of sideeffect_* entities; for embassy it is the
+           set of all countries; etc.
+
+        2. pykeen-metadata typing (OGBBioKG, when head_type/tail_type exist):
+           If the observed-tail pool is very small (<10 unique entities) and
+           _entity_types is populated, extend the pool with all entities
+           sharing the most common type among observed tails.  This handles
+           rare relations where few tail entities appear in training.
+
+        3. Fallback (no type information at all):
+           Return an empty list — _sample_negatives will use randrange.
+        """
+        target = self._target_rel_id
+
+        # 1. Collect all observed tails for the target relation
+        observed_tails: Set[int] = set()
+        for split in ("train", "test", "valid"):
+            try:
+                for h, r, t in self._split_triples(split):
+                    if int(r) == target:
+                        observed_tails.add(int(t))
+            except Exception:
+                pass
+
+        if len(observed_tails) >= 10:
+            pool = sorted(observed_tails)
+            logger.info(
+                "  tail pool: %d unique entities observed as tails of '%s' "
+                "(relation-induced typing)",
+                len(pool), self._relation_names.get(target, str(target)),
+            )
+            return pool
+
+        # 2. Extend via pykeen entity-type metadata when pool is tiny
+        if self._entity_types and observed_tails:
+            from collections import Counter
+            type_counts = Counter(
+                self._entity_types.get(t, "") for t in observed_tails
+            )
+            dominant_type, _ = type_counts.most_common(1)[0]
+            if dominant_type:
+                extended = [
+                    eid for eid, et in self._entity_types.items()
+                    if et == dominant_type
+                ]
+                if len(extended) > len(observed_tails):
+                    logger.info(
+                        "  tail pool: extended via pykeen type '%s' → %d entities",
+                        dominant_type, len(extended),
+                    )
+                    return sorted(extended)
+
+        if observed_tails:
+            return sorted(observed_tails)
+
+        # 3. No type info — caller uses randrange
+        logger.debug("  tail pool: empty — falling back to uniform random sampling")
+        return []
 
     # ------------------------------------------------------------------
     # Split generation
@@ -252,36 +346,31 @@ class PyKEENAdapter:
         positives: List[Tuple[int, int, int]],
         all_true: Set[Tuple[int, int, int]],
         rng: random.Random,
+        tail_pool: Optional[List[int]] = None,
     ) -> List[Tuple[int, int, int]]:
         """
         For each positive (h, r, t), generate `neg_ratio` corrupted triples
         (h, r, t') such that t' != t and (h, r, t') is not a true triple.
 
-        If entity types are known, t' is drawn from the same type cohort as t.
+        tail_pool — pre-built list of type-valid candidate tail entities from
+        _build_tail_pool().  When provided, corruption draws from this pool
+        instead of the full entity set, ensuring type-valid negatives.
+        Falls back to uniform random if tail_pool is empty.
         """
         n_ents = self._dataset.num_entities
-        # Build type → [entity_id] pools if we have types
-        type_pools: Dict[str, List[int]] = {}
-        if self._entity_types:
-            for eid, et in self._entity_types.items():
-                type_pools.setdefault(et, []).append(eid)
 
         negatives: List[Tuple[int, int, int]] = []
         seen_neg: Set[Tuple[int, int, int]] = set()
         for h, r, t in positives:
-            pool = (
-                type_pools.get(self._entity_types.get(t, ""), None)
-                if type_pools else None
-            )
             generated = 0
             for _attempt in range(40):
                 if generated >= self.neg_ratio:
                     break
                 t_corrupt = (
-                    rng.choice(pool) if pool else rng.randrange(n_ents)
+                    rng.choice(tail_pool) if tail_pool else rng.randrange(n_ents)
                 )
                 if t_corrupt == t or t_corrupt == h:
-                    continue  # skip self-loop and identity corruption
+                    continue
                 cand = (h, r, t_corrupt)
                 if cand in all_true or cand in seen_neg:
                     continue
@@ -324,7 +413,12 @@ class PyKEENAdapter:
             if int(h) in visited and int(t) in visited
         ]
 
-    def _build_split(self, split: str, rng: random.Random) -> Dict:
+    def _build_split(
+        self,
+        split: str,
+        rng: random.Random,
+        tail_pool: Optional[List[int]] = None,
+    ) -> Dict:
         """Build (bk_triples, pos_triples, neg_triples) for one split."""
         triples = self._split_triples(split)
         if len(triples) == 0:
@@ -351,7 +445,7 @@ class PyKEENAdapter:
             bk_triples = bk_triples[: self.max_bk_triples]
 
         all_true = self._all_true_triples()
-        neg_triples = self._sample_negatives(pos_triples, all_true, rng)
+        neg_triples = self._sample_negatives(pos_triples, all_true, rng, tail_pool)
 
         return {"bk": bk_triples, "pos": pos_triples, "neg": neg_triples}
 
@@ -370,6 +464,440 @@ class PyKEENAdapter:
             f"{self._relation_names[self._target_rel_id]}"
             f"({self._entity_names[h]},{self._entity_names[t]})."
         )
+
+    def _build_relation_summary(self, split: Dict, max_items: int = 40) -> str:
+        rel_counts: Dict[int, int] = {}
+        for _h, r, _t in split["bk"]:
+            rel_counts[r] = rel_counts.get(r, 0) + 1
+        rows = sorted(rel_counts.items(), key=lambda kv: -kv[1])
+        total = sum(rel_counts.values()) or 1
+        lines = []
+        for r_id, count in rows[:max_items]:
+            name = self._relation_names[r_id]
+            frac = 100.0 * count / total
+            lines.append(f"- {name}: {count} ({frac:.1f}%)")
+        if len(rows) > max_items:
+            lines.append(f"- ... ({len(rows) - max_items} more)")
+        return "\n".join(lines)
+
+    # ------------------------------------------------------------------
+    # Learnability scoring
+    # ------------------------------------------------------------------
+
+    def _build_scoring_cache(self) -> Dict:
+        """
+        Precompute global structures needed to score all relations efficiently.
+
+        Called once by rank_relations(); individual score_relation() calls skip
+        this and build structures on the fly (acceptable for a single relation).
+
+        Returns a dict with:
+          triples         — (N, 3) int64 numpy array of training triples
+          E               — number of entities
+          R               — number of relations
+          global_degree   — (E,) int64: degree of each entity across ALL triples
+          rel_boundaries  — (R+1,) boundaries into sort_idx for each relation
+          sort_idx        — triple indices sorted by relation
+          rel_h / rel_t   — per-relation head/tail arrays (lists of length R)
+          A_all           — (E×E) scipy CSR sparse adjacency (all relations)
+          A_all_T         — transpose of A_all, precomputed for path2
+        """
+        import numpy as np
+        from scipy.sparse import csr_matrix
+
+        triples = self._split_triples("train")
+        E = self._dataset.num_entities
+        R = self._dataset.num_relations
+        N = len(triples)
+
+        if N == 0:
+            return {"empty": True, "triples": triples, "E": E, "R": R}
+
+        h_all = triples[:, 0].astype(np.int64)
+        r_all = triples[:, 1].astype(np.int64)
+        t_all = triples[:, 2].astype(np.int64)
+
+        # Global entity degree (both head and tail appearances)
+        global_degree = np.bincount(
+            np.concatenate([h_all, t_all]), minlength=E
+        ).astype(np.int64)
+
+        # Group triples by relation via sort — O(N log N) once
+        sort_idx = np.argsort(r_all, kind="stable")
+        sorted_r = r_all[sort_idx]
+        rel_boundaries = np.searchsorted(sorted_r, np.arange(R + 1))
+
+        # Per-relation head/tail arrays (each is a small slice)
+        rel_h: List = [None] * R
+        rel_t: List = [None] * R
+        for r in range(R):
+            s, e = int(rel_boundaries[r]), int(rel_boundaries[r + 1])
+            if s == e:
+                rel_h[r] = np.empty(0, dtype=np.int64)
+                rel_t[r] = np.empty(0, dtype=np.int64)
+            else:
+                idx = sort_idx[s:e]
+                rel_h[r] = h_all[idx]
+                rel_t[r] = t_all[idx]
+
+        # Global sparse adjacency matrix — binary (clip duplicates to 1)
+        data = np.ones(N, dtype=np.float32)
+        A_all = csr_matrix((data, (h_all, t_all)), shape=(E, E))
+        A_all = (A_all > 0).astype(np.float32)   # binarise
+        A_all_T = A_all.T.tocsr()                 # precompute transpose
+
+        return {
+            "triples":        triples,
+            "E":              E,
+            "R":              R,
+            "global_degree":  global_degree,
+            "rel_boundaries": rel_boundaries,
+            "sort_idx":       sort_idx,
+            "rel_h":          rel_h,
+            "rel_t":          rel_t,
+            "A_all":          A_all,
+            "A_all_T":        A_all_T,
+        }
+
+    @staticmethod
+    def _zero_scores() -> Dict:
+        return {k: 0 for k in (
+            "n_pos", "head_bk_degree", "tail_bk_degree",
+            "head_bk_coverage", "tail_bk_coverage",
+            "path1_coverage", "path2_coverage", "learnability",
+        )}
+
+    def _score_from_cache(
+        self,
+        rel_id: int,
+        cache: Dict,
+        sample_size: int = 300,
+    ) -> Dict:
+        """
+        Score one relation using the precomputed cache from _build_scoring_cache().
+
+        All heavy work (adjacency build, degree computation) was done once;
+        per-relation cost is O(n_pos_r) for degree correction plus a vectorised
+        sparse-matrix path2 check over sample_size pairs.
+        """
+        import numpy as np
+        from scipy.sparse import csr_matrix
+
+        if cache.get("empty"):
+            return self._zero_scores()
+
+        E              = cache["E"]
+        global_degree  = cache["global_degree"]
+        rel_boundaries = cache["rel_boundaries"]
+        sort_idx       = cache["sort_idx"]
+        triples        = cache["triples"]
+        rel_h_all      = cache["rel_h"]
+        rel_t_all      = cache["rel_t"]
+        A_all          = cache["A_all"]
+        A_all_T        = cache["A_all_T"]
+
+        s, e = int(rel_boundaries[rel_id]), int(rel_boundaries[rel_id + 1])
+        n_pos = e - s
+        if n_pos == 0:
+            return self._zero_scores()
+
+        idx   = sort_idx[s:e]
+        pos_h = triples[idx, 0]
+        pos_t = triples[idx, 2]
+
+        # BK degree = global degree minus this relation's contribution
+        r_h = rel_h_all[rel_id]
+        r_t = rel_t_all[rel_id]
+        rel_contrib = np.bincount(
+            np.concatenate([r_h, r_t]), minlength=E
+        ).astype(np.int64)
+        bk_degree = global_degree - rel_contrib   # O(E), all numpy
+
+        head_degs = bk_degree[pos_h]
+        tail_degs = bk_degree[pos_t]
+
+        head_bk_degree   = float(head_degs.mean())
+        tail_bk_degree   = float(tail_degs.mean())
+        head_bk_coverage = float((head_degs > 0).mean())
+        tail_bk_coverage = float((tail_degs > 0).mean())
+
+        # BK adjacency = A_all minus this relation's edges
+        if len(r_h) > 0:
+            ones = np.ones(len(r_h), dtype=np.float32)
+            A_r  = csr_matrix((ones, (r_h, r_t)), shape=(E, E))
+            A_bk = A_all - A_r
+            A_bk.data = np.maximum(A_bk.data, 0)
+            A_bk.eliminate_zeros()
+            A_bk_T = A_all_T - A_r.T.tocsr()
+            A_bk_T.data = np.maximum(A_bk_T.data, 0)
+            A_bk_T.eliminate_zeros()
+        else:
+            A_bk   = A_all
+            A_bk_T = A_all_T
+
+        # Sample positive pairs for path coverage
+        rng        = np.random.default_rng(self.seed)
+        n_sample   = min(n_pos, sample_size)
+        sample_idx = rng.choice(n_pos, n_sample, replace=False)
+        sh = pos_h[sample_idx].astype(np.int32)
+        st = pos_t[sample_idx].astype(np.int32)
+
+        # Path1: direct BK edge h→t  (sparse row index lookup)
+        path1_vec = np.asarray(A_bk[sh, st]).ravel()
+        path1 = int((path1_vec > 0).sum())
+
+        # Path2: h→x→t via any x in BK
+        # A_bk[sh, :] · A_bk_T[st, :].T  — element-wise multiply rows, then sum.
+        # Each row pair i gives the number of shared intermediate nodes.
+        # Shape: (n_sample, E) .* (n_sample, E) → sum axis=1 → (n_sample,)
+        path2_scores = np.asarray(
+            A_bk[sh, :].multiply(A_bk_T[st, :]).sum(axis=1)
+        ).ravel()
+        path2 = int((path2_scores > 0).sum())
+
+        path1_coverage = path1 / n_sample
+        path2_coverage = path2 / n_sample
+
+        learnability = (
+            0.4 * tail_bk_coverage
+            + 0.3 * head_bk_coverage
+            + 0.3 * path2_coverage
+        )
+
+        return {
+            "n_pos":            n_pos,
+            "head_bk_degree":   round(head_bk_degree, 2),
+            "tail_bk_degree":   round(tail_bk_degree, 2),
+            "head_bk_coverage": round(head_bk_coverage, 3),
+            "tail_bk_coverage": round(tail_bk_coverage, 3),
+            "path1_coverage":   round(path1_coverage, 3),
+            "path2_coverage":   round(path2_coverage, 3),
+            "learnability":     round(learnability, 3),
+        }
+
+    def score_relation(self, rel_id: int, sample_size: int = 300) -> Dict:
+        """
+        Compute learnability metrics for a single target relation.
+
+        For scoring all relations at once, prefer rank_relations() which
+        amortises the O(N) cache build across every relation.
+
+        Returns a dict with keys:
+          n_pos             — positive training examples available
+          head_bk_degree    — mean #BK triples per head entity
+          tail_bk_degree    — mean #BK triples per tail entity
+          head_bk_coverage  — fraction of heads with ≥1 BK connection
+          tail_bk_coverage  — fraction of tails with ≥1 BK connection (key metric)
+          path1_coverage    — fraction of (h,t) pairs directly connected in BK
+          path2_coverage    — fraction connected via a length-2 BK path
+          learnability      — composite score ∈ [0,1] (higher = easier to learn)
+        """
+        cache = self._build_scoring_cache()
+        return self._score_from_cache(rel_id, cache, sample_size)
+
+    def rank_relations(
+        self,
+        min_pos: int = 10,
+        top_k: Optional[int] = None,
+        workers: int = 1,
+        sample_size: int = 300,
+    ) -> List[Dict]:
+        """
+        Score all relations by learnability and return them sorted descending.
+
+        Builds the scoring cache once (O(N)), then scores each relation in
+        O(n_pos_r + sample_size²/E) using vectorised sparse operations.
+        With workers > 1, scoring is parallelised across relations via fork.
+
+        Args:
+            min_pos:     Skip relations with fewer training positives.
+            top_k:       Return only the top-k results (None = all).
+            workers:     Number of parallel worker processes (default 1).
+                         On Linux, workers share the cache via fork (no copy).
+            sample_size: Positive pairs sampled per relation for path coverage.
+        """
+        import numpy as np
+        from concurrent.futures import as_completed
+
+        if self._dataset is None:
+            self.load()
+
+        logger.info("Building scoring cache (one-time O(N) precomputation)…")
+        cache = self._build_scoring_cache()
+
+        d       = self._dataset
+        rev_rel = {v: k for k, v in d.relation_to_id.items()}
+
+        # Collect candidate relation ids
+        rel_ids = [
+            r for r in range(d.num_relations)
+            if int(cache["rel_boundaries"][r + 1]) - int(cache["rel_boundaries"][r]) >= min_pos
+        ]
+        logger.info("Scoring %d relations (workers=%d)…", len(rel_ids), workers)
+
+        rows: List[Dict] = []
+
+        if workers <= 1 or len(rel_ids) <= 1:
+            for rel_id in rel_ids:
+                scores = self._score_from_cache(rel_id, cache, sample_size)
+                scores["relation"]     = self._relation_names[rel_id]
+                scores["relation_raw"] = rev_rel[rel_id]
+                rows.append(scores)
+        else:
+            # ThreadPoolExecutor: scipy sparse ops (bincount, CSR arithmetic,
+            # sparse multiply) are C-level and release the GIL, so threads
+            # give real parallelism without pickling the large A_all matrix.
+            from concurrent.futures import ThreadPoolExecutor
+
+            def _score_one(rel_id):
+                scores = self._score_from_cache(rel_id, cache, sample_size)
+                scores["relation"]     = self._relation_names[rel_id]
+                scores["relation_raw"] = rev_rel[rel_id]
+                return scores
+
+            with ThreadPoolExecutor(max_workers=workers) as ex:
+                futures = [ex.submit(_score_one, r) for r in rel_ids]
+                for fut in as_completed(futures):
+                    rows.append(fut.result())
+
+        rows.sort(key=lambda r: (r["learnability"], r["n_pos"]), reverse=True)
+        if top_k is not None:
+            rows = rows[:top_k]
+        return rows
+
+    def _warn_if_unlearnable(self, scores: Dict) -> None:
+        """Emit warnings when the chosen target relation is likely unlearnable."""
+        if scores["n_pos"] < 5:
+            logger.warning(
+                "Target relation has only %d positive training examples — "
+                "too few to learn reliably.", scores["n_pos"]
+            )
+        if scores["tail_bk_coverage"] < 0.1:
+            logger.warning(
+                "UNLEARNABLE: %.0f%% of tail entities have zero BK connections. "
+                "Tail entities appear only in the target relation (leaf nodes). "
+                "NeuralLP / GRAIL cannot reason about them. "
+                "Run --rank-relations to find better targets.",
+                scores["tail_bk_coverage"] * 100,
+            )
+        elif scores["tail_bk_coverage"] < 0.5:
+            logger.warning(
+                "LOW LEARNABILITY: only %.0f%% of tail entities have BK connections "
+                "(tail_bk_coverage=%.3f). Consider a different target relation.",
+                scores["tail_bk_coverage"] * 100, scores["tail_bk_coverage"],
+            )
+        if scores["path2_coverage"] < 0.05 and scores["tail_bk_coverage"] > 0.5:
+            logger.warning(
+                "Only %.1f%% of positive pairs are connected via a 2-hop BK path. "
+                "Rule learning may find no useful chains.",
+                scores["path2_coverage"] * 100,
+            )
+        if scores["learnability"] >= 0.5:
+            logger.info(
+                "Learnability check passed: learnability=%.3f  "
+                "tail_bk_coverage=%.3f  path2=%.3f",
+                scores["learnability"], scores["tail_bk_coverage"],
+                scores["path2_coverage"],
+            )
+
+    def _parse_llm_modes(self, text: str) -> List[str]:
+        lines: List[str] = []
+        for raw in text.splitlines():
+            s = raw.strip()
+            if not s or s.startswith("#"):
+                continue
+            if s.startswith(":- modeh") or s.startswith(":- modeb") or s.startswith(":- determination"):
+                if not s.endswith("."):
+                    s += "."
+                lines.append(s)
+        return lines
+
+    def _generate_llm_modes(self, split: Dict, target_name: str) -> Optional[List[str]]:
+        if self.llm_config is None:
+            return None
+        try:
+            from grail.llm import LLMClient
+        except Exception as e:
+            logger.warning(f"LLM mode generation unavailable: {e}")
+            return None
+
+        prompt_path = Path(self.llm_mode_prompt) if self.llm_mode_prompt else None
+        if prompt_path is None or not prompt_path.exists():
+            logger.warning(f"LLM mode prompt template not found: {self.llm_mode_prompt}")
+            return None
+
+        rel_counts: Dict[int, int] = {}
+        for _h, r, _t in split["bk"]:
+            rel_counts[r] = rel_counts.get(r, 0) + 1
+        rel_summary = self._build_relation_summary(split)
+        target_raw = self.target_relation
+        prompt = prompt_path.read_text().format(
+            dataset_name=self.dataset_name,
+            target_raw=target_raw,
+            target_sanitized=target_name,
+            num_entities=len(self._entity_names),
+            num_relations=len(self._relation_names),
+            relation_summary=rel_summary,
+            max_mode_relations=self.max_mode_relations if self.max_mode_relations is not None else "unlimited",
+            min_mode_support=self.min_mode_support,
+        )
+
+        client = LLMClient(self.llm_config, prompt_log_dir=self.llm_prompt_log_dir)
+        try:
+            response = client.generate_text(
+                prompt,
+                max_tokens=1200,
+                prompt_label="pykeen_modes",
+                prompt_meta={
+                    "dataset": self.dataset_name,
+                    "target_relation": target_raw,
+                },
+            )
+        except Exception as e:
+            logger.warning(f"LLM mode generation failed: {e}")
+            return None
+
+        raw_lines = self._parse_llm_modes(response)
+        if not raw_lines:
+            logger.warning("LLM mode generation returned no usable mode lines")
+            return None
+
+        rel_name_re = re.compile(r"\((?:[^,]*,)?\s*([a-z][a-zA-Z0-9_]*)\s*\(")
+        selected: List[str] = []
+        seen = set()
+        for line in raw_lines:
+            if "modeb" not in line and "determination" not in line:
+                continue
+            m = rel_name_re.search(line)
+            if not m:
+                continue
+            name = m.group(1)
+            if name in seen:
+                continue
+            seen.add(name)
+            selected.append(name)
+
+        allowed = {
+            self._relation_names[r_id]
+            for r_id, c in rel_counts.items()
+            if c >= self.min_mode_support
+        }
+        selected = [r for r in selected if r in allowed]
+        if not selected:
+            logger.warning("LLM mode selection did not match any BK relations")
+            return None
+        if self.max_mode_relations is not None:
+            selected = selected[: self.max_mode_relations]
+
+        modes_lines = [f":- modeh(*, {target_name}(+entity,+entity))."]
+        for rname in selected:
+            modes_lines.append(f":- modeb(1, {rname}(+entity,-entity)).")
+            modes_lines.append(f":- modeb(1, {rname}(-entity,+entity)).")
+        modes_lines.append("")
+        modes_lines.append(f":- determination({target_name}/2,{target_name}/2).")
+        for rname in selected:
+            modes_lines.append(f":- determination({target_name}/2,{rname}/2).")
+        return modes_lines
 
     def _write_split(self, out_dir: Path, split: Dict) -> None:
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -399,18 +927,34 @@ class PyKEENAdapter:
             + "\n"
         )
 
-        # Build a modes file listing every BK relation (+ target as head).
-        bk_relations: Set[int] = {r for _h, r, _t in split["bk"]}
-        modes_lines = [f":- modeh(*, {target_name}(+entity,+entity))."]
-        for r_id in sorted(bk_relations):
-            rname = self._relation_names[r_id]
-            modes_lines.append(f":- modeb(*, {rname}(+entity,-entity)).")
-            modes_lines.append(f":- modeb(*, {rname}(-entity,+entity)).")
-        modes_lines.append("")
-        modes_lines.append(f":- determination({target_name}/2,{target_name}/2).")
-        for r_id in sorted(bk_relations):
-            rname = self._relation_names[r_id]
-            modes_lines.append(f":- determination({target_name}/2,{rname}/2).")
+        # Build a modes file listing BK relations (+ target as head).
+        modes_lines: List[str]
+        if self._llm_modes is None and self.llm_config is not None:
+            self._llm_modes = self._generate_llm_modes(split, target_name)
+
+        if self._llm_modes:
+            modes_lines = self._llm_modes
+        else:
+            rel_counts: Dict[int, int] = {}
+            for _h, r, _t in split["bk"]:
+                rel_counts[r] = rel_counts.get(r, 0) + 1
+            rel_ids = [
+                r for r, c in sorted(rel_counts.items(), key=lambda kv: -kv[1])
+                if c >= self.min_mode_support
+            ]
+            if self.max_mode_relations is not None:
+                rel_ids = rel_ids[: self.max_mode_relations]
+
+            modes_lines = [f":- modeh(*, {target_name}(+entity,+entity))."]
+            for r_id in rel_ids:
+                rname = self._relation_names[r_id]
+                modes_lines.append(f":- modeb(1, {rname}(+entity,-entity)).")
+                modes_lines.append(f":- modeb(1, {rname}(-entity,+entity)).")
+            modes_lines.append("")
+            modes_lines.append(f":- determination({target_name}/2,{target_name}/2).")
+            for r_id in rel_ids:
+                rname = self._relation_names[r_id]
+                modes_lines.append(f":- determination({target_name}/2,{rname}/2).")
         (out_dir / "modes.pl").write_text("\n".join(modes_lines) + "\n")
 
     # ------------------------------------------------------------------
@@ -434,9 +978,25 @@ class PyKEENAdapter:
 
         rng = random.Random(self.seed)
 
+        # Learnability pre-flight — warn before writing any files
+        logger.info("Checking learnability of target relation '%s'…",
+                    self._relation_names[self._target_rel_id])
+        scores = self.score_relation(self._target_rel_id)
+        logger.info(
+            "  n_pos=%d  head_bk_cov=%.2f  tail_bk_cov=%.2f  "
+            "path2_cov=%.2f  learnability=%.3f",
+            scores["n_pos"], scores["head_bk_coverage"],
+            scores["tail_bk_coverage"], scores["path2_coverage"],
+            scores["learnability"],
+        )
+        self._warn_if_unlearnable(scores)
+
+        # Build typed tail pool once — shared across train and test splits
+        tail_pool = self._build_tail_pool()
+
         stats: Dict[str, Dict[str, int]] = {}
         for split_name, out_subdir in [("train", "train"), ("test", "test")]:
-            split = self._build_split(split_name, rng)
+            split = self._build_split(split_name, rng, tail_pool)
             self._write_split(out_root / out_subdir, split)
             stats[split_name] = {
                 "bk": len(split["bk"]),
@@ -497,40 +1057,32 @@ def write_config_yaml(
     out_root: Path,
     target_sanitized: str,
 ) -> None:
-    """Emit a minimal GRAIL YAML config pointing at the materialized dataset."""
+    """Emit a GRAIL YAML config pointing at the materialized dataset."""
+    import yaml
+
     rel_root = out_root.as_posix()
-    text = f"""# Auto-generated GRAIL config for PyKEEN dataset: {dataset_name}
-# Produced by scripts/prepare_pykeen_dataset.py
+    default_path = Path("configs") / "default_pykeen.yaml"
+    if default_path.exists():
+        base = yaml.safe_load(default_path.read_text()) or {}
+    else:
+        base = {}
 
-data:
-  name: {dataset_name.lower()}
-  target: "{target_sanitized}(A,B)"
-  train_dir: {rel_root}/train
-  test_dir:  {rel_root}/test
-  desc_file: {rel_root}/desc.txt
-  model_dir: {rel_root}/model
+    base.setdefault("data", {})
+    base["data"].update({
+        "name": dataset_name.lower(),
+        "target": f"{target_sanitized}(A,B)",
+        "train_dir": f"{rel_root}/train",
+        "test_dir": f"{rel_root}/test",
+        "desc_file": f"{rel_root}/desc.txt",
+        "model_dir": f"{rel_root}/model",
+    })
+    base.setdefault("boosting", {})
+    base.setdefault("llm", {})
+    base.setdefault("experiment", {})
+    base["experiment"].setdefault("seed", 42)
+    base["experiment"].setdefault("output_dir", "results")
+    base["experiment"].setdefault("eval_every", 1)
 
-boosting:
-  learning_rate: 0.1
-  max_iterations: 20
-  n_candidates: 5
-  sample_size: 16
-  max_retries: 3
-  init_log_odds: true
-  allow_duplicates: false
-  sampling_strategy: residual
-
-llm:
-  provider: gemini
-  model: gemini-2.5-flash
-  temperature: 0.7
-  api_key_file: key.txt
-  prompt_template_file: prompt_template.txt
-
-experiment:
-  seed: 42
-  output_dir: results
-  eval_every: 1
-"""
     config_path.parent.mkdir(parents=True, exist_ok=True)
-    config_path.write_text(text)
+    with open(config_path, "w") as f:
+        yaml.dump(base, f, default_flow_style=False, sort_keys=False)

@@ -30,6 +30,9 @@ where `F_0 = log(n+ / n-)` is the log-odds prior and `η` is the learning rate.
 - [Setup](#setup)
 - [Datasets](#datasets)
 - [Running GRAIL](#running-grail)
+- [Running Experiments](#running-experiments)
+- [Library Generation](#library-generation)
+- [PyKEEN Adapter](#pykeen-adapter)
 - [Baselines](#baselines)
 - [Results](#results)
 - [Configuration Reference](#configuration-reference)
@@ -48,6 +51,8 @@ LLM-guided-rule-learning/
 │   ├── evaluator.py      # Prolog rule evaluation, leaf weight computation
 │   ├── llm.py            # LLM client (Gemini / OpenAI) with structured output
 │   ├── metrics.py        # AUC-ROC, AUC-PR, log-loss
+│   ├── library.py        # Auxiliary predicate generation + validation
+│   ├── pykeen_adapter.py # PyKEEN dataset materialization helper
 │   └── config.py         # YAML config schema (Pydantic)
 ├── baselines/
 │   ├── aleph_ilp.py      # Classical ILP: sequential covering + F1 beam search
@@ -61,7 +66,11 @@ LLM-guided-rule-learning/
 │   ├── train.py          # GRAIL training loop
 │   ├── evaluate.py       # Evaluation on test set
 │   ├── run_baseline.py   # Unified baseline runner
-│   └── setup_dataset.py  # Bottom clause pre-computation
+│   ├── run_experiments.py  # Batch experiment runner
+│   ├── summarize_results.py # Aggregate experiment outputs
+│   ├── generate_library.py  # Auxiliary predicate generation
+│   ├── prepare_pykeen_dataset.py # PyKEEN → Prolog materialization
+│   └── setup_dataset.py    # Bottom clause pre-computation
 ├── configs/
 │   ├── kinship.yaml
 │   ├── imdb.yaml
@@ -78,7 +87,8 @@ LLM-guided-rule-learning/
 │   └── <dataset>/<method>.json
 ├── tests/
 │   └── test_all.py       # Pytest suite (47 tests)
-└── prompt_template.txt   # LLM prompt template
+├── prompt_template.txt   # LLM prompt template
+└── lib_prompt_template.txt  # Library-generation prompt template
 ```
 
 ---
@@ -103,13 +113,17 @@ brew install swi-prolog
 
 ### API Key
 
-Create `key.txt` in the project root containing your Gemini API key:
+Create `key.txt` in the project root containing your API key(s).
+The loader supports multi-key files like:
 
 ```
-AIzaSy...your-key-here...
+GEMINI_API_KEY=AIza...
+OPENAI_API_KEY=sk-...
+ANTHROPIC_API_KEY=sk-ant...
 ```
 
-OpenAI is also supported; set `provider: openai` and `model: gpt-4o` in the config.
+OpenAI and Anthropic are also supported; set `provider: openai|anthropic` and
+the `model` in the config.
 
 ### Data structure
 
@@ -232,8 +246,8 @@ This generates `data/mutagen/model/pos_bc.json` and `neg_bc.json` — structured
 ### Step 2: Train
 
 ```bash
-# Train for 30 iterations with inline test evaluation
-python scripts/train.py --config configs/mutagen.yaml --iterations 30 --eval
+# Train for 10 iterations with inline test evaluation
+python scripts/train.py --config configs/mutagen.yaml --iterations 10 --eval
 
 # Resume from checkpoint
 python scripts/train.py --config configs/mutagen.yaml --resume
@@ -243,6 +257,7 @@ python scripts/train.py --config configs/mutagen.yaml --lr 0.05
 ```
 
 Progress is checkpointed to `data/<dataset>/model/rules.json` after each successful iteration.
+Each run also writes `results/<dataset>/config_used.yaml` for reproducibility.
 
 ### Step 3: Evaluate
 
@@ -251,6 +266,88 @@ python scripts/evaluate.py --config configs/mutagen.yaml
 ```
 
 Writes results to `results/<dataset>/grail.json`.
+
+---
+
+## Running Experiments
+
+Batch runner for full experiment matrices with per-trial outputs:
+
+```bash
+# Run all domains/baselines for 5 trials (default)
+python scripts/run_experiments.py
+
+# Specific domains + methods
+python scripts/run_experiments.py --domains mutagen kinship --baselines grail neurallp
+
+# Parallel trials (default: min(4, CPU count)); use 1 for serial
+python scripts/run_experiments.py --jobs 4
+
+# Skip setup/library when already generated
+python scripts/run_experiments.py --skip-setup --skip-library
+```
+
+Per-trial output layout:
+```
+experiment_results/<domain>/<method>/trial_<seed>/
+├── config_patched.yaml
+├── trial_summary.json
+├── console.log              # full stdout/stderr for the trial
+├── rules.json               # collected rules (if produced)
+├── rules_detail.json        # baseline-specific rule dumps
+├── llm_prompts/             # exact LLM prompts (if enabled)
+└── model/                   # per-trial model dir (GRAIL checkpoints)
+```
+
+The runner writes `experiment_results/experiment_manifest.json` and can be summarized via:
+```bash
+python scripts/summarize_results.py --input experiment_results
+```
+
+---
+
+## Library Generation
+
+Auxiliary predicates expand the hypothesis space (optional). Each predicate is
+validated for Prolog syntax and runtime executability before being saved.
+
+```bash
+# Generate library once per dataset (uses llm.library_prompt_template_file)
+python scripts/generate_library.py --config configs/mutagen.yaml
+
+# Skip runtime grounding checks (faster, less safe)
+python scripts/generate_library.py --config configs/mutagen.yaml --no-runtime-check
+```
+
+Outputs:
+- `data/<dataset>/model/lib.json`
+- `data/<dataset>/model/lib.pl`
+
+GRAIL will load these automatically unless `--no-library` is passed.
+
+---
+
+## PyKEEN Adapter
+
+Materialize PyKEEN KG datasets into the Prolog format used by GRAIL:
+
+```bash
+# List relations for a dataset
+python scripts/prepare_pykeen_dataset.py --dataset Nations --list-relations
+
+# Build a dataset for a specific target relation
+python scripts/prepare_pykeen_dataset.py \
+  --dataset Nations --target-relation commonbloc0
+
+# Restrict background knowledge to a 2-hop subgraph
+python scripts/prepare_pykeen_dataset.py \
+  --dataset FB15k237 \
+  --target-relation /people/person/nationality \
+  --max-bk-triples 50000 --subgraph-hops 2
+```
+
+This writes `data/<dataset>_<target>/` plus an auto-generated config under `configs/`.
+Run `scripts/setup_dataset.py` and `scripts/train.py` on that config as usual.
 
 ---
 
@@ -295,7 +392,7 @@ Gradient boosting over first-order logic with exhaustive beam search — no LLM 
 **Options:**
 ```bash
 python scripts/run_baseline.py --config configs/kinship.yaml --baseline boostsrl \
-  --iterations 30 --beam-width 5 --max-body-literals 3
+  --iterations 10 --beam-width 5 --max-body-literals 3
 ```
 
 **Reference:** Natarajan et al. [4], Khot et al. [10].
@@ -397,7 +494,7 @@ Gradient boosting with random literal sampling instead of LLM proposals.
 
 ```bash
 python scripts/run_baseline.py --config configs/mutagen.yaml --baseline random_boost \
-  --iterations 30
+  --iterations 10
 ```
 
 ---
@@ -432,7 +529,7 @@ data:
 
 boosting:
   learning_rate: 0.1        # η — shrinkage applied to each rule's contribution
-  max_iterations: 15        # Maximum boosting iterations T
+  max_iterations: 10        # Maximum boosting iterations T
   n_candidates: 5           # Rules requested from LLM per iteration
   sample_size: 8            # Bottom clauses shown to LLM (split pos/neg)
   max_retries: 3            # Retries per iteration if no valid rule found
@@ -446,6 +543,7 @@ llm:
   temperature: 0.7
   api_key_file: key.txt     # Path to API key file
   prompt_template_file: prompt_template.txt
+  library_prompt_template_file: lib_prompt_template.txt
 
 experiment:
   seed: 42
@@ -457,7 +555,7 @@ experiment:
 
 ## Testing
 
-A pytest suite with 47 tests covers all core components:
+A pytest suite covers all core components:
 
 ```bash
 # Run all tests
@@ -511,6 +609,19 @@ NeuralLP [12] was originally designed for knowledge graph link prediction. Adapt
 - Chain scores binarised (`S > 0`) to avoid coverage-count normalisation artefacts.
 - Softmax attention replaced with unconstrained logistic regression weights for better gradient flow.
 - Derived predicates materialised via Prolog before matrix construction.
+
+---
+
+## LLM Prompt Logging
+
+All LLM calls now persist the exact prompt text for later review:
+
+- GRAIL + LLM baselines: `results/<dataset>/llm_prompts/` when run via
+  `scripts/train.py` or `scripts/run_baseline.py`.
+- Batch runner: `experiment_results/<domain>/<method>/trial_<seed>/llm_prompts/`.
+- Library generation: `data/<dataset>/model/llm_prompts/`.
+
+Each file includes a small header with timestamp, provider/model, and prompt size.
 
 ---
 
