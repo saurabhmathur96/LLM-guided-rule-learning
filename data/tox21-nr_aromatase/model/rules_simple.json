@@ -1,0 +1,14 @@
+[
+  {
+    "rule": "nr_aromatase(A) :- is_aromatic(A), ring_count_geq(A, 3), has_fused_rings(A)",
+    "explanation": "This rule covers molecules with at least three fused rings, including an aromatic system.",
+    "w0": -0.3306828811973807,
+    "w1": -0.1569767441860465
+  },
+  {
+    "rule": "nr_aromatase(A) :- is_aromatic(A), ring_count_geq(A, 2), has_ring_size(A, 6)",
+    "explanation": "This rule covers molecules with at least two rings, including an aromatic system and a 6-membered ring.",
+    "w0": -0.314283145805605,
+    "w1": -0.08903381559707645
+  }
+]

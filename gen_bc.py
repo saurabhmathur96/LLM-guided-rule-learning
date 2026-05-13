@@ -121,7 +121,7 @@ def _split_top_level(s: str) -> List[str]:
 # Main driver
 # ---------------------------------------------------------------------------
 
-def get_bottom_clauses(background, positives, negatives ) -> List[Dict]:
+def get_bottom_clauses(background, positives, negatives, max_clauses=1000) -> List[Dict]:
     
     examples = parse_positive_examples(positives)
     # print(f"Positive examples ({len(examples)}): {examples}\n")
@@ -147,6 +147,8 @@ def get_bottom_clauses(background, positives, negatives ) -> List[Dict]:
             parsed['index']   = idx
             parsed['example'] = term
             results.append(parsed)
+            if len(results) > max_clauses:
+                break
 
         return results
     finally:
@@ -173,7 +175,7 @@ if __name__ == '__main__':
 
     background, positives, negatives = bg_path.read_text(), pos_path.read_text(), neg_path.read_text()
     keys = ["example", "head", "body"]
-    import json 
+    import json, random
     with open(op_path, 'w') as f:
         
         json.dump([

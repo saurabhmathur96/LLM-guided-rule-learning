@@ -25,7 +25,7 @@ def learn_rules(background_modes, background, positives, negatives) -> list[dict
         query = "induce, with_output_to(string(S), show(theory))"
         
         rules = []
-        for sol in prolog.query(query):
+        for sol in prolog.query(query, maxresult=10):
             raw = sol['S']
             theory_text = raw.decode() if isinstance(raw, bytes) else raw
             # print (repr(theory_text))
@@ -44,12 +44,14 @@ def learn_rules(background_modes, background, positives, negatives) -> list[dict
                 
                
                 rules.append(parsed)
+                if len(rules) > 10:
+                    break
         
         results = []
         for each in rules:
-            pred_mask = np.array(eval.evaluate_rule(each, examples)).astype(int)        
-            weights = compute_optimal_weights(target, pred_mask)
-            results.append({ "rule": each, **weights})
+            pred_mask = np.array(eval.apply_rule(each, examples)).astype(int)        
+            w0, w1 = compute_optimal_weights(target, pred_mask)
+            results.append({ "rule": each, "w0": w0, "w1": w1})
 
         return results
     finally:
@@ -57,14 +59,27 @@ def learn_rules(background_modes, background, positives, negatives) -> list[dict
             os.unlink(kb_path)
 
 if __name__ == '__main__':
-    if len(sys.argv) != 6:
-        print(f"Usage: python {sys.argv[0]} <backgroundmodes> <background> <pos> <neg> <output_json>")
-        sys.exit(1)
-    
-    bgmodes_path, bg_path, pos_path, neg_path, op_path = [Path(each) for each in sys.argv[1:]]
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("dataset_name")
 
-    background_modes = bgmodes_path.read_text()
-    background = parse_facts(bg_path.read_text())
+    args = parser.parse_args()
+    base_path = Path("data") / args.dataset_name
+
+    # read config
+    config = json.loads((base_path / "config.json").read_text())
+    target_predicate = config["target"]
+
+    # load bottom clauses
+    model_path = base_path / "model"
+    pos_path = base_path / "train" / "pos.pl"
+    neg_path = base_path / "train" / "neg.pl"
+    bk_path = base_path / "train" / "bk.pl"
+    bkmodes_path = model_path / "bkmodes.pl"
+    op_path = model_path / "aleph_rules.json"
+
+    background_modes = bkmodes_path.read_text()
+    background = parse_facts(bk_path.read_text())
     positives = pos_path.read_text()
     negatives = neg_path.read_text()
 

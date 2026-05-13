@@ -30,70 +30,71 @@ def capitalize_args(mode):
     capitalized_args = ', '.join(cap_arg(a) for a in args.split(','))
     return f"{predicate}({capitalized_args})"
 
-parser = argparse.ArgumentParser()
-parser.add_argument("dataset_name")
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("dataset_name")
 
-args = parser.parse_args()
-base_path = Path("data") / args.dataset_name
+    args = parser.parse_args()
+    base_path = Path("data") / args.dataset_name
 
-# read config
-config = json.loads((base_path / "config.json").read_text())
-target_predicate = config["target"]
+    # read config
+    config = json.loads((base_path / "config.json").read_text())
+    target_predicate = config["target"]
 
-# load bottom clauses
-model_path = base_path / "model"
-pos_path = base_path / "train" / "pos.pl"
-neg_path = base_path / "train" / "neg.pl"
-bk_path = base_path / "train" / "bk.pl"
+    # load bottom clauses
+    model_path = base_path / "model"
+    pos_path = base_path / "train" / "pos.pl"
+    neg_path = base_path / "train" / "neg.pl"
+    bk_path = base_path / "train" / "bk.pl"
 
-pos, neg, facts = [parse_facts(each.read_text()) for each in [pos_path, neg_path, bk_path]]
-modes_path = base_path / "train" / "modes.pl"
+    pos, neg, facts = [parse_facts(each.read_text()) for each in [pos_path, neg_path, bk_path]]
+    modes_path = base_path / "train" / "modes.pl"
 
-pattern = r':- mode[bh]\([^,]+,\s*(.+?)\)\.'
-modes = [f"{capitalize_args(each)}." for each in re.findall(pattern, modes_path.read_text())]
-print (modes)
+    pattern = r':- mode[bh]\([^,]+,\s*(.+?)\)\.'
+    modes = [f"{capitalize_args(each)}." for each in re.findall(pattern, modes_path.read_text())]
+    print (modes)
 
-bk = Background(modes=modes, number_of_clauses=1)
-db = Database()
-db.facts = [f"{each}." for each in facts[17:]]
-db.pos = [f'regressionExample({pred}, 1).' for pred in pos]
-db.pos += [f'regressionExample({pred}, 0).' for pred in neg]
-bk.number_of_clauses = 1 # number of clauses to learn each iteration
+    bk = Background(modes=modes, number_of_clauses=1)
+    db = Database()
+    db.facts = [f"{each}." for each in facts[17:]]
+    db.pos = [f'regressionExample({pred}, 1).' for pred in pos]
+    db.pos += [f'regressionExample({pred}, 0).' for pred in neg]
+    bk.number_of_clauses = 1 # number of clauses to learn each iteration
 
-model = BoostedRDNRegressor(
-    bk, target_predicate[:target_predicate.index('(')], n_estimators=20, node_size=4, max_tree_depth=1
-)
-model.fit(db)
+    model = BoostedRDNRegressor(
+        bk, target_predicate[:target_predicate.index('(')], n_estimators=20, node_size=4, max_tree_depth=1
+    )
+    model.fit(db)
 
-model.to_json(model_path / "srlearn.json")
-model_data = json.loads((model_path / "srlearn.json").read_text())
-rule_texts = [each[each.index('\n\n\n')+3:].strip() for each in model_data[2]]
-result = []
-for rule_text in rule_texts:
-    first, second =  rule_text.split('\n')
-    head, body, *_ = (re.split(r'\s*:-\s*', first))
+    model.to_json(model_path / "srlearn.json")
+    model_data = json.loads((model_path / "srlearn.json").read_text())
+    rule_texts = [each[each.index('\n\n\n')+3:].strip() for each in model_data[2]]
+    result = []
+    for rule_text in rule_texts:
+        first, second =  rule_text.split('\n')
+        head, body, *_ = (re.split(r'\s*:-\s*', first))
 
-    pattern = r'[-+]?\d+\.\d+'
-    match = re.search(pattern, head)
-    assert match is not None
-    w1 = float(match.group())
-    
-    pattern = r'[-+]?\d+\.\d+'
-    match = re.search(pattern, second)
-    assert match is not None
-    w0 = float(match.group())
-    
-    body = body[body.index('*/')+2:]
-    body = body.replace(', !).', '.')
-    body = body.replace(')).', ').')
-    body = body.rstrip('.')
-    # body = body.replace(').', '.')
-    print (f"{w0:.2f}", f"{w1:.2f}", body)
-    result.append({
-        "w0": w0,
-        "w1": w1,
-        "rule": f"{config['target']} :- {body}" 
-    })
-    
-    print ('-'*80)
-(model_path / "srlearn.json").write_text(json.dumps(result))
+        pattern = r'[-+]?\d+\.\d+'
+        match = re.search(pattern, head)
+        assert match is not None
+        w1 = float(match.group())
+        
+        pattern = r'[-+]?\d+\.\d+'
+        match = re.search(pattern, second)
+        assert match is not None
+        w0 = float(match.group())
+        
+        body = body[body.index('*/')+2:]
+        body = body.replace(', !).', '.')
+        body = body.replace(')).', ').')
+        body = body.rstrip('.')
+        # body = body.replace(').', '.')
+        print (f"{w0:.2f}", f"{w1:.2f}", body)
+        result.append({
+            "w0": w0,
+            "w1": w1,
+            "rule": f"{config['target']} :- {body}" 
+        })
+        
+        print ('-'*80)
+    (model_path / "srlearn.json").write_text(json.dumps(result))

@@ -77,8 +77,12 @@ def compute_optimal_leaf_values(
     covered     = binary_predictions == 1
     not_covered = ~covered
 
-    w_true  = residuals[covered].mean()     
-    w_false = residuals[not_covered].mean() 
+    w_true  = 0 
+    if len(residuals[covered]) > 0:
+        w_true = residuals[covered].mean()     
+    w_false = 0
+    if len(residuals[not_covered]) > 0:
+        w_false = residuals[not_covered].mean() 
 
     return w_false, w_true
 
@@ -94,7 +98,7 @@ def find_best_rule(candidates, evaluator, examples, target, prev_prob=None):
 
     for item in candidates:
         try:
-            print (item["rule"])
+            # print (item["rule"])
             pred_mask = evaluator.apply_rule(item["rule"], examples)
 
             weights = compute_optimal_leaf_values(residuals, pred_mask)

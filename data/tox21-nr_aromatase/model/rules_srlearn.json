@@ -1,0 +1,56 @@
+[
+  {
+    "rule": "nr_aromatase(A) :- has_fused_rings(A), has_ring_size(A, 6), ring_count_geq(A, 2)",
+    "explanation": "This rule identifies compounds with fused polycyclic systems that include a 6-membered ring, a common structural characteristic in many inhibitors.",
+    "w0": -0.34049079754601225,
+    "w1": -0.1806083650190114
+  },
+  {
+    "rule": "nr_aromatase(A) :- is_aromatic(A), ring_count_geq(A, 3)",
+    "explanation": "This rule covers molecules characterized by the presence of aromaticity and a minimum of three rings.",
+    "w0": -0.27517993737482443,
+    "w1": -0.0531074394506347
+  },
+  {
+    "rule": "nr_aromatase(A) :- has_phenol(A), ring_count_geq(A, 2)",
+    "explanation": "This rule targets molecules possessing a phenol group that is part of a system with at least two rings.",
+    "w0": -0.18504001916503143,
+    "w1": 0.023731646990866318
+  },
+  {
+    "rule": "nr_aromatase(A) :- is_aromatic(A), has_ring_size(A, 5), rotatable_bond_count_geq(A, 3)",
+    "explanation": "This rule describes compounds that are aromatic, contain a 5-membered ring, and exhibit moderate molecular flexibility with at least three rotatable bonds.",
+    "w0": -0.16383946715746153,
+    "w1": 0.04710390942021477
+  },
+  {
+    "rule": "nr_aromatase(A) :- has_michael_acceptor(A), is_aromatic(A)",
+    "explanation": "This rule describes molecules that feature a Michael acceptor group alongside an aromatic ring system.",
+    "w0": -0.11150265355075578,
+    "w1": 0.029513506707764186
+  },
+  {
+    "rule": "nr_aromatase(A) :- has_quinone(A), ring_count_geq(A, 2)",
+    "explanation": "This rule targets molecules characterized by the presence of a quinone functional group within a system of at least two rings.",
+    "w0": -0.0883176258398262,
+    "w1": 0.46278262146756743
+  },
+  {
+    "rule": "nr_aromatase(A) :- has_atom(A, 'F'), ring_count_geq(A, 1), rotatable_bond_count_geq(A, 1)",
+    "explanation": "This rule identifies molecules containing fluorine, at least one ring, and some degree of conformational flexibility.",
+    "w0": -0.08736887814132259,
+    "w1": 0.208380617858088
+  },
+  {
+    "rule": "nr_aromatase(A) :- is_aromatic(A), has_heterocycle(A, 'N')",
+    "explanation": "This rule targets compounds that are aromatic and contain at least one nitrogen atom within a heterocyclic ring system.",
+    "w0": -0.09465203283110954,
+    "w1": 0.042145785118242664
+  },
+  {
+    "rule": "nr_aromatase(A) :- is_aromatic(A), ring_count_geq(A, 2)",
+    "explanation": "This rule targets molecules that possess aromaticity and at least two rings, a common motif in many inhibitors.",
+    "w0": -0.10843641869648835,
+    "w1": 0.05602677672168756
+  }
+]

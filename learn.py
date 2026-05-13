@@ -1,17 +1,116 @@
 import google.genai as genai
 from pathlib import Path 
-import json, random
-import sys 
+import re, json, random, math
 import numpy as np
 from sklearn.metrics import roc_auc_score
-
+from collections import Counter
 from scipy.special import expit
 from typing import List
 from pydantic import BaseModel, Field, field_validator, model_validator, ValidationError
-import json
+
+from srlearn.rdn import BoostedRDNRegressor
+from srlearn import Background
+from pathlib import Path
+from srlearn.database import Database
 
 EPSILON = 1e-5 # relative change in AUC-ROC must be greater than this value for a new rule to be kept
 
+
+def summarize_bottom_clauses(pos_examples: dict, neg_examples: dict) -> str:
+    def extract_features(body: list) -> set:
+        features = set()
+        for literal in body:
+            pred = literal.split("(")[0]
+            # args = literal.split("(")[1].rstrip(")").split(",")
+            # a, b = args[0].strip(), args[1].strip()
+            # keep A and B as-is, anonymize everything else
+            # a = a if a in ("A", "B") else "_"
+            # b = b if b in ("A", "B") else "_"
+            # features.add(f"{pred}({a},{b})")
+            features.add(pred)
+        return features # features
+
+
+    def get_feature_sets(examples: dict) -> list[set]:
+        return [extract_features(ex["body"]) for ex in examples]
+    
+    def get_common_features(feature_sets: list[set], threshold: float = 0.5) -> set:
+        counts = Counter()
+        for fs in feature_sets:
+            counts.update(fs)
+        min_count = max(1, int(threshold * len(feature_sets)))
+        return {f for f, c in counts.items() if c >= min_count}
+
+    pos_features = get_feature_sets(pos_examples)
+    neg_features = get_feature_sets(neg_examples)
+
+    pos_common = get_common_features(pos_features)
+    neg_common = get_common_features(neg_features)
+
+    pos_only = sorted(pos_common - neg_common)
+    neg_only = sorted(neg_common - pos_common)
+    shared   = sorted(pos_common & neg_common)
+
+    def to_rule(features, head="drug_sideeffect(A, B)"):
+        if not features:
+            return f"% (none)"
+        body = ",\n    ".join(features)
+        return f"{head} :-\n    {body}."
+
+    lines = [
+        "% Patterns common to POSITIVE examples only (most discriminative):",
+        to_rule(pos_only),
+        "\n% Patterns common to NEGATIVE examples only:",
+        to_rule(neg_only),
+        "\n% Patterns shared by both (least discriminative):",
+        to_rule(shared),
+    ]
+    return "\n".join(lines)
+
+
+def summarize_gradient_srlearn(queries: list, residuals: list, facts: list, modes: list):
+    bk = Background(modes=modes, number_of_clauses=1)
+    db = Database()
+    db.facts = [f"{each}." for each in facts[17:]]
+    db.pos = [f'regressionExample({query}, {residual}).' for query, residual in zip(queries, residuals)]
+    
+    bk.number_of_clauses = 1 # number of clauses to learn each iteration
+
+    model = BoostedRDNRegressor(
+        bk, target_predicate[:target_predicate.index('(')], n_estimators=5, node_size=4, max_tree_depth=1
+    )
+    model.fit(db)
+    model.to_json("temp.srlearn.json")
+    model_data = json.loads(Path("temp.srlearn.json").read_text())
+    rule_texts = [each[each.index('\n\n\n')+3:].strip() for each in model_data[2]]
+    result = []
+    for rule_text in rule_texts:
+        first, second =  rule_text.split('\n')
+        head, body, *_ = (re.split(r'\s*:-\s*', first))
+
+        pattern = r'[-+]?\d+\.\d+'
+        match = re.search(pattern, head)
+        assert match is not None
+        w1 = float(match.group())
+        
+        pattern = r'[-+]?\d+\.\d+'
+        match = re.search(pattern, second)
+        assert match is not None
+        w0 = float(match.group())
+        
+        body = body[body.index('*/')+2:]
+        body = body.replace(', !).', '.')
+        body = body.replace(')).', ').')
+        body = body.rstrip('.')
+        
+        # print (f"{w0:.2f}", f"{w1:.2f}", body)
+        result.append({
+            "w0": round(w0, 2),
+            "w1": round(w1, 2),
+            "rule": f"{config['target']} :- {body}" 
+        })
+
+    return json.dumps(result, indent=2)
 
 class PrologRule(BaseModel):
     """
@@ -59,6 +158,7 @@ if __name__ == "__main__":
     pos_bc_path = model_path / "pos_bc.json"
     neg_bc_path = model_path / "neg_bc.json"
     pos_bc, neg_bc = json.loads(pos_bc_path.read_text()), json.loads(neg_bc_path.read_text())
+
     target_labels = np.concatenate([np.ones(len(pos_bc)), np.zeros(len(neg_bc))])
     bc = pos_bc + neg_bc
 
@@ -103,6 +203,18 @@ if __name__ == "__main__":
     pos_sample = np.random.choice(bc, size=sample_size // 2, replace=False, p=softmax(residual))
     neg_sample = np.random.choice(bc, size=sample_size // 2, replace=False, p=softmax(-residual))
 
+    # examples_text = summarize_bottom_clauses(pos_sample, neg_sample)
+    # print (examples_text)
+
+    from baseline_srlearn import capitalize_args
+    modes_path = base_path / "train" / "modes.pl"
+    pattern = r':- mode[bh]\([^,]+,\s*(.+?)\)\.'
+    modes = [f"{capitalize_args(each)}." for each in re.findall(pattern, modes_path.read_text())]
+    
+    gradient_text = summarize_gradient_srlearn(examples, residual, facts, modes)
+    print (gradient_text)
+
+
     # assemble prompt
     desc = (base_path / "desc.txt").read_text()
     prompt = TEMPLATE.format(
@@ -110,8 +222,10 @@ if __name__ == "__main__":
         existing_rules=existing_rules_text,
         library=library_text,
         desc=desc,
-        pos=json.dumps(pos_sample.tolist(), indent=2), # '\n- '.join([','.join(each["body"]) for each in pos_sample]),
-        neg=json.dumps(neg_sample.tolist(), indent=2) # '\n- '.join([','.join(each["body"]) for each in neg_sample])
+        gradient=gradient_text,
+        # gradient=gradient_text,
+        pos=json.dumps(pos_sample.tolist(), indent=2),
+        neg=json.dumps(neg_sample.tolist(), indent=2)
     )
 
     try:
@@ -133,6 +247,8 @@ if __name__ == "__main__":
             }
             for each in kb.rules
         ]
+        for each in candidates:
+            print (each["rule"])
         best_rule, best_weights, min_error = find_best_rule(candidates, evaluator, examples, target_labels, prev_prob=prev_prob)
         if best_rule is None:
             print ("No rules learned. Retry.")

@@ -1,0 +1,32 @@
+[
+  {
+    "rule": "samebib(A, B) :- num_common_authors(A, B, N_auth), N_auth > 0, has_same_venue(A, B)",
+    "explanation": "Two papers are the same if they share at least one author entity and are published in the exact same venue entity.",
+    "w0": 0.04387879296596298,
+    "w1": 0.45900550389068134
+  },
+  {
+    "rule": "samebib(A, B) :- title(A, T), title(B, T), has_common_author_word_across_papers(A, B)",
+    "explanation": "Two papers are the same if they share the exact same title entity and their authors' names, though potentially distinct entities, share a common word, combining exact title match with a fuzzy author connection.",
+    "w0": -0.12033308336208313,
+    "w1": 0.46945502218576085
+  },
+  {
+    "rule": "samebib(A, B) :- num_common_title_words(A, B, NT), NT >= 3, has_common_author_word_across_papers(A, B), venue(A, V1), venue(B, V2), haswordvenue(V1, W), haswordvenue(V2, W)",
+    "explanation": "Two papers are the same if their titles share at least three distinct words, their distinct authors share at least one word, and their venues share at least one word.",
+    "w0": -0.08593370898383905,
+    "w1": 0.31348447945711844
+  },
+  {
+    "rule": "samebib(A, B) :- author_jaccard_similarity(A, B, J), J >= 0.5, num_common_title_words(A, B, NT), NT >= 2",
+    "explanation": "Two papers are the same if their authors have a Jaccard similarity of at least 0.5 and their titles share at least two distinct words.",
+    "w0": -0.019547117850486618,
+    "w1": 0.18457242089772738
+  },
+  {
+    "rule": "samebib(A, B) :- author(A, X), author(B, X), title(A, T), title(B, T)",
+    "explanation": "Two papers are the same if they share the exact same author entity and the exact same title entity.",
+    "w0": -0.05483025030547367,
+    "w1": 0.4358219152608318
+  }
+]
