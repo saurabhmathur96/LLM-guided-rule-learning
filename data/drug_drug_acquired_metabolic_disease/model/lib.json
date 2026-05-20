@@ -1,0 +1,62 @@
+[
+  {
+    "predicate": "num_common_target_proteins(DrugA, DrugB, Count) :- setof(P, (drug_protein(DrugA, P), drug_protein(DrugB, P)), Proteins), length(Proteins, Count).",
+    "signature": "num_common_target_proteins/3",
+    "output_arguments": "DrugA: input drug; DrugB: input drug; Count: number of proteins commonly targeted by both drugs.",
+    "explanation": "This predicate counts the number of proteins that are targeted by both DrugA and DrugB, indicating shared molecular targets which may be discriminative for adverse drug interactions."
+  },
+  {
+    "predicate": "has_common_target_protein(DrugA, DrugB) :- drug_protein(DrugA, P), drug_protein(DrugB, P).",
+    "signature": "has_common_target_protein/2",
+    "output_arguments": "DrugA: input drug; DrugB: input drug.",
+    "explanation": "This predicate is true if DrugA and DrugB target at least one common protein, suggesting an overlap in their molecular mechanisms that could lead to drug-drug interactions."
+  },
+  {
+    "predicate": "num_common_associated_diseases(DrugA, DrugB, Count) :- setof(D, (drug_disease(DrugA, D), drug_disease(DrugB, D)), Diseases), length(Diseases, Count).",
+    "signature": "num_common_associated_diseases/3",
+    "output_arguments": "DrugA: input drug; DrugB: input drug; Count: number of diseases commonly associated with both drugs.",
+    "explanation": "This predicate counts the number of diseases that both DrugA and DrugB are associated with, indicating shared clinical contexts which might reveal common pathways contributing to the target adverse effect."
+  },
+  {
+    "predicate": "has_common_associated_disease(DrugA, DrugB) :- drug_disease(DrugA, D), drug_disease(DrugB, D).",
+    "signature": "has_common_associated_disease/2",
+    "output_arguments": "DrugA: input drug; DrugB: input drug.",
+    "explanation": "This predicate is true if DrugA and DrugB are both associated with at least one common disease, suggesting a shared clinical context that could be relevant to drug-drug adverse effects."
+  },
+  {
+    "predicate": "num_common_side_effects(DrugA, DrugB, Count) :- setof(S, (drug_sideeffect(DrugA, S), drug_sideeffect(DrugB, S)), SideEffects), length(SideEffects, Count).",
+    "signature": "num_common_side_effects/3",
+    "output_arguments": "DrugA: input drug; DrugB: input drug; Count: number of common side effects known for both drugs.",
+    "explanation": "This predicate counts the side effects that both DrugA and DrugB are known to cause when administered alone, highlighting shared adverse effect profiles that might contribute to or exacerbate combined adverse effects."
+  },
+  {
+    "predicate": "drug_targets_protein_with_function(Drug, Function) :- drug_protein(Drug, P), protein_function(P, Function).",
+    "signature": "drug_targets_protein_with_function/2",
+    "output_arguments": "Drug: input drug; Function: the GO term associated with a protein targeted by the drug.",
+    "explanation": "This predicate is true if a drug targets a protein that is annotated with a specific Gene Ontology (GO) term, linking the drug's mechanism of action to a particular biological function."
+  },
+  {
+    "predicate": "drug_targets_protein_related_to_disease_of_other_drug(DrugA, DrugB) :- drug_protein(DrugA, P1), disease_protein(D, P1), drug_disease(DrugB, D).",
+    "signature": "drug_targets_protein_related_to_disease_of_other_drug/2",
+    "output_arguments": "DrugA: input drug; DrugB: input drug.",
+    "explanation": "This predicate is true if DrugA targets a protein that is associated with a disease, and that same disease is also associated with DrugB, suggesting an indirect link between the drugs through shared disease biology."
+  },
+  {
+    "predicate": "interacting_targets(DrugA, DrugB) :- drug_protein(DrugA, PA), drug_protein(DrugB, PB), (protein_protein_binding(PA, PB) ; protein_protein_binding(PB, PA) ; protein_protein_activation(PA, PB) ; protein_protein_activation(PB, PA) ; protein_protein_inhibition(PA, PB) ; protein_protein_inhibition(PB, PA) ; protein_protein_catalysis(PA, PB) ; protein_protein_catalysis(PB, PA) ; protein_protein_ptmod(PA, PB) ; protein_protein_ptmod(PB, PA) ; protein_protein_expression(PA, PB) ; protein_protein_expression(PB, PA) ; protein_protein_reaction(PA, PB)).",
+    "signature": "interacting_targets/2",
+    "output_arguments": "DrugA: input drug; DrugB: input drug.",
+    "explanation": "This predicate is true if DrugA targets a protein and DrugB targets another protein, and these two proteins interact in any known way (e.g., binding, activation, inhibition), indicating potential pathway cross-talk and increased risk of drug-drug interactions."
+  },
+  {
+    "predicate": "drug_targets_protein_in_disease_pathway(Drug, Disease) :- drug_protein(Drug, P), disease_protein(Disease, P).",
+    "signature": "drug_targets_protein_in_disease_pathway/2",
+    "output_arguments": "Drug: input drug; Disease: input disease.",
+    "explanation": "This predicate is true if a drug targets a protein that is associated with a given disease, directly linking the drug's mechanism to the disease's pathophysiology."
+  },
+  {
+    "predicate": "drug_targets_protein_with_common_function_with_other_drug(DrugA, DrugB) :- drug_protein(DrugA, PA), protein_function(PA, F), drug_protein(DrugB, PB), protein_function(PB, F).",
+    "signature": "drug_targets_protein_with_common_function_with_other_drug/2",
+    "output_arguments": "DrugA: input drug; DrugB: input drug.",
+    "explanation": "This predicate is true if DrugA targets a protein and DrugB targets another protein, and both proteins share at least one common biological function, suggesting potential functional redundancy or interference."
+  }
+]

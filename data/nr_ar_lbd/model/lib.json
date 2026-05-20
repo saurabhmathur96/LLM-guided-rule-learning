@@ -1,0 +1,50 @@
+[
+  {
+    "predicate": "num_atoms(Mol, Count) :- aggregate_all(count, atom(Mol, _, _, _, _), Count).",
+    "signature": "num_atoms/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the total number of atoms in Mol.",
+    "explanation": "This predicate counts the total number of atoms in a molecule, providing a basic measure of its overall size and complexity."
+  },
+  {
+    "predicate": "num_aromatic_atoms(Mol, Count) :- aggregate_all(count, (atom(Mol, _, _, _, true)), Count).",
+    "signature": "num_aromatic_atoms/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the number of aromatic atoms in Mol.",
+    "explanation": "This predicate counts atoms explicitly marked as aromatic, a crucial structural feature often involved in interactions with nuclear receptors like AR-LBD."
+  },
+  {
+    "predicate": "has_fg_amine(Mol) :- fg(Mol, _, amine).",
+    "signature": "has_fg_amine/1",
+    "output_arguments": "Mol is the molecule identifier.",
+    "explanation": "This predicate is true if the molecule Mol contains an amine functional group, which can contribute to binding affinity and specificity."
+  },
+  {
+    "predicate": "num_single_bonds(Mol, Count) :- aggregate_all(count, bond(Mol, _, _, single), Count).",
+    "signature": "num_single_bonds/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the number of single bonds in Mol.",
+    "explanation": "This predicate counts the number of single bonds, which provides insight into the molecule's saturation and flexibility."
+  },
+  {
+    "predicate": "has_six_membered_ring(Mol) :- ring(Mol, _, 6).",
+    "signature": "has_six_membered_ring/1",
+    "output_arguments": "Mol is the molecule identifier.",
+    "explanation": "This predicate is true if the molecule Mol contains at least one six-membered ring, a very common and important cyclic motif in bioactive compounds."
+  },
+  {
+    "predicate": "num_rings_total(Mol, Count) :- aggregate_all(count, ring(Mol, _, _), Count).",
+    "signature": "num_rings_total/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the total number of rings in Mol.",
+    "explanation": "This predicate counts the total number of rings, a key topological descriptor that influences molecular rigidity and scaffold properties."
+  },
+  {
+    "predicate": "num_carbon_atoms(Mol, Count) :- aggregate_all(count, atom(Mol, _, c, _, _), Count).",
+    "signature": "num_carbon_atoms/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the number of carbon atoms in Mol.",
+    "explanation": "This predicate counts the number of carbon atoms, a major component of organic molecules and a contributor to lipophilicity, which affects ADMET properties."
+  },
+  {
+    "predicate": "has_charged_atom(Mol) :- atom(Mol, _, _, Charge, _), Charge \\= 0.",
+    "signature": "has_charged_atom/1",
+    "output_arguments": "Mol is the molecule identifier.",
+    "explanation": "This predicate is true if the molecule Mol contains any atom with a non-zero formal charge, indicating potential for electrostatic interactions with the receptor."
+  }
+]

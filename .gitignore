@@ -207,3 +207,7 @@ marimo/_lsp/
 __marimo__/
 
 key.txt
+data/*/model/pos_bc.json
+data/*/model/neg_bc.json
+data/drug_drug*/train/
+data/drug_drug*/test/

@@ -1,0 +1,56 @@
+[
+  {
+    "rule": "sr_are(A)",
+    "w0": 0,
+    "w1": -1.6477388033548144,
+    "explanation": "Base rate: 16.1% of training examples are sr_are(A). All other rules correct from this prior."
+  },
+  {
+    "rule": "sr_are(A) :- has_functional_group(A, halogen).",
+    "explanation": "Molecules containing a halogen functional group are often associated with the Nrf2/ARE pathway.",
+    "w0": -0.022393811975805596,
+    "w1": 0.07344759432431638
+  },
+  {
+    "rule": "sr_are(A) :- num_aromatic_atoms(A, Count), Count > 6.",
+    "explanation": "Molecules with a higher number of aromatic atoms often possess extensive pi-systems or polycyclic structures, which can contribute to their ability to interact with and activate the Nrf2/ARE pathway.",
+    "w0": -0.042398760882330154,
+    "w1": 0.1076293435077606
+  },
+  {
+    "rule": "sr_are(A) :- has_functional_group(A, ketone).",
+    "explanation": "Molecules containing a ketone functional group are often electrophilic and can activate the Nrf2/ARE pathway by reacting with nucleophilic cysteine residues.",
+    "w0": -0.0064584735534097045,
+    "w1": 0.06616531182118135
+  },
+  {
+    "rule": "sr_are(A) :- has_functional_group(A, aromatic_oh).",
+    "explanation": "Aromatic hydroxyl groups are prone to oxidation, forming electrophilic species like quinones or quinone methides that are known activators of the Nrf2/ARE pathway.",
+    "w0": -0.014651013245822613,
+    "w1": 0.15692558782874294
+  },
+  {
+    "rule": "sr_are(A) :- num_atoms(A, Count), Count < 15, num_aromatic_atoms(A, Acount), Acount > 0.",
+    "explanation": "Molecules of moderate size (fewer than 15 atoms) with an aromatic component often possess properties suitable for interacting with biological targets and activating the Nrf2/ARE pathway.",
+    "w0": 0.010013885985815867,
+    "w1": -0.03523130304631913
+  },
+  {
+    "rule": "sr_are(A) :- num_rings(A, Count), Count > 2.",
+    "explanation": "Molecules with a higher number of ring structures (more than two) often possess greater structural complexity and rigidity, which can be advantageous for specific interactions leading to Nrf2/ARE pathway activation.",
+    "w0": -0.03125394961982122,
+    "w1": 0.12211992771294602
+  },
+  {
+    "rule": "sr_are(A) :- has_functional_group(A, allylic_oxidation_site).",
+    "explanation": "The presence of an allylic oxidation site indicates a structural feature prone to metabolic activation into electrophilic species, which are recognized Nrf2/ARE activators.",
+    "w0": -0.008681069559530933,
+    "w1": 0.07644222401790023
+  },
+  {
+    "rule": "sr_are(A) :- has_element(A, f).",
+    "explanation": "The presence of fluorine can significantly alter a molecule's electronic properties and metabolic stability, which can enhance or enable its interaction with the Nrf2/ARE pathway.",
+    "w0": -0.004434494301106431,
+    "w1": 0.05564740941657836
+  }
+]

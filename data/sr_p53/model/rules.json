@@ -1,0 +1,68 @@
+[
+  {
+    "rule": "sr_p53(A)",
+    "w0": 0,
+    "w1": -2.710020645089509,
+    "explanation": "Base rate: 6.2% of training examples are sr_p53(A). All other rules correct from this prior."
+  },
+  {
+    "rule": "sr_p53(A) :- fg(A, _, quaternary_n).",
+    "explanation": "Quaternary ammonium compounds can interact with biological systems in various ways, sometimes leading to cellular stress and activation of pathways like p53 due to their charge and potential to disrupt membrane integrity or interact with charged biomolecules.",
+    "w0": 0.001196996551083359,
+    "w1": -0.062384643779992636
+  },
+  {
+    "rule": "sr_p53(A) :- fg(A, _, aromatic_oh).",
+    "explanation": "Phenolic compounds can exhibit antioxidant or pro-oxidant properties depending on the context, and their metabolism can generate reactive species that induce cellular stress, potentially engaging the p53 pathway.",
+    "w0": -0.009153319695843976,
+    "w1": 0.09479319068958597
+  },
+  {
+    "rule": "sr_p53(A) :- num_functional_group_occurrences(A, ether, Count), Count >= 3.",
+    "explanation": "Molecules with multiple ether linkages can exhibit increased lipophilicity and membrane permeability, leading to accumulation in cells and subsequent stress responses that engage the p53 pathway.",
+    "w0": -0.004859521401532127,
+    "w1": 0.07991075465488441
+  },
+  {
+    "rule": "sr_p53(A) :- fg(A, _, aromatic_oh), fg(A, _, halogen).",
+    "explanation": "The co-occurrence of phenolic groups and halogens in a molecule can enhance reactivity and metabolic activation, leading to increased oxidative stress and potential genotoxicity, thereby triggering the p53 pathway.",
+    "w0": -0.004083153924098589,
+    "w1": 0.2736281625509973
+  },
+  {
+    "rule": "sr_p53(A) :- fg(A, _, halogen).",
+    "explanation": "The presence of a halogen atom can increase reactivity and influence metabolic pathways, potentially leading to cellular stress and p53 activation.",
+    "w0": -0.00849145408277957,
+    "w1": 0.028450568345300013
+  },
+  {
+    "rule": "sr_p53(A) :- fg(A, _, sulfonamide).",
+    "explanation": "Sulfonamide groups are often associated with various biological activities, including potential for metabolic interference or genotoxicity which could activate stress pathways like p53.",
+    "w0": 0.0010091399497750874,
+    "w1": -0.03323925052630525
+  },
+  {
+    "rule": "sr_p53(A) :- fg(A, _, carbonyl), fg(A, _, carboxylic_acid).",
+    "explanation": "The presence of both carbonyl and carboxylic acid functional groups often indicates molecules with acidic properties, which can disrupt cellular pH or interact with enzymes, potentially activating stress responses like p53.",
+    "w0": 0.0030840245047080777,
+    "w1": -0.022481006539164166
+  },
+  {
+    "rule": "sr_p53(A) :- has_aromatic_atom(A), num_atoms_of_element(A, n, Count), Count >= 3.",
+    "explanation": "The presence of multiple nitrogen atoms within an aromatic system can increase a molecule's basicity, hydrogen bonding capacity, and potential for metabolic activation, leading to cellular stress.",
+    "w0": -0.005695217705574721,
+    "w1": 0.030374418315263385
+  },
+  {
+    "rule": "sr_p53(A) :- fg(A, _, aromatic_n), fg(A, _, bicyclic).",
+    "explanation": "Molecules featuring both aromatic nitrogen and a bicyclic structure often possess increased rigidity and specific electronic properties that can lead to diverse biological interactions, including those that might induce cellular stress and activate the p53 pathway.",
+    "w0": -0.006687741846322792,
+    "w1": 0.081260660193614
+  },
+  {
+    "rule": "sr_p53(A) :- fg(A, _, bicyclic).",
+    "explanation": "The presence of a bicyclic ring system indicates a complex and rigid molecular structure, which can lead to specific interactions with biological targets and subsequently trigger cellular stress responses, including the p53 pathway.",
+    "w0": -0.017845065440065505,
+    "w1": 0.06142587106722984
+  }
+]

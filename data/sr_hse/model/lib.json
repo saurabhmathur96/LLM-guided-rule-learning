@@ -1,0 +1,50 @@
+[
+  {
+    "predicate": "num_atoms(Mol, Count) :- findall(AK, atom(Mol, AK, _, _, _), AtomKeys), length(AtomKeys, Count).",
+    "signature": "num_atoms/2",
+    "output_arguments": "Mol is the molecule, Count is the total number of atoms in Mol.",
+    "explanation": "Captures the total number of atoms, providing a measure of molecular size which can influence binding and activity."
+  },
+  {
+    "predicate": "num_element_atoms(Mol, Element, Count) :- findall(AK, atom(Mol, AK, Element, _, _), AtomKeys), length(AtomKeys, Count).",
+    "signature": "num_element_atoms/3",
+    "output_arguments": "Mol is the molecule, Element is the element symbol, Count is the number of atoms of that Element in Mol.",
+    "explanation": "Quantifies the presence of specific elemental atoms, which can be critical for functional properties and interaction sites."
+  },
+  {
+    "predicate": "has_aromatic_atom(Mol) :- atom(Mol, _, _, _, true).",
+    "signature": "has_aromatic_atom/1",
+    "output_arguments": "Mol is the molecule.",
+    "explanation": "Indicates the presence of at least one aromatic atom, a structural feature often associated with planarity, stability, and specific binding interactions."
+  },
+  {
+    "predicate": "num_rings_of_size(Mol, Size, Count) :- findall(RK, ring(Mol, RK, Size), RingKeys), length(RingKeys, Count).",
+    "signature": "num_rings_of_size/3",
+    "output_arguments": "Mol is the molecule, Size is the ring size, Count is the number of rings of that Size in Mol.",
+    "explanation": "Counts rings of a particular size, which contributes to molecular rigidity and shape, potentially affecting receptor binding."
+  },
+  {
+    "predicate": "has_functional_group(Mol, FgType) :- fg(Mol, _, FgType).",
+    "signature": "has_functional_group/2",
+    "output_arguments": "Mol is the molecule, FgType is the type of functional group.",
+    "explanation": "Determines if a molecule contains a specific functional group, which are key determinants of chemical reactivity and biological activity."
+  },
+  {
+    "predicate": "num_bonds(Mol, Count) :- findall((A1,A2), bond(Mol, A1, A2, _), Bonds), length(Bonds, Count).",
+    "signature": "num_bonds/2",
+    "output_arguments": "Mol is the molecule, Count is the total number of bonds in Mol.",
+    "explanation": "Quantifies the total number of bonds, which reflects overall molecular connectivity and can correlate with molecular weight."
+  },
+  {
+    "predicate": "num_aromatic_bonds(Mol, Count) :- findall(bond(A1,A2), (bond(Mol, A1, A2, _), atom(Mol, A1, _, _, true), atom(Mol, A2, _, _, true)), AromaticBonds), length(AromaticBonds, Count).",
+    "signature": "num_aromatic_bonds/2",
+    "output_arguments": "Mol is the molecule, Count is the number of bonds where both connected atoms are aromatic.",
+    "explanation": "Counts bonds between two aromatic atoms, indicating the extent of aromatic substructures, important for molecular stability and electronic properties."
+  },
+  {
+    "predicate": "num_ring_bonds(Mol, Count) :- findall((A1,A2), ring_bond(Mol, _, A1, A2), RingBonds), length(RingBonds, Count).",
+    "signature": "num_ring_bonds/2",
+    "output_arguments": "Mol is the molecule, Count is the total number of bonds that are part of any ring in Mol.",
+    "explanation": "Calculates the total count of bonds involved in ring structures, indicating the degree of cyclic character and potential rigidity of the molecule."
+  }
+]

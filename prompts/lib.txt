@@ -1,0 +1,34 @@
+You are given an Aleph modefile for an ILP problem.
+Identify predicates that act as bare relational joins, where the object 
+argument is an opaque intermediate entity with no direct symbolic content.
+For each such predicate, write a SWI-Prolog rule that computes a meaningful
+aggregate over the seed entities.
+
+Useful aggregates include:
+- Counts of related entities
+- Boolean flags for existence of shared intermediate entities
+- Boolean flags for existence of a specific attribute value
+
+Each predicate must:
+- Be fully evaluable from the background knowledge using SWI-Prolog
+- Use only functors appearing in the modefile or standard built-ins
+
+Domain Description: {desc}
+
+Target predicate: {target}
+
+Modes:
+{modes}
+
+Return ONLY a valid JSON object matching this schema:
+{{
+    "auxiliary_predicates": [
+        {{
+            "predicate": "full Prolog predicate definition as a string",
+            "signature": "functor/arity",
+            "output_arguments": "description of what each argument position represents",
+            "explanation": "one sentence on what relational pattern this captures
+                            and why it may be discriminative for {target}"
+        }}
+    ]
+}}

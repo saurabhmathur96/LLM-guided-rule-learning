@@ -1,0 +1,44 @@
+[
+  {
+    "predicate": "num_atoms(Mol, Count) :- findall(AtomKey, atom(Mol, AtomKey, _, _, _), AtomKeys), length(AtomKeys, Count).",
+    "signature": "num_atoms/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the total number of atoms in the molecule.",
+    "explanation": "This captures the total number of atoms, which is a fundamental molecular size descriptor and can influence overall reactivity and binding relevant to stress response pathways."
+  },
+  {
+    "predicate": "num_aromatic_atoms(Mol, Count) :- findall(AtomKey, atom(Mol, AtomKey, _, _, true), AromaticAtomKeys), length(AromaticAtomKeys, Count).",
+    "signature": "num_aromatic_atoms/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the number of aromatic atoms in the molecule.",
+    "explanation": "This counts atoms participating in aromatic systems, which often indicates planarity and specific electronic properties relevant for drug-target interactions and metabolic stability in the context of biological response."
+  },
+  {
+    "predicate": "has_element(Mol, Element) :- atom(Mol, _, Element, _, _).",
+    "signature": "has_element/2",
+    "output_arguments": "Mol is the molecule identifier, Element is the lowercase element symbol present in the molecule.",
+    "explanation": "This indicates the presence of a specific element within the molecule, which can be critical for its chemical properties and biological activity related to stress response modulation."
+  },
+  {
+    "predicate": "num_rings(Mol, Count) :- findall(RingKey, ring(Mol, RingKey, _), RingKeys), length(RingKeys, Count).",
+    "signature": "num_rings/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the total number of rings (SSSR) in the molecule.",
+    "explanation": "This counts the total number of rings, a topological feature influencing molecular rigidity, shape, and interactions with biological targets, potentially affecting Nrf2/ARE pathway activation."
+  },
+  {
+    "predicate": "has_ring_size(Mol, Size) :- ring(Mol, _, Size).",
+    "signature": "has_ring_size/2",
+    "output_arguments": "Mol is the molecule identifier, Size is the number of atoms in a ring present in the molecule.",
+    "explanation": "This checks for the existence of rings of a particular size, which can be important for specific structural motifs and recognition by biological systems, thereby influencing SR-ARE activity."
+  },
+  {
+    "predicate": "num_functional_groups(Mol, Count) :- findall(FgOccurrence, fg(Mol, FgOccurrence, _), FgOccurrences), length(FgOccurrences, Count).",
+    "signature": "num_functional_groups/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the total number of functional group occurrences in the molecule.",
+    "explanation": "This counts all identified functional group occurrences, providing a measure of molecular complexity and potential sites for reactivity that are often key for modulating biological pathways like SR-ARE."
+  },
+  {
+    "predicate": "has_functional_group(Mol, FgType) :- fg(Mol, _, FgType).",
+    "signature": "has_functional_group/2",
+    "output_arguments": "Mol is the molecule identifier, FgType is a functional group type present in the molecule.",
+    "explanation": "This indicates the presence of a specific functional group, which is a strong determinant of a molecule's chemical properties and biological activity, making it highly discriminative for SR-ARE related activity."
+  }
+]

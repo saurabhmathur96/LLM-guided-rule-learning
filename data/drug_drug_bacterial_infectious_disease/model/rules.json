@@ -1,0 +1,56 @@
+[
+  {
+    "rule": "drug_drug_bacterial_infectious_disease(A, B)",
+    "w0": 0,
+    "w1": -0.6931471805599454,
+    "explanation": "Base rate: 33.3% of training examples are drug_drug_bacterial_infectious_disease(A, B). All other rules correct from this prior."
+  },
+  {
+    "rule": "drug_drug_bacterial_infectious_disease(A, B) :- num_common_protein_functions(A, B, Count), Count > 0.",
+    "explanation": "Co-administration is associated with bacterial infectious disease if the drugs interact with proteins that share common biological functions, indicating a potential for pathway interference.",
+    "w0": -0.02136821800201044,
+    "w1": 0.15922664237270986
+  },
+  {
+    "rule": "drug_drug_bacterial_infectious_disease(A, B) :- drug_protein(A, P), disease_protein(D, P), drug_disease(B, D).",
+    "explanation": "If drug A targets a protein P, and P is involved in disease D, and drug B is associated with disease D, this indicates a potential interaction through a shared disease pathway.",
+    "w0": -0.01024991544490501,
+    "w1": 0.3126941546244949
+  },
+  {
+    "rule": "drug_drug_bacterial_infectious_disease(A, B) :- drug_protein(A, P1), drug_protein(B, P2), protein_function(P1, F1), protein_function(P2, F2), function_function(F1, F2), F1 \\= F2.",
+    "explanation": "Co-administration is associated with bacterial infectious disease if proteins targeted by drug A and drug B have related but distinct biological functions, suggesting that effects on these proteins could combine or interfere.",
+    "w0": -0.016864106778678077,
+    "w1": 0.11617674463542638
+  },
+  {
+    "rule": "drug_drug_bacterial_infectious_disease(A, B) :- drug_protein(A, P1), drug_protein(B, P2), disease_protein(D, P1), disease_protein(D, P2).",
+    "explanation": "Co-administration is associated with bacterial infectious disease if both drugs target different proteins that are independently implicated in the same disease, suggesting a shared affected biological pathway.",
+    "w0": -0.010826915763934698,
+    "w1": 0.12184125758388648
+  },
+  {
+    "rule": "drug_drug_bacterial_infectious_disease(A, B) :- drug_protein(A, P1), drug_protein(B, P2), protein_protein_activation(P1, P2).",
+    "explanation": "Co-administration is associated with bacterial infectious disease if a protein targeted by drug A activates a protein targeted by drug B, indicating a potential for altered signaling pathways.",
+    "w0": -0.00316485713448825,
+    "w1": 0.20502836110878325
+  },
+  {
+    "rule": "drug_drug_bacterial_infectious_disease(A, B) :- drug_protein(A, P), disease_protein(D, P), has_common_sideeffect(A, B).",
+    "explanation": "Co-administration is associated with bacterial infectious disease if drug A targets a protein involved in a disease, and both drugs share common side effects, suggesting a shared or exacerbated adverse response.",
+    "w0": -0.044684339072138465,
+    "w1": 0.0936516119104485
+  },
+  {
+    "rule": "drug_drug_bacterial_infectious_disease(A, B) :- drug_disease(A, D), drug_protein(B, P), disease_protein(D, P).",
+    "explanation": "If Drug A is indicated for a disease, and Drug B targets a protein known to be involved in that same disease, this indicates a potential for synergistic or antagonistic effects leading to adverse outcomes.",
+    "w0": -0.009107935730231055,
+    "w1": 0.25908262192989295
+  },
+  {
+    "rule": "drug_drug_bacterial_infectious_disease(A, B) :- drug_protein(A, P1), protein_protein_reaction(P1, P2), disease_protein(D, P2), drug_disease(B, D).",
+    "explanation": "Co-administration is associated with bacterial infectious disease if drug A targets a protein that participates in a reaction with another protein, and this second protein is implicated in a disease that drug B is used to treat, indicating a potential for adverse pathway interference.",
+    "w0": -0.009768764857522809,
+    "w1": 0.16580545719545534
+  }
+]

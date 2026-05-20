@@ -1,26 +1,68 @@
 [
   {
-    "rule": "samebib(A, B) :- title(A, T), title(B, T), author(A, AuthA), author(B, AuthB), AuthA \\= AuthB, haswordauthor(AuthA, W), haswordauthor(AuthB, W)",
-    "explanation": "Two papers are the same bibliographic entry if they share the exact same title entity, but are associated with different author entities that, despite being distinct, share a common word in their names.",
-    "w0": -0.17407407407407408,
-    "w1": 0.5
+    "rule": "samebib(A, B)",
+    "w0": 0,
+    "w1": 0.3441930312325858,
+    "explanation": "Base rate: 58.5% of training examples are samebib(A, B). All other rules correct from this prior."
   },
   {
-    "rule": "samebib(A, B) :- num_common_title_words(A, B, N), N >= 4",
-    "explanation": "Two papers are the same if their titles share a substantial number of words, indicating a high degree of textual similarity beyond specific matching entities.",
-    "w0": -0.23207911117841248,
-    "w1": 0.4683317333261495
+    "rule": "samebib(A, B) :- title(A, TitleID), title(B, TitleID), num_common_author_words(A, B, ACount), ACount >= 1, num_common_venue_words(A, B, VCount), VCount >= 1.",
+    "explanation": "Records with identical title entities, at least one common author word, and at least one common venue word are very likely the same paper.",
+    "w0": -0.3281833395957455,
+    "w1": 0.40333529248215677
   },
   {
-    "rule": "samebib(A, B) :- has_common_author_word_across_papers(A,B), title(A,T1), title(B,T2), T1 \\= T2, haswordtitle(T1, TW), haswordtitle(T2, TW), venue(A,V1), venue(B,V2), V1 \\= V2, haswordvenue(V1, VW), haswordvenue(V2, VW)",
-    "explanation": "Two papers are the same if their distinct authors share a common word, their distinct titles share a common word, and their distinct venues also share a common word.",
-    "w0": 0.12952456161891096,
-    "w1": -0.2221282557977213
+    "rule": "samebib(A, B) :- venue(A, VenueID), venue(B, VenueID), num_common_author_words(A, B, AWCount), AWCount >= 1, num_common_title_words(A, B, TWCount), TWCount >= 1.",
+    "explanation": "Papers with an identical venue entity, at least one common author word, and at least one common title word are likely the same.",
+    "w0": -0.09122824911976428,
+    "w1": 0.29726651538128
   },
   {
-    "rule": "samebib(A, B) :- has_common_author_word_across_papers(A, B), num_common_title_words(A, B, N_T), N_T >= 2, venue(A, V1), venue(B, V2), haswordvenue(V1, VW), haswordvenue(V2, VW)",
-    "explanation": "Two papers are the same if their distinct authors share a common word, their titles share at least two common words, and their venues share at least one common word.",
-    "w0": -0.15188645774339718,
-    "w1": 0.18339096029363555
+    "rule": "samebib(A, B) :- num_common_title_words(A, B, TC), TC >= 3, num_common_author_words(A, B, AC), AC >= 1, num_common_venue_words(A, B, VC), VC >= 2.",
+    "explanation": "Papers with at least three shared title words, one shared author word, and at least two shared venue words are strong candidates for being the same paper.",
+    "w0": -0.1801030136131615,
+    "w1": 0.30069219862005697
+  },
+  {
+    "rule": "samebib(A, B) :- title(A, TitleID), title(B, TitleID), num_common_author_words(A, B, AC), AC >= 2.",
+    "explanation": "If two papers share an identical title entity and at least two unique common words in their author names, they are likely the same.",
+    "w0": -0.14260588957608558,
+    "w1": 0.2830837787293794
+  },
+  {
+    "rule": "samebib(A, B) :- num_common_title_words(A, B, TC), TC >= 5, num_common_author_words(A, B, AC), AC >= 1.",
+    "explanation": "Papers sharing at least 5 unique words in their titles and at least one unique word across their author names are highly likely to refer to the same paper.",
+    "w0": -0.0929252965124421,
+    "w1": 0.295942376971139
+  },
+  {
+    "rule": "samebib(A, B) :- title(A, TitleID), title(B, TitleID), num_common_author_words(A, B, AC), AC = 1.",
+    "explanation": "Papers sharing an identical title entity and exactly one unique common word across their author names are likely the same, indicating strong title match with a distinct author identity hint.",
+    "w0": -0.03182948960840046,
+    "w1": 0.28797203856714254
+  },
+  {
+    "rule": "samebib(A, B) :- title(A, TitleID), title(B, TitleID), num_common_venue_words(A, B, VC), VC >= 1.",
+    "explanation": "If two papers have an identical title entity and share at least one common word in their venue names, they are likely the same paper.",
+    "w0": -0.15778502665616514,
+    "w1": 0.21255570544352967
+  },
+  {
+    "rule": "samebib(A, B) :- num_common_title_words(A, B, TC), TC >= 4, num_common_author_words(A, B, AC), AC >= 2, num_common_venue_words(A, B, VC), VC >= 2.",
+    "explanation": "Papers sharing a high number of unique words in their titles (4 or more), author names (2 or more), and venue names (2 or more) are strongly indicative of being the same paper.",
+    "w0": -0.024505886373994885,
+    "w1": 0.20005520922085102
+  },
+  {
+    "rule": "samebib(A, B) :- title(A, TitleID), title(B, TitleID), num_common_author_words(A, B, AC), AC = 1, num_common_venue_words(A, B, VC), VC >= 2.",
+    "explanation": "Records with identical title entities, exactly one common author word, and at least two common venue words are very likely the same paper, balancing strong title match with specific author and venue details.",
+    "w0": -0.0055191820141542725,
+    "w1": 0.1935167527249176
+  },
+  {
+    "rule": "samebib(A, B) :- title(A, TitleID), title(B, TitleID), num_common_author_words(A, B, AC), AC >= 1, num_common_venue_words(A, B, VC), VC >= 2.",
+    "explanation": "Papers with an identical title entity, at least one common author word, and at least two common venue words are strongly indicative of being the same.",
+    "w0": -0.06482657128217015,
+    "w1": 0.15874837670882644
   }
 ]

@@ -1,0 +1,44 @@
+[
+  {
+    "predicate": "has_n_atoms(Mol, N) :- findall(AtomKey, atom(Mol, AtomKey, _, _, _), AtomKeys), length(AtomKeys, N).",
+    "signature": "has_n_atoms/2",
+    "output_arguments": "Mol: Molecule identifier, N: The total count of atoms in the molecule.",
+    "explanation": "This predicate counts the total number of atoms in a molecule, capturing its overall size and complexity, which can be discriminative for receptor binding affinity."
+  },
+  {
+    "predicate": "has_aromatic_atom(Mol) :- atom(Mol, _, _, _, true).",
+    "signature": "has_aromatic_atom/1",
+    "output_arguments": "Mol: Molecule identifier.",
+    "explanation": "This predicate indicates if a molecule contains at least one aromatic atom, a structural feature often critical for pi-stacking interactions with nuclear receptors."
+  },
+  {
+    "predicate": "has_specific_element(Mol, Element) :- atom(Mol, _, Element, _, _).",
+    "signature": "has_specific_element/2",
+    "output_arguments": "Mol: Molecule identifier, Element: The specific elemental symbol (e.g., 'o', 'n').",
+    "explanation": "This predicate checks for the presence of a particular elemental type within a molecule, which can signify specific interaction sites like hydrogen bond donors or acceptors relevant for NR-ER binding."
+  },
+  {
+    "predicate": "has_n_rings(Mol, N) :- findall(RingKey, ring(Mol, RingKey, _), RingKeys), length(RingKeys, N).",
+    "signature": "has_n_rings/2",
+    "output_arguments": "Mol: Molecule identifier, N: The total count of rings in the molecule.",
+    "explanation": "This predicate counts the total number of rings in a molecule, providing a measure of its cyclic structure that frequently plays a role in the scaffold and shape required for receptor binding."
+  },
+  {
+    "predicate": "has_ring_size(Mol, Size) :- ring(Mol, _, Size).",
+    "signature": "has_ring_size/2",
+    "output_arguments": "Mol: Molecule identifier, Size: The specific size (number of atoms) of a ring.",
+    "explanation": "This predicate checks if a molecule contains a ring of a particular size, as specific ring sizes are often preferred for fitting into the binding pockets of nuclear receptors like ER-alpha."
+  },
+  {
+    "predicate": "has_n_functional_group_occurrences(Mol, N) :- findall(FgOccurrence, fg(Mol, FgOccurrence, _), FgOccurrences), length(FgOccurrences, N).",
+    "signature": "has_n_functional_group_occurrences/2",
+    "output_arguments": "Mol: Molecule identifier, N: The total count of functional group occurrences in the molecule.",
+    "explanation": "This predicate counts the total number of functional group occurrences within a molecule, which can reflect its chemical diversity and the number of potential points for specific interactions with the receptor."
+  },
+  {
+    "predicate": "has_functional_group_type(Mol, FgType) :- fg(Mol, _, FgType).",
+    "signature": "has_functional_group_type/2",
+    "output_arguments": "Mol: Molecule identifier, FgType: The specific type of the functional group.",
+    "explanation": "This predicate checks for the presence of a specific functional group type, as certain functional groups are known to be directly involved in the molecular recognition and binding process with the estrogen receptor."
+  }
+]

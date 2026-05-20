@@ -1,0 +1,26 @@
+[
+  {
+    "predicate": "num_aromatic_carbons(Mol, Count) :- aggregate_all(count, (atom(Mol, _, c, 0, true)), Count).",
+    "signature": "num_aromatic_carbons/2",
+    "output_arguments": "Mol: input molecule, Count: number of aromatic carbon atoms.",
+    "explanation": "This captures the count of aromatic carbon atoms in a molecule, which is highly relevant for compounds interacting with Aromatase, often involving aromatic rings."
+  },
+  {
+    "predicate": "has_amine_group(Mol) :- fg(Mol, _, amine).",
+    "signature": "has_amine_group/1",
+    "output_arguments": "Mol: input molecule.",
+    "explanation": "This predicate indicates the presence of an amine functional group in the molecule, which could be a key structural feature for Aromatase activity."
+  },
+  {
+    "predicate": "num_6_membered_rings(Mol, Count) :- aggregate_all(count, ring(Mol, _, 6), Count).",
+    "signature": "num_6_membered_rings/2",
+    "output_arguments": "Mol: input molecule, Count: number of 6-membered rings.",
+    "explanation": "This counts the number of 6-membered rings, a common feature in many drug-like molecules and often crucial for interactions with protein binding sites like Aromatase."
+  },
+  {
+    "predicate": "has_double_bond(Mol) :- bond(Mol, _, _, double).",
+    "signature": "has_double_bond/1",
+    "output_arguments": "Mol: input molecule.",
+    "explanation": "This predicate indicates the presence of at least one double bond in the molecule, which can influence molecular rigidity and reactivity relevant to Aromatase."
+  }
+]

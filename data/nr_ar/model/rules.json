@@ -1,0 +1,50 @@
+[
+  {
+    "rule": "nr_ar(A)",
+    "w0": 0,
+    "w1": -3.1146842164153563,
+    "explanation": "Base rate: 4.3% of training examples are nr_ar(A). All other rules correct from this prior."
+  },
+  {
+    "rule": "nr_ar(A) :- has_aromatic_atom(A), num_rings(A, Count), Count =< 2.",
+    "explanation": "This rule identifies NR-AR ligands as molecules containing at least one aromatic atom and a limited number of rings (one or two), which is characteristic of many smaller, potent ligands.",
+    "w0": 0.014873880687378554,
+    "w1": -0.02069489325268593
+  },
+  {
+    "rule": "nr_ar(A) :- \\+ has_aromatic_atom(A), num_rings(A, Count), Count >= 3, has_six_membered_ring(A).",
+    "explanation": "This rule captures steroid-like structures that are non-aromatic, possess three or more rings, and include at least one six-membered ring, suggesting a rigid, multi-cyclic scaffold.",
+    "w0": -0.017355166558524232,
+    "w1": 0.4027182542490026
+  },
+  {
+    "rule": "nr_ar(A) :- \\+ has_aromatic_atom(A), num_rings(A, 0), num_double_bonds(A, 0), num_carbon_atoms(A, Count), Count >= 5, Count =< 13.",
+    "explanation": "This rule identifies non-aromatic, acyclic molecules lacking double bonds but possessing a moderate carbon atom count (5-13), which can represent simpler yet effective NR-AR ligands.",
+    "w0": 0.0016900216794155207,
+    "w1": -0.0424047218743599
+  },
+  {
+    "rule": "nr_ar(A) :- has_charged_atom(A), num_rings(A, Count), Count >= 3.",
+    "explanation": "This rule captures complex NR-AR ligands characterized by the presence of a formal charge and a multi-ring system of three or more rings, suggesting a rigid and polar structure.",
+    "w0": -0.001172504423374062,
+    "w1": 0.03056188778568157
+  },
+  {
+    "rule": "nr_ar(A) :- has_aromatic_atom(A), num_rings(A, Count), Count >= 3, \\+ fg(A, _, halogen).",
+    "explanation": "This rule identifies polycyclic aromatic NR-AR ligands (3 or more rings) that are not substituted with halogens, suggesting a specific non-halogenated binding preference in multi-ring systems.",
+    "w0": -0.00254261931894927,
+    "w1": 0.013310231028140974
+  },
+  {
+    "rule": "nr_ar(A) :- \\+ has_aromatic_atom(A), num_rings(A, 2), has_six_membered_ring(A), num_double_bonds(A, Count), Count >= 1.",
+    "explanation": "This rule identifies non-aromatic NR-AR ligands characterized by a bicyclic structure with two six-membered rings and at least one double bond, indicative of rigid non-aromatic scaffolds like decalin derivatives.",
+    "w0": 0.00024104431027343356,
+    "w1": -0.04232256560344147
+  },
+  {
+    "rule": "nr_ar(A) :- \\+ has_aromatic_atom(A), num_rings(A, 0), num_carbon_atoms(A, Count), Count >= 5, \\+ fg(A, _, aliphatic_carboxylic_acid).",
+    "explanation": "This rule identifies acyclic, non-aromatic NR-AR ligands that have at least five carbon atoms but lack an aliphatic carboxylic acid functional group, capturing structures like polyamines.",
+    "w0": 0.005397653512293084,
+    "w1": -0.033383563291256024
+  }
+]

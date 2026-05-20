@@ -1,0 +1,68 @@
+[
+  {
+    "rule": "nr_ppar_gamma(A)",
+    "w0": 0,
+    "w1": -3.5221785011956097,
+    "explanation": "Base rate: 2.9% of training examples are nr_ppar_gamma(A). All other rules correct from this prior."
+  },
+  {
+    "rule": "nr_ppar_gamma(A) :- atom(A, _, zn, _, _).",
+    "explanation": "This rule is specific to molecules that are zinc ions, representing a unique active entity.",
+    "w0": -0.0001661935097203499,
+    "w1": 0.17131226981973252
+  },
+  {
+    "rule": "nr_ppar_gamma(A) :- fg(A, _, carboxylic_acid).",
+    "explanation": "PPAR-gamma is a nuclear receptor for fatty acids and eicosanoids, so molecules with carboxylic acid groups are plausible ligands.",
+    "w0": -0.007038644363756852,
+    "w1": 0.05041442030126079
+  },
+  {
+    "rule": "nr_ppar_gamma(A) :- fg(A, _, nitro).",
+    "explanation": "Some PPAR-gamma agonists or antagonists contain nitro groups, which can influence electron distribution and participate in ligand-receptor interactions.",
+    "w0": 0.0008335356242770685,
+    "w1": -0.019291716712191875
+  },
+  {
+    "rule": "nr_ppar_gamma(A) :- num_aromatic_atoms(A, Count), Count > 0, num_nitrogen_atoms(A, 0).",
+    "explanation": "This rule identifies molecules with at least one aromatic atom but no nitrogen atoms, suggesting a specific lipophilic and electronic profile that can be favored by the PPAR-gamma binding pocket.",
+    "w0": -0.005467386128491049,
+    "w1": 0.024573958416023972
+  },
+  {
+    "rule": "nr_ppar_gamma(A) :- fg(A, _, ketone), num_aromatic_atoms(A, 0).",
+    "explanation": "This rule identifies molecules containing a ketone functional group but lacking any aromatic atoms, pointing to a non-aromatic, lipophilic binding mode for PPAR-gamma.",
+    "w0": 0.0007966299802694848,
+    "w1": -0.016197942762148865
+  },
+  {
+    "rule": "nr_ppar_gamma(A) :- fg(A, _, sulfide).",
+    "explanation": "The presence of a sulfide group offers flexibility and lipophilic character, which can enhance interactions with the predominantly hydrophobic binding pocket of PPAR-gamma.",
+    "w0": -0.00140585500046394,
+    "w1": 0.04030114492431766
+  },
+  {
+    "rule": "nr_ppar_gamma(A) :- has_any_ring(A), atom(A, _, s, _, true).",
+    "explanation": "This rule identifies ligands that contain an aromatic sulfur atom within a ring system, suggesting a specific electronic and steric contribution from the thiophene-like structures that could be important for binding to PPAR-gamma.",
+    "w0": -0.0015919688985069887,
+    "w1": 0.056765953392780406
+  },
+  {
+    "rule": "nr_ppar_gamma(A) :- num_aromatic_atoms(A, Count), Count >= 10, num_nitrogen_atoms(A, 0), \\+ fg(A, _, sulfonate).",
+    "explanation": "This rule identifies compounds with a substantial aromatic core (at least 10 aromatic atoms) and no nitrogen, while explicitly excluding molecules containing sulfonate groups, which are generally disfavored by PPAR-gamma.",
+    "w0": -0.0042555371547711544,
+    "w1": 0.06377077791476739
+  },
+  {
+    "rule": "nr_ppar_gamma(A) :- has_any_ring(A), atom(A, _, cl, _, _).",
+    "explanation": "The presence of a chlorine atom within a molecule containing at least one ring system contributes to increased lipophilicity and specific halogen bonding interactions frequently observed in PPAR-gamma modulators.",
+    "w0": -0.0024896834062044285,
+    "w1": 0.01816132759501438
+  },
+  {
+    "rule": "nr_ppar_gamma(A) :- fg(A, _, carboxylic_acid), num_aromatic_atoms(A, Count), Count > 0.",
+    "explanation": "This rule targets molecules with a carboxylic acid group within an aromatic system, a common motif for PPAR-gamma ligands due to the receptor's affinity for fatty acid derivatives.",
+    "w0": -0.0061884263551512195,
+    "w1": 0.07017278700415515
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "predicate": "num_common_protein_targets(DrugA, DrugB, Count) :- setof(P, (drug_protein(DrugA, P), drug_protein(DrugB, P)), Proteins), length(Proteins, Count).",
+    "signature": "num_common_protein_targets/3",
+    "output_arguments": "The first two arguments are input drugs. The third argument is the count of proteins commonly targeted by both drugs.",
+    "explanation": "This counts how many protein targets are shared by both DrugA and DrugB. A high number of common protein targets may indicate convergent mechanisms of action, increasing the likelihood of shared or exacerbated adverse effects, especially in a critical system like cardiovascular."
+  },
+  {
+    "predicate": "has_interacting_target_proteins(DrugA, DrugB) :- drug_protein(DrugA, P1), drug_protein(DrugB, P2), (protein_protein_binding(P1, P2) ; protein_protein_activation(P1, P2) ; protein_protein_inhibition(P1, P2) ; protein_protein_catalysis(P1, P2) ; protein_protein_ptmod(P1, P2) ; protein_protein_expression(P1, P2) ; protein_protein_reaction(P1, P2) ).",
+    "signature": "has_interacting_target_proteins/2",
+    "output_arguments": "The first two arguments are input drugs. This is a boolean flag.",
+    "explanation": "This indicates if there is at least one protein targeted by DrugA that interacts with a protein targeted by DrugB through any known protein-protein relationship. The mere existence of such a link can be a strong predictor of combined effects."
+  },
+  {
+    "predicate": "num_common_diseases(DrugA, DrugB, Count) :- setof(D, (drug_disease(DrugA, D), drug_disease(DrugB, D)), Diseases), length(Diseases, Count).",
+    "signature": "num_common_diseases/3",
+    "output_arguments": "The first two arguments are input drugs. The third argument is the count of diseases commonly associated with both drugs.",
+    "explanation": "This counts the number of diseases that both DrugA and DrugB are associated with. Overlap in disease indications, especially those affecting the cardiovascular system, might increase the risk of adverse interactions."
+  },
+  {
+    "predicate": "num_common_sideeffects(DrugA, DrugB, Count) :- setof(S, (drug_sideeffect(DrugA, S), drug_sideeffect(DrugB, S)), SideEffects), length(SideEffects, Count).",
+    "signature": "num_common_sideeffects/3",
+    "output_arguments": "The first two arguments are input drugs. The third argument is the count of side effects commonly caused by both drugs.",
+    "explanation": "This counts the number of individual side effects common to both DrugA and DrugB. Drugs with overlapping side effect profiles may synergistically cause or exacerbate adverse effects."
+  },
+  {
+    "predicate": "has_related_protein_functions(DrugA, DrugB) :- drug_protein(DrugA, P1), drug_protein(DrugB, P2), protein_function(P1, F1), protein_function(P2, F2), (function_function(F1, F2) ; function_function(F2, F1)).",
+    "signature": "has_related_protein_functions/2",
+    "output_arguments": "The first two arguments are input drugs. This is a boolean flag.",
+    "explanation": "This indicates if a protein targeted by DrugA has a Gene Ontology function that is related (e.g., via is-a, part-of) to a function of a protein targeted by DrugB. This could reveal shared biological pathways that, when perturbed by both drugs, contribute to adverse effects."
+  },
+  {
+    "predicate": "num_shared_disease_associated_proteins(DrugA, DrugB, Count) :- setof(P, (drug_protein(DrugA, P), drug_protein(DrugB, P), disease_protein(_, P)), Proteins), length(Proteins, Count).",
+    "signature": "num_shared_disease_associated_proteins/3",
+    "output_arguments": "The first two arguments are input drugs. The third argument is the count of proteins that are targeted by both drugs AND are associated with any disease.",
+    "explanation": "This counts the proteins targeted by both DrugA and DrugB that are also known to be involved in any disease. Targeting such critical proteins in common might lead to a higher risk of adverse drug-drug interactions, particularly affecting disease-relevant pathways."
+  },
+  {
+    "predicate": "num_binding_target_proteins(DrugA, DrugB, Count) :- setof( (P1, P2), (drug_protein(DrugA, P1), drug_protein(DrugB, P2), (protein_protein_binding(P1, P2) ; protein_protein_binding(P2, P1))), Pairs), length(Pairs, Count).",
+    "signature": "num_binding_target_proteins/3",
+    "output_arguments": "The first two arguments are input drugs. The third argument is the count of distinct pairs of proteins (P1, P2) where P1 is targeted by DrugA, P2 by DrugB, and P1 binds P2.",
+    "explanation": "This counts specific physical binding interactions between proteins targeted by DrugA and DrugB. Direct physical interactions are often critical for signal transduction and cellular processes, so co-targeting such proteins could disrupt normal cardiovascular function."
+  },
+  {
+    "predicate": "num_activation_target_proteins(DrugA, DrugB, Count) :- setof( (P1, P2), (drug_protein(DrugA, P1), drug_protein(DrugB, P2), (protein_protein_activation(P1, P2) ; protein_protein_activation(P2, P1))), Pairs), length(Pairs, Count).",
+    "signature": "num_activation_target_proteins/3",
+    "output_arguments": "The first two arguments are input drugs. The third argument is the count of distinct pairs of proteins (P1, P2) where P1 is targeted by DrugA, P2 by DrugB, and P1 activates P2.",
+    "explanation": "This counts instances where a protein targeted by one drug activates a protein targeted by the other. Disruption of activation pathways by combined drug action can have significant downstream effects on the cardiovascular system."
+  },
+  {
+    "predicate": "num_inhibition_target_proteins(DrugA, DrugB, Count) :- setof( (P1, P2), (drug_protein(DrugA, P1), drug_protein(DrugB, P2), (protein_protein_inhibition(P1, P2) ; protein_protein_inhibition(P2, P1))), Pairs), length(Pairs, Count).",
+    "signature": "num_inhibition_target_proteins/3",
+    "output_arguments": "The first two arguments are input drugs. The third argument is the count of distinct pairs of proteins (P1, P2) where P1 is targeted by DrugA, P2 by DrugB, and P1 inhibits P2.",
+    "explanation": "This counts instances where a protein targeted by one drug inhibits a protein targeted by the other. Such inhibitory interactions can critically alter protein activity and potentially contribute to cardiovascular adverse effects when combined."
+  },
+  {
+    "predicate": "has_common_disease_protein_function(DrugA, DrugB) :- drug_protein(DrugA, P1), protein_function(P1, F), disease_protein(D, P1), drug_protein(DrugB, P2), protein_function(P2, F), disease_protein(D, P2).",
+    "signature": "has_common_disease_protein_function/2",
+    "output_arguments": "The first two arguments are input drugs. This is a boolean flag.",
+    "explanation": "This predicate is true if DrugA targets a protein P1 and DrugB targets a protein P2, and both P1 and P2 share a common Gene Ontology function F AND are both associated with the same disease D. This highlights shared functional pathways implicated in disease, making combined drug effects potentially more severe."
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "rule": "nr_er_lbd(A)",
+    "w0": 0,
+    "w1": -2.9376490624729663,
+    "explanation": "Base rate: 5.0% of training examples are nr_er_lbd(A). All other rules correct from this prior."
+  },
+  {
+    "rule": "nr_er_lbd(A) :- num_six_membered_rings(A, Count), Count >= 2.",
+    "explanation": "This rule identifies molecules with two or more six-membered rings, a structural motif often found in nuclear receptor ligands, contributing to molecular rigidity and specific binding geometry.",
+    "w0": -0.022384365805469455,
+    "w1": 0.04151846197371584
+  },
+  {
+    "rule": "nr_er_lbd(A) :- fg(A, _, carboxylic_acid).",
+    "explanation": "This rule identifies molecules containing a carboxylic acid functional group, which can act as a crucial hydrogen bond donor or acceptor for receptor binding.",
+    "w0": 0.0029555619285126862,
+    "w1": -0.021249760987398978
+  },
+  {
+    "rule": "nr_er_lbd(A) :- num_six_membered_rings(A, Count), Count >= 3.",
+    "explanation": "This rule targets molecules with at least three six-membered rings, a characteristic feature often found in steroidal structures or polycyclic aromatic compounds known to bind estrogen receptors.",
+    "w0": -0.01298048475652368,
+    "w1": 0.06831793582609079
+  },
+  {
+    "rule": "nr_er_lbd(A) :- fg(A, _, aromatic_oh).",
+    "explanation": "An aromatic hydroxyl group is a common pharmacophore in ER ligands, often involved in critical hydrogen bonding interactions with the receptor's active site.",
+    "w0": -0.012639468629196744,
+    "w1": 0.12324731752601706
+  },
+  {
+    "rule": "nr_er_lbd(A) :- fg(A, _, amide).",
+    "explanation": "This rule identifies molecules containing an amide functional group, which can form crucial hydrogen bonds and contribute to the overall binding affinity and stability with the estrogen receptor.",
+    "w0": 0.00652730700535597,
+    "w1": -0.02990952233066343
+  },
+  {
+    "rule": "nr_er_lbd(A) :- num_c_atoms(A, Count), Count >= 15.",
+    "explanation": "Nuclear receptor ligands are often sizable molecules; a count of 15 or more carbon atoms suggests a molecular framework capable of extensive hydrophobic interactions within the ligand-binding domain.",
+    "w0": -0.01649123823766636,
+    "w1": 0.030217998766642516
+  },
+  {
+    "rule": "nr_er_lbd(A) :- fg(A, _, primary_amine).",
+    "explanation": "A primary amine functional group can act as a hydrogen bond donor or accept a proton, forming a positive charge that can interact with negatively charged residues in the ER ligand-binding domain.",
+    "w0": 0.003736192209857208,
+    "w1": -0.023912107568432
+  },
+  {
+    "rule": "nr_er_lbd(A) :- fg(A, _, urea).",
+    "explanation": "This rule identifies molecules containing a urea functional group, which can engage in multiple hydrogen bonding interactions crucial for binding to nuclear receptors like ER-alpha.",
+    "w0": 0.0012023119765340628,
+    "w1": -0.04836995459878835
+  }
+]

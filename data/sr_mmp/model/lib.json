@@ -1,0 +1,44 @@
+[
+  {
+    "predicate": "num_element_atoms(Mol, Element, Count) :- aggregate_all(count, atom(Mol, _, Element, _, _), Count).",
+    "signature": "num_element_atoms/3",
+    "output_arguments": "Mol is the molecule identifier, Element is the atomic symbol (e.g., c, n, o), Count is the number of atoms of that element.",
+    "explanation": "This predicate counts the occurrences of a specific element within a molecule, as specific elemental compositions can be crucial for biological activity and stress responses."
+  },
+  {
+    "predicate": "num_bond_type(Mol, BondType, Count) :- aggregate_all(count, bond(Mol, _, _, BondType), Count).",
+    "signature": "num_bond_type/3",
+    "output_arguments": "Mol is the molecule identifier, BondType is the type of bond (single, double, triple), Count is the number of bonds of that type.",
+    "explanation": "This predicate quantifies the number of bonds of a particular type in a molecule, which can reflect the molecular rigidity, unsaturation, and potential reactivity relevant to a stress response."
+  },
+  {
+    "predicate": "has_aromatic_atom(Mol) :- atom(Mol, _, _, _, true).",
+    "signature": "has_aromatic_atom/1",
+    "output_arguments": "Mol is the molecule identifier.",
+    "explanation": "This predicate is a boolean flag indicating if a molecule contains any aromatic atoms, as aromaticity influences molecular stability, lipophilicity, and interactions with biological membranes and targets."
+  },
+  {
+    "predicate": "num_rings_size(Mol, Size, Count) :- aggregate_all(count, ring(Mol, _, Size), Count).",
+    "signature": "num_rings_size/3",
+    "output_arguments": "Mol is the molecule identifier, Size is the number of atoms in the ring, Count is the number of rings of that specific size.",
+    "explanation": "This predicate counts the number of rings of a particular size within a molecule, as the presence and size of ring systems significantly impact molecular shape, binding properties, and metabolic fate."
+  },
+  {
+    "predicate": "has_functional_group(Mol, FgType) :- fg(Mol, _, FgType).",
+    "signature": "has_functional_group/2",
+    "output_arguments": "Mol is the molecule identifier, FgType is the specific type of functional group (e.g., alcohol, amine).",
+    "explanation": "This predicate is a boolean flag indicating the presence of a specific functional group type in a molecule, since functional groups are primary determinants of chemical reactivity and biological activity."
+  },
+  {
+    "predicate": "total_num_atoms(Mol, Count) :- aggregate_all(count, atom(Mol, _, _, _, _), Count).",
+    "signature": "total_num_atoms/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the total number of atoms in the molecule.",
+    "explanation": "This predicate calculates the total number of atoms in a molecule, providing a basic measure of molecular size which can broadly correlate with properties like membrane permeability and non-specific binding."
+  },
+  {
+    "predicate": "total_abs_formal_charge(Mol, AbsChargeSum) :- aggregate_all(sum(AbsCharge), (atom(Mol, _, _, Charge, _), AbsCharge is abs(Charge)), AbsChargeSum).",
+    "signature": "total_abs_formal_charge/2",
+    "output_arguments": "Mol is the molecule identifier, AbsChargeSum is the sum of the absolute values of all formal charges in the molecule.",
+    "explanation": "This predicate sums the absolute formal charges across all atoms in a molecule, as the overall charge or existence of charged centers can influence interactions with charged cellular components and membrane potential disruption."
+  }
+]

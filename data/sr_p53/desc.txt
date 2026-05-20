@@ -1,0 +1,41 @@
+Target: SR-p53
+Full name: Stress Response: p53 Tumour Suppressor Pathway
+
+
+ 
+Base predicates
+---------------
+ 
+smiles(Mol, Smiles).
+  Smiles     : the original input SMILES string as a quoted Prolog atom.
+ 
+atom(Mol, AtomKey, Element, FormalCharge, IsAromatic).
+  AtomKey    : opaque integer join key (RDKit parse order). Not a
+               chemical identifier; meaningful only for joining with
+               bond/4 and ring_bond/4.
+  Element    : lowercase element symbol, e.g. c, n, o, s, cl.
+  FormalCharge : integer; nonzero for ions and zwitterions.
+  IsAromatic : true | false (retained from RDKit after Kekulization).
+ 
+bond(Mol, Atom1, Atom2, BondType).
+  Atom1 < Atom2 always (normalised at generation time).
+  BondType   : single | double | triple.
+               No 'aromatic' type — bonds are Kekulized before fact
+               generation. Aromaticity is stored on atom/5 instead.
+ 
+ring(Mol, RingKey, Size).
+  RingKey    : opaque integer join key (SSSR enumeration order). Not
+               a chemical identifier; meaningful only for joining with
+               ring_bond/4.
+  Size       : number of bonds (= number of atoms) in the ring.
+  Rings are from the Smallest Set of Smallest Rings (SSSR).
+ 
+ring_bond(Mol, RingKey, Atom1, Atom2).
+  Atom1 < Atom2 always (normalised).
+  Every ring_bond(Mol,R,A1,A2) has a corresponding bond(Mol,A1,A2,_)
+  (asserted at generation time).
+ 
+fg(Mol, FgOccurrence, FunctionalGroup).
+  FgOccurrence : opaque blank node — exists only to reify multiple
+                 occurrences of the same group within one molecule.
+                 Do not join on FgOccurrence across molecules.

@@ -1,6 +1,7 @@
-num_atoms_in_compound(Compound, Count) :- findall(AtomID, atm(Compound, AtomID, _, _, _), Atoms), list_to_set(Atoms, UniqueAtoms), length(UniqueAtoms, Count).
-num_distinct_bond_types_in_compound(Compound, Count) :- findall(BondType, bond(Compound, _, _, BondType), BondTypes), list_to_set(BondTypes, UniqueBondTypes), length(UniqueBondTypes, Count).
-max_atom_partial_charge(Compound, MaxCharge) :- findall(Charge, atm(Compound, _, _, _, Charge), Charges), Charges \= [], max_member(MaxCharge, Charges).
-has_carbon_carbon_double_bond(Compound) :- bond(Compound, AtomID1, AtomID2, 7), atm(Compound, AtomID1, c, _, _), atm(Compound, AtomID2, c, _, _).
-num_common_atom_types_between_compounds(Compound1, Compound2, Count) :- Compound1 \= Compound2, findall(Type, atm(Compound1, _, Type, _, _), Types1_list), list_to_set(Types1_list, Types1), findall(Type, atm(Compound2, _, Type, _, _), Types2_list), list_to_set(Types2_list, Types2), intersection(Types1, Types2, CommonTypes), length(CommonTypes, Count).
-has_atom_path_length_2(Compound, Type1, Type2) :- atm(Compound, Atom1, Type1, _, _), atm(Compound, AtomMid, _, _, _), atm(Compound, Atom2, Type2, _, _), Atom1 \= AtomMid, AtomMid \= Atom2, Atom1 \= Atom2, ( bond(Compound, Atom1, AtomMid, _) ; bond(Compound, AtomMid, Atom1, _) ), ( bond(Compound, AtomMid, Atom2, _) ; bond(Compound, Atom2, AtomMid, _) ).
+num_atoms(Drug, Count) :- findall(AtomID, atm(Drug, AtomID, _, _, _), Atoms), length(Atoms, Count).
+has_nitrogen(Drug) :- atm(Drug, _, n, _, _).
+num_benzene_rings(Drug, Count) :- findall(Ring, benzene(Drug, Ring), Rings), length(Rings, Count).
+has_nitro_group(Drug) :- nitro(Drug, _).
+num_double_bonds(Drug, Count) :- findall(1, bond(Drug, _, _, 2), Ones), length(Ones, Count).
+has_hetero_aromatic_5_ring(Drug) :- hetero_aromatic_5_ring(Drug, _).
+num_methyl_groups(Drug, Count) :- findall(MethylGroup, methyl(Drug, MethylGroup), MethylGroups), length(MethylGroups, Count).

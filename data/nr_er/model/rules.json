@@ -1,0 +1,50 @@
+[
+  {
+    "rule": "nr_er(A)",
+    "w0": 0,
+    "w1": -1.9189617268009298,
+    "explanation": "Base rate: 12.8% of training examples are nr_er(A). All other rules correct from this prior."
+  },
+  {
+    "rule": "nr_er(A) :- has_aromatic_atom(A), has_functional_group_type(A, aromatic_oh), \\+ has_functional_group_type(A, aromatic_n).",
+    "explanation": "Estrogen receptor alpha ligands often feature aromatic hydroxyl groups without the presence of aromatic nitrogen, facilitating specific hydrogen bonding interactions within the binding site.",
+    "w0": -0.01650126410457596,
+    "w1": 0.19418755644714877
+  },
+  {
+    "rule": "nr_er(A) :- has_n_rings(A, N), N >= 4, \\+ has_aromatic_atom(A).",
+    "explanation": "This rule captures complex polycyclic structures, characteristic of some steroid-like ER ligands, that achieve binding without relying on aromaticity.",
+    "w0": -0.010668685961704498,
+    "w1": 0.30943568045803377
+  },
+  {
+    "rule": "nr_er(A) :- has_aromatic_atom(A), has_n_rings(A, 1), has_specific_element(A, n).",
+    "explanation": "The presence of a single aromatic ring and nitrogen atoms in a molecule often leads to ER-alpha recognition, emphasizing the role of a balanced scaffold with a potential basic or hydrogen-bonding site.",
+    "w0": 0.005810554350726175,
+    "w1": -0.03748721703692369
+  },
+  {
+    "rule": "nr_er(A) :- has_aromatic_atom(A), has_functional_group_type(A, aromatic_oh), has_n_rings(A, 2).",
+    "explanation": "ER-alpha ligands often feature two aromatic rings and an aromatic hydroxyl group, providing a specific scaffold and hydrogen bonding site for receptor interaction.",
+    "w0": -0.0068086081133208074,
+    "w1": 0.2920279537411613
+  },
+  {
+    "rule": "nr_er(A) :- has_n_rings(A, 3), has_aromatic_atom(A).",
+    "explanation": "Molecules with three aromatic rings often mimic the polycyclic scaffold of endogenous estrogens, contributing to ER-alpha binding.",
+    "w0": -0.00730506898825094,
+    "w1": 0.058062053233501415
+  },
+  {
+    "rule": "nr_er(A) :- has_aromatic_atom(A), has_ring_size(A, 5), \\+ has_functional_group_type(A, tertiary_amine).",
+    "explanation": "Estrogen receptor alpha ligands can feature aromatic five-membered rings, provided they do not contain bulky tertiary amine groups which could hinder binding.",
+    "w0": -0.004599192641455943,
+    "w1": 0.1154579788373894
+  },
+  {
+    "rule": "nr_er(A) :- has_aromatic_atom(A), has_n_rings(A, 2), has_functional_group_type(A, ketone).",
+    "explanation": "Ketone groups within a two-aromatic ring system are often crucial for ER-alpha binding, providing a hydrogen bond acceptor and a rigid scaffold.",
+    "w0": -0.002828919238194433,
+    "w1": 0.1612292777434249
+  }
+]

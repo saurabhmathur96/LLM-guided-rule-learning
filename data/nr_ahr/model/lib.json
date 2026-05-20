@@ -1,0 +1,50 @@
+[
+  {
+    "predicate": "num_atoms(Mol, Count) :- aggregate_all(count, atom(Mol, _, _, _, _), Count).",
+    "signature": "num_atoms/2",
+    "output_arguments": "The input molecule, The total count of atoms in the molecule.",
+    "explanation": "This predicate captures the total number of atoms in a molecule, which is a fundamental descriptor of molecular size and complexity, potentially influencing receptor binding."
+  },
+  {
+    "predicate": "num_aromatic_atoms(Mol, Count) :- aggregate_all(count, (atom(Mol, _, _, _, true)), Count).",
+    "signature": "num_aromatic_atoms/2",
+    "output_arguments": "The input molecule, The total count of aromatic atoms in the molecule.",
+    "explanation": "This predicate counts the number of aromatic atoms, which often play a crucial role in pi-stacking and other hydrophobic interactions with the receptor."
+  },
+  {
+    "predicate": "has_charged_atom(Mol) :- atom(Mol, _, _, FormalCharge, _), FormalCharge \\= 0.",
+    "signature": "has_charged_atom/1",
+    "output_arguments": "The input molecule. This predicate succeeds if the molecule contains at least one atom with a non-zero formal charge, otherwise it fails.",
+    "explanation": "This boolean predicate indicates the presence of charged atoms, which are key for electrostatic interactions and can significantly influence a molecule's binding affinity and solubility."
+  },
+  {
+    "predicate": "num_bonds(Mol, Count) :- aggregate_all(count, bond(Mol, _, _, _), Count).",
+    "signature": "num_bonds/2",
+    "output_arguments": "The input molecule, The total count of bonds in the molecule.",
+    "explanation": "This predicate provides the total number of bonds, another measure of molecular size and structure, which can correlate with conformational flexibility and binding site fit."
+  },
+  {
+    "predicate": "num_rings(Mol, Count) :- aggregate_all(count, ring(Mol, _, _), Count).",
+    "signature": "num_rings/2",
+    "output_arguments": "The input molecule, The total count of rings in the molecule (Smallest Set of Smallest Rings - SSSR).",
+    "explanation": "This predicate counts the number of rings (SSSR) in a molecule, a structural feature that often contributes to rigidity and specific three-dimensional arrangements relevant for receptor recognition."
+  },
+  {
+    "predicate": "is_aromatic_ring(Mol, RingKey) :- ring(Mol, RingKey, _), \\+ ( (ring_bond(Mol, RingKey, Atom, _); ring_bond(Mol, RingKey, _, Atom)), \\+ atom(Mol, Atom, _, _, true) ).",
+    "signature": "is_aromatic_ring/2",
+    "output_arguments": "The input molecule, An opaque key identifying a ring in the molecule if it is aromatic.",
+    "explanation": "This predicate identifies if a specific ring in a molecule is aromatic by checking if all its constituent atoms are aromatic. Aromaticity is crucial for many intermolecular interactions."
+  },
+  {
+    "predicate": "num_aromatic_rings(Mol, Count) :- aggregate_all(count, is_aromatic_ring(Mol, _), Count).",
+    "signature": "num_aromatic_rings/2",
+    "output_arguments": "The input molecule, The total count of aromatic rings in the molecule.",
+    "explanation": "This predicate counts the total number of aromatic rings, which are prominent features in many bioactive compounds and are critical for stabilizing binding through pi-pi interactions."
+  },
+  {
+    "predicate": "has_amine_fg(Mol) :- fg(Mol, _, 'amine').",
+    "signature": "has_amine_fg/1",
+    "output_arguments": "The input molecule. This predicate succeeds if the molecule contains at least one 'amine' functional group, otherwise it fails.",
+    "explanation": "This boolean predicate checks for the presence of an amine functional group, which is a common pharmacophore capable of hydrogen bonding or salt bridge formation, influencing receptor binding."
+  }
+]

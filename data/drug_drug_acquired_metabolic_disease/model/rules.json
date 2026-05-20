@@ -1,0 +1,68 @@
+[
+  {
+    "rule": "drug_drug_acquired_metabolic_disease(A, B)",
+    "w0": 0,
+    "w1": -0.6931471805599454,
+    "explanation": "Base rate: 33.3% of training examples are drug_drug_acquired_metabolic_disease(A, B). All other rules correct from this prior."
+  },
+  {
+    "rule": "drug_drug_acquired_metabolic_disease(A, B) :- drug_targets_protein_related_to_disease_of_other_drug(A, B).",
+    "explanation": "This rule proposes that if drug A targets a protein that is associated with a disease D, and drug B is also associated with that same disease D, it indicates a risk of acquired metabolic disease through shared disease biology.",
+    "w0": -0.008058643887276739,
+    "w1": 0.23674968071519806
+  },
+  {
+    "rule": "drug_drug_acquired_metabolic_disease(A, B) :- num_common_side_effects(A, B, Count), Count > 50.",
+    "explanation": "A high number of shared individual side effects between two drugs suggests common underlying mechanisms of toxicity or vulnerability, increasing the likelihood of an acquired metabolic disease upon co-administration.",
+    "w0": -0.03870089958480258,
+    "w1": 0.3404868487208545
+  },
+  {
+    "rule": "drug_drug_acquired_metabolic_disease(A, B) :- num_common_side_effects(A, B, Count), Count >= 20.",
+    "explanation": "If two drugs share 20 or more common side effects, it suggests overlapping mechanisms of adverse events, increasing the likelihood of acquired metabolic disease.",
+    "w0": -0.17838480718588604,
+    "w1": 0.18926746443766687
+  },
+  {
+    "rule": "drug_drug_acquired_metabolic_disease(A, B) :- num_common_side_effects(A, B, 5).",
+    "explanation": "If two drugs share exactly 5 common side effects, it is a specific indicator of acquired metabolic disease, suggesting a unique low-level interaction pattern.",
+    "w0": 0.002190570292698354,
+    "w1": -0.24334641161220194
+  },
+  {
+    "rule": "drug_drug_acquired_metabolic_disease(A, B) :- num_common_side_effects(A, B, Count), Count >= 40.",
+    "explanation": "If two drugs share 40 or more common side effects, it indicates significant overlap in their adverse effect profiles, increasing the likelihood of acquired metabolic disease.",
+    "w0": -0.049138279959140704,
+    "w1": 0.22239837503356794
+  },
+  {
+    "rule": "drug_drug_acquired_metabolic_disease(A, B) :- num_common_side_effects(A, B, Count), Count >= 30, drug_targets_protein_in_disease_pathway(A, _).",
+    "explanation": "If two drugs share 30 or more common side effects and drug A targets a protein involved in any disease pathway, it suggests a heightened risk of acquired metabolic disease due to compounded adverse effects and mechanistic relevance.",
+    "w0": -0.03491131905661934,
+    "w1": 0.2071292239165441
+  },
+  {
+    "rule": "drug_drug_acquired_metabolic_disease(A, B) :- has_common_associated_disease(A, B).",
+    "explanation": "If two drugs are associated with at least one common disease, it suggests a shared clinical context or underlying pathological pathways, which can contribute to acquired metabolic disease upon co-administration.",
+    "w0": -0.011730349678276575,
+    "w1": 0.3241277942383763
+  },
+  {
+    "rule": "drug_drug_acquired_metabolic_disease(A, B) :- drug_targets_protein_with_function(B, _), num_common_side_effects(A, B, Count), Count >= 40.",
+    "explanation": "If drug B targets a protein with an associated biological function, and drug A and B share at least 40 common side effects, it indicates a high risk of acquired metabolic disease due to B's mechanistic involvement and significant shared adverse effects.",
+    "w0": -0.018764003346836096,
+    "w1": 0.18336795875486575
+  },
+  {
+    "rule": "drug_drug_acquired_metabolic_disease(A, B) :- drug_targets_protein_related_to_disease_of_other_drug(A, B), num_common_side_effects(A, B, Count), Count >= 30.",
+    "explanation": "If drug A targets a protein related to a disease also associated with drug B, and they share a high number of common side effects (30 or more), it signifies a heightened risk of acquired metabolic disease due to compounded mechanistic and adverse effects.",
+    "w0": -0.00567450267738849,
+    "w1": 0.20319557169884284
+  },
+  {
+    "rule": "drug_drug_acquired_metabolic_disease(A, B) :- drug_targets_protein_in_disease_pathway(A, D1), drug_targets_protein_in_disease_pathway(B, D2), D1 \\= D2.",
+    "explanation": "If both drugs target proteins involved in distinct disease pathways, it suggests that their combined actions could perturb multiple physiological systems, increasing the risk of acquired metabolic disease.",
+    "w0": -0.010404501297343284,
+    "w1": 0.038577613130983276
+  }
+]

@@ -57,8 +57,8 @@ if __name__ == "__main__":
     bk = Background(modes=modes, number_of_clauses=1)
     db = Database()
     db.facts = [f"{each}." for each in facts[17:]]
-    db.pos = [f'regressionExample({pred}, 1).' for pred in pos]
-    db.pos += [f'regressionExample({pred}, 0).' for pred in neg]
+    db.pos = [f'regressionExample({pred}, 1).' for pred in pos[:10000]]
+    db.pos += [f'regressionExample({pred}, 0).' for pred in neg[:10000]]
     bk.number_of_clauses = 1 # number of clauses to learn each iteration
 
     model = BoostedRDNRegressor(

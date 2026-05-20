@@ -1,0 +1,68 @@
+[
+  {
+    "rule": "sr_atad5(A)",
+    "w0": 0,
+    "w1": -3.2507785397576385,
+    "explanation": "Base rate: 3.7% of training examples are sr_atad5(A). All other rules correct from this prior."
+  },
+  {
+    "rule": "sr_atad5(A) :- num_rings(A, 0).",
+    "explanation": "This rule identifies active molecules that are entirely acyclic, meaning they do not contain any ring structures.",
+    "w0": 0.005564841053339158,
+    "w1": -0.017910405657130313
+  },
+  {
+    "rule": "sr_atad5(A) :- fg(A, _, aniline).",
+    "explanation": "This rule targets active molecules containing an aniline functional group, a common pharmacophore.",
+    "w0": -0.006606970691996829,
+    "w1": 0.02988355477963123
+  },
+  {
+    "rule": "sr_atad5(A) :- fg(A, _, thioether).",
+    "explanation": "This rule targets active molecules containing a thioether functional group, a sulfur-containing motif that can influence a molecule's lipophilicity and binding properties.",
+    "w0": -0.0005669796685481998,
+    "w1": 0.06288872966903065
+  },
+  {
+    "rule": "sr_atad5(A) :- aggregate_all(count, fg(A, _, methoxy), Count), Count >= 3.",
+    "explanation": "This rule targets active molecules possessing at least three methoxy functional groups, suggesting a specific substitution pattern often found in active compounds.",
+    "w0": -0.0006035204602192831,
+    "w1": 0.0761680734635415
+  },
+  {
+    "rule": "sr_atad5(A) :- num_rings(A, N), N >= 2.",
+    "explanation": "This rule targets active molecules containing at least two ring structures, suggesting a more complex and rigid molecular architecture often associated with specific binding.",
+    "w0": -0.0165245957477264,
+    "w1": 0.019622358725103657
+  },
+  {
+    "rule": "sr_atad5(A) :- has_aromatic_atom(A), num_rings(A, Count), Count >= 2.",
+    "explanation": "This rule identifies active molecules characterized by the presence of both aromatic atoms and at least two ring systems, suggesting a specific combination of rigidity and electronic properties.",
+    "w0": -0.015460790386552188,
+    "w1": 0.024142431355360244
+  },
+  {
+    "rule": "sr_atad5(A) :- num_functional_groups(A, 1).",
+    "explanation": "This rule targets highly simple active molecules that possess exactly one type of functional group, indicating minimal structural complexity.",
+    "w0": 0.0007578535133447448,
+    "w1": -0.02143388335708796
+  },
+  {
+    "rule": "sr_atad5(A) :- \\+ has_aromatic_atom(A), num_rings(A, Count), Count >= 2.",
+    "explanation": "This rule targets active molecules that are polycyclic but entirely lack aromaticity, suggesting a rigid, saturated, three-dimensional structure often important for specific receptor binding.",
+    "w0": 0.0007509424095406107,
+    "w1": -0.011028058258408496
+  },
+  {
+    "rule": "sr_atad5(A) :- num_carbon_atoms(A, CountC), CountC =< 5, num_rings(A, 0).",
+    "explanation": "This rule targets very small, acyclic molecules with a limited number of carbon atoms, indicating a class of simple yet active structures.",
+    "w0": 0.0018866891084381055,
+    "w1": -0.01957658130018261
+  },
+  {
+    "rule": "sr_atad5(A) :- num_atoms(A, Count), Count >= 13, Count =< 17, has_aromatic_atom(A).",
+    "explanation": "This rule identifies active molecules that are medium-sized (13 to 17 atoms) and contain at least one aromatic atom, often indicating an optimal balance of size and electronic properties for binding.",
+    "w0": -0.004610993758753988,
+    "w1": 0.024026551374808525
+  }
+]

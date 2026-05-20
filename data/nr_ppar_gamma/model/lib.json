@@ -1,0 +1,32 @@
+[
+  {
+    "predicate": "num_aromatic_atoms(Mol, Count) :- findall(AtomKey, (atom(Mol, AtomKey, _, _, true)), AromaticAtomKeys), length(AromaticAtomKeys, Count).",
+    "signature": "num_aromatic_atoms/2",
+    "output_arguments": "Mol: input molecule; Count: total number of aromatic atoms.",
+    "explanation": "This captures the total number of aromatic atoms, a structural feature often critical for molecular rigidity, electronic properties, and binding interactions with biological targets like nuclear receptors."
+  },
+  {
+    "predicate": "has_any_ring(Mol) :- ring(Mol, _, _).",
+    "signature": "has_any_ring/1",
+    "output_arguments": "Mol: input molecule.",
+    "explanation": "This captures whether the molecule contains at least one ring structure, which is a fundamental aspect of molecular architecture and often influences drug-receptor fit."
+  },
+  {
+    "predicate": "num_nitrogen_atoms(Mol, Count) :- findall(AtomKey, (atom(Mol, AtomKey, n, _, _)), NitrogenAtomKeys), length(NitrogenAtomKeys, Count).",
+    "signature": "num_nitrogen_atoms/2",
+    "output_arguments": "Mol: input molecule; Count: total number of nitrogen atoms.",
+    "explanation": "This captures the count of nitrogen atoms, which are common heteroatoms in active compounds and can participate in hydrogen bonding or act as basic centers, influencing interactions with a target like PPAR-gamma."
+  },
+  {
+    "predicate": "num_unique_ring_sizes(Mol, Count) :- findall(Size, ring(Mol, _, Size), AllSizes), sort(AllSizes, UniqueSizes), length(UniqueSizes, Count).",
+    "signature": "num_unique_ring_sizes/2",
+    "output_arguments": "Mol: input molecule; Count: number of distinct ring sizes present in the molecule.",
+    "explanation": "This captures the diversity of ring sizes within a molecule, which can indicate structural complexity and scaffold variations that are relevant for specific binding pockets or overall molecular shape."
+  },
+  {
+    "predicate": "num_distinct_fg_types(Mol, Count) :- findall(Type, fg(Mol, _, Type), AllTypes), sort(AllTypes, UniqueTypes), length(UniqueTypes, Count).",
+    "signature": "num_distinct_fg_types/2",
+    "output_arguments": "Mol: input molecule; Count: number of distinct functional group types present in the molecule.",
+    "explanation": "This captures the variety of functional group types within a molecule, indicating chemical diversity which is often correlated with the ability to interact with various parts of a protein target, such as NR-PPAR-gamma."
+  }
+]

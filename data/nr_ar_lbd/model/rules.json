@@ -1,0 +1,56 @@
+[
+  {
+    "rule": "nr_ar_lbd(A)",
+    "w0": 0,
+    "w1": -3.3177390885468467,
+    "explanation": "Base rate: 3.5% of training examples are nr_ar_lbd(A). All other rules correct from this prior."
+  },
+  {
+    "rule": "nr_ar_lbd(A) :- has_six_membered_ring(A), fg(A,_,tertiary_amine).",
+    "explanation": "This rule is true for molecules that possess at least one six-membered ring and a tertiary amine functional group.",
+    "w0": 0.00823193149742642,
+    "w1": -0.01625545966580405
+  },
+  {
+    "rule": "nr_ar_lbd(A) :- has_six_membered_ring(A), num_aromatic_atoms(A, Count), Count >= 10, num_carbon_atoms(A, C_Count), C_Count < 20.",
+    "explanation": "This rule targets molecules with a six-membered ring, a significant number of aromatic atoms (at least 10), and a molecular size not exceeding 19 carbon atoms.",
+    "w0": 0.0036891089306113865,
+    "w1": -0.018931024451908477
+  },
+  {
+    "rule": "nr_ar_lbd(A) :- fg(A,_,ketone), num_aromatic_atoms(A,0).",
+    "explanation": "This rule identifies molecules with a ketone functional group that are entirely non-aromatic.",
+    "w0": -0.015168134563537257,
+    "w1": 0.3126873442464103
+  },
+  {
+    "rule": "nr_ar_lbd(A) :- num_rings_total(A, Count), Count >= 4, num_aromatic_atoms(A, 0).",
+    "explanation": "This rule targets molecules with four or more rings that are entirely non-aromatic.",
+    "w0": -0.017182536976734088,
+    "w1": 0.5047637406440271
+  },
+  {
+    "rule": "nr_ar_lbd(A) :- num_rings_total(A, Count), Count >= 4, num_carbon_atoms(A, C_Count), C_Count >= 20.",
+    "explanation": "This rule targets complex molecules characterized by having four or more rings and a high carbon count (20 or more), suggesting a large and rigid scaffold.",
+    "w0": -0.01860813110531011,
+    "w1": 0.16672282676662056
+  },
+  {
+    "rule": "nr_ar_lbd(A) :- num_aromatic_atoms(A, 0), num_carbon_atoms(A, Count), Count >= 15.",
+    "explanation": "This rule identifies large, non-aromatic molecules with at least 15 carbon atoms, characteristic of flexible, lipid-soluble compounds that can interact with the AR-LBD.",
+    "w0": -0.01676459932186576,
+    "w1": 0.18376103145077644
+  },
+  {
+    "rule": "nr_ar_lbd(A) :- has_six_membered_ring(A), fg(A,_,ester), num_aromatic_atoms(A, ArCount), ArCount >= 6, \\+ has_charged_atom(A).",
+    "explanation": "This rule captures molecules possessing a six-membered ring, an ester functional group, at least 6 aromatic atoms, and lacking any formal charge, often characteristic of synthetic AR ligands.",
+    "w0": -0.00020751413279140236,
+    "w1": -0.009060747724998602
+  },
+  {
+    "rule": "nr_ar_lbd(A) :- num_carbon_atoms(A, Count), Count >= 20, \\+ has_charged_atom(A).",
+    "explanation": "This rule identifies large, uncharged molecules with at least 20 carbon atoms, suggesting a significant hydrophobic core important for binding to the AR-LBD.",
+    "w0": -0.01735295473799363,
+    "w1": 0.08785254838182453
+  }
+]

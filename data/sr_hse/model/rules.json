@@ -1,0 +1,74 @@
+[
+  {
+    "rule": "sr_hse(A)",
+    "w0": 0,
+    "w1": -2.7983483517984626,
+    "explanation": "Base rate: 5.7% of training examples are sr_hse(A). All other rules correct from this prior."
+  },
+  {
+    "rule": "sr_hse(A) :- num_atoms(A, Count), Count < 10, has_functional_group(A, aliphatic_oh).",
+    "explanation": "Small molecules (less than 10 atoms) containing an aliphatic hydroxyl group are predicted to be sr_hse(A).",
+    "w0": 0.0016204961291029804,
+    "w1": -0.05741349313744441
+  },
+  {
+    "rule": "sr_hse(A) :- num_element_atoms(A, cl, ClCount), ClCount >= 1, num_ring_bonds(A, RCount), RCount >= 1, \\+ has_aromatic_atom(A), num_atoms(A, NumA), NumA >= 10.",
+    "explanation": "Non-aromatic molecules with at least one halogen atom, containing a ring structure, and a size of 10 or more atoms, are predicted as sr_hse(A).",
+    "w0": -0.0013730925302905448,
+    "w1": 0.20720462960555822
+  },
+  {
+    "rule": "sr_hse(A) :- num_aromatic_bonds(A, Count), Count >= 12, has_functional_group(A, aromatic_oh).",
+    "explanation": "Highly aromatic molecules (12 or more aromatic bonds) containing an aromatic hydroxyl functional group are predicted to be sr_hse(A).",
+    "w0": -0.005498083309728501,
+    "w1": 0.1479785220157651
+  },
+  {
+    "rule": "sr_hse(A) :- has_aromatic_atom(A), (has_functional_group(A, halogen) ; has_functional_group(A, nitrile)).",
+    "explanation": "Aromatic molecules that also contain either a halogen or a nitrile functional group are predicted to be sr_hse(A).",
+    "w0": -0.004828539371452528,
+    "w1": 0.019299485759009284
+  },
+  {
+    "rule": "sr_hse(A) :- has_functional_group(A, bicyclic), has_functional_group(A, aromatic_n).",
+    "explanation": "Molecules that are bicyclic and contain an aromatic nitrogen functional group are predicted to be sr_hse(A).",
+    "w0": -0.002897316220969639,
+    "w1": 0.03543187173262684
+  },
+  {
+    "rule": "sr_hse(A) :- num_ring_bonds(A, Count), Count >= 20.",
+    "explanation": "Molecules with a high degree of cyclic character, indicated by 20 or more bonds participating in ring structures, are predicted to be sr_hse(A).",
+    "w0": -0.00439318128014431,
+    "w1": 0.03451228108045285
+  },
+  {
+    "rule": "sr_hse(A) :- bond(A, C, S, double), atom(A, C, c, _, false), atom(A, S, s, _, false), \\+ has_aromatic_atom(A).",
+    "explanation": "Molecules containing a non-aromatic carbon-sulfur double bond are predicted to be sr_hse(A).",
+    "w0": -0.0028505493897769897,
+    "w1": 0.5361119051110177
+  },
+  {
+    "rule": "sr_hse(A) :- atom(A, _, sn, _, _).",
+    "explanation": "Molecules containing a tin (Sn) atom are predicted to be sr_hse(A).",
+    "w0": -0.0020425924580989704,
+    "w1": 0.6769179371933322
+  },
+  {
+    "rule": "sr_hse(A) :- num_rings_of_size(A, 6, Count), Count >= 3, num_aromatic_bonds(A, ABCount), ABCount >= 20.",
+    "explanation": "Molecules with at least three 6-membered rings and 20 or more aromatic bonds are predicted to be sr_hse(A).",
+    "w0": -0.002321953991762143,
+    "w1": 0.11838341451325811
+  },
+  {
+    "rule": "sr_hse(A) :- bond(A, A1, A2, single), atom(A, A1, s, _, false), atom(A, A2, s, _, false).",
+    "explanation": "Molecules possessing a non-aromatic sulfur-sulfur single bond (disulfide bond) are predicted to be sr_hse(A).",
+    "w0": -0.0018643814724275413,
+    "w1": 0.2813749783539396
+  },
+  {
+    "rule": "sr_hse(A) :- num_element_atoms(A, hg, Count), Count >= 1.",
+    "explanation": "Molecules containing at least one mercury (Hg) atom are predicted to be sr_hse(A).",
+    "w0": -0.0015781560349583707,
+    "w1": 0.8326036136714453
+  }
+]

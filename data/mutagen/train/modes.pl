@@ -1,19 +1,8 @@
 :- modeh(*, active(+drug)).
 
-:- modeb(*,atm(+drug,-atomid,#element,#int,-charge)).
+:- modeb(*,atm(+drug,-atomid,#element,#int,#charge)).
 :- modeb(*,bond(+drug,-atomid,-atomid,#int)).
 :- modeb(*,bond(+drug,+atomid,-atomid,#int)).
-:- modeb(*,gteq(+charge,#float)).
-:- modeb(*,gteq(+energy,#float)).
-:- modeb(*,gteq(+hydrophob,#float)).
-:- modeb(*,gteq(+float,#float)).
-:- modeb(*,lteq(+charge,#float)).
-:- modeb(*,lteq(+energy,#float)).
-:- modeb(*,lteq(+hydrophob,#float)).
-:- modeb(*,lteq(+float,#float)).
-:- modeb(*,value_of(+charge,#charge)).
-:- modeb(*,value_of(+energy,#energy)).
-:- modeb(*,value_of(+hydrophob,#hydrophob)).
 :- modeb(*,ind1(+drug,#int)).
 :- modeb(*,inda(+drug,#int)).
 :- modeb(*,lumo(+drug,-energy)).
@@ -34,10 +23,6 @@
 
 :- determination(active/1,atm/5).
 :- determination(active/1,bond/4).
-:- determination(active/1,gteq/2).
-:- determination(active/1,lteq/2).
-:- determination(active/1,value_of/2).
-
 :- determination(active/1,ind1/2).
 :- determination(active/1,inda/2).
 

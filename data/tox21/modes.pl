@@ -1,35 +1,28 @@
+% Aleph modes for Tox21. Types: + input, - output, # constant.
 
-:- modeh(*, {target_predicate}(+mol)).
+:- modeh(1, {target}(+mol)).
 
-:- modeb(*, has_atom(+mol, #atom_type)).
-:- modeb(*, atom_count_geq(+mol, #atom_type, #int)).
+:- modeb(*, smiles(+mol, #smiles)).
 
-:- modeb(*, has_bond_type(+mol, #bond_type)).
-:- modeb(*, rotatable_bond_count_geq(+mol, #int)).
-:- modeb(*, has_rotatable_bond(+mol)).
+:- modeb(*, atom(+mol, -atom, #element, #charge, #bool)).
 
-:- modeb(*, is_aromatic(+mol)).
-:- modeb(*, has_ring_size(+mol, #int)).
-:- modeb(*, ring_count_geq(+mol, #int)).
-:- modeb(*, has_fused_rings(+mol)).
-:- modeb(*, has_heterocycle(+mol, #atom_type)).
+:- modeb(*, bond(+mol, -atom, -atom, #bond_type)).
+:- modeb(*, bond(+mol, +atom, -atom, #bond_type)).
+:- modeb(*, bond(+mol, -atom, +atom, #bond_type)).
 
-:- modeb(*, has_michael_acceptor(+mol)).
-:- modeb(*, has_epoxide(+mol)).
-:- modeb(*, has_quinone(+mol)).
-:- modeb(*, has_phenol(+mol)).
+:- modeb(*, ring(+mol, -ring, #ring_size)).
 
-:- determination({target_predicate}/1, has_atom/2).
-:- determination({target_predicate}/1, atom_count_geq/3).
-:- determination({target_predicate}/1, has_bond_type/2).
-:- determination({target_predicate}/1, rotatable_bond_count_geq/2).
-:- determination({target_predicate}/1, has_rotatable_bond/1).
-:- determination({target_predicate}/1, is_aromatic/1).
-:- determination({target_predicate}/1, has_ring_size/2).
-:- determination({target_predicate}/1, ring_count_geq/2).
-:- determination({target_predicate}/1, has_fused_rings/1).
-:- determination({target_predicate}/1, has_heterocycle/2).
-:- determination({target_predicate}/1, has_michael_acceptor/1).
-:- determination({target_predicate}/1, has_epoxide/1).
-:- determination({target_predicate}/1, has_quinone/1).
-:- determination({target_predicate}/1, has_phenol/1).
+:- modeb(*, ring_bond(+mol, +ring, -atom, -atom)).
+:- modeb(*, ring_bond(+mol, +ring, +atom, -atom)).
+:- modeb(*, ring_bond(+mol, +ring, -atom, +atom)).
+:- modeb(*, ring_bond(+mol, -ring, -atom, -atom)).
+:- modeb(*, ring_bond(+mol, -ring, +atom, -atom)).
+
+:- modeb(*, fg(+mol, -fg, #fg_type)).
+
+:- determination({target}/1, smiles/2).
+:- determination({target}/1, atom/5).
+:- determination({target}/1, bond/4).
+:- determination({target}/1, ring/3).
+:- determination({target}/1, ring_bond/4).
+:- determination({target}/1, fg/3).

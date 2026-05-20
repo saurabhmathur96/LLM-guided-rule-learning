@@ -1,62 +1,62 @@
 [
   {
-    "rule": "active(A) :- ind1(A, 1.0), \\+ atm(A, _, c, 10, _), aggregate_all(count, nitro(A, _), 1), \\+ atm(A, _, cl, _, _), \\+ atm(A, _, f, _, _)",
-    "explanation": "Active compounds possess three or more benzyl rings, but without any 'c,10' atoms, and have a single nitro group and no halogens.",
-    "w0": 0.07264957264957266,
-    "w1": 0.5
+    "rule": "active(A)",
+    "w0": 0,
+    "w1": 0.6931471805599452,
+    "explanation": "Base rate: 66.7% of training examples are active(A). All other rules correct from this prior."
   },
   {
-    "rule": "active(A) :- ind1(A, 1.0), aggregate_all(count, nitro(A, _), 2)",
-    "explanation": "Active compounds possess three or more benzyl rings and exactly two nitro groups.",
-    "w0": 0.07075280304871383,
-    "w1": 0.4818455909896288
+    "rule": "active(A) :- num_benzene_rings(A, Count), Count >= 3.",
+    "explanation": "The presence of three or more benzene rings in a molecule is a strong indicator of its activity, often associated with increased aromaticity and potential for interactions.",
+    "w0": -0.17171717171717166,
+    "w1": 0.3333333333333333
   },
   {
-    "rule": "active(A) :- ind1(A, 0.0), aggregate_all(count, nitro(A, _), 1), aggregate_all(count, ring_size_6(A, _), Ring6Count), Ring6Count >= 2",
-    "explanation": "Active compounds lack three or more benzyl rings, have exactly one nitro group, and contain at least two six-membered rings.",
-    "w0": 0.1711447479455194,
-    "w1": -0.4305261254185182
+    "rule": "active(A) :- logp(A, LogP), LogP > 3.0.",
+    "explanation": "Higher hydrophobicity, indicated by a logP value greater than 3.0, can increase a molecule's ability to cross biological membranes and interact with lipophilic cellular components, potentially leading to mutagenicity.",
+    "w0": -0.2668263516587079,
+    "w1": 0.18660446669861633
   },
   {
-    "rule": "active(A) :- ind1(A, 1.0), atm(A, _, c, 10, _)",
-    "explanation": "Active compounds with three or more benzyl rings that also possess an atom of type 'c,10'.",
-    "w0": -0.0005795401878970266,
-    "w1": 0.4078047858463137
+    "rule": "active(A) :- has_nitro_group(A), num_double_bonds(A, 2), lumo(A, Energy), Energy > -1.7.",
+    "explanation": "Mutagenicity can be attributed to molecules containing a nitro group, exactly two double bonds, and a relatively higher LUMO energy (greater than -1.7 eV), indicating specific electronic properties.",
+    "w0": 0.1930735718279936,
+    "w1": -0.17659352014849397
   },
   {
-    "rule": "active(A) :- phenanthrene(A, _)",
-    "explanation": "Active compounds possess a phenanthrene substructure.",
-    "w0": 0.006161046031036886,
-    "w1": 0.33283429583992713
+    "rule": "active(A) :- ind1(A, 1.0), num_double_bonds(A, 2).",
+    "explanation": "The presence of three or more fused benzyl rings ('ind1(A, 1.0)') combined with exactly two double bonds indicates a specific structural configuration prone to mutagenicity.",
+    "w0": -0.122862551882325,
+    "w1": 0.25013635078869584
   },
   {
-    "rule": "active(A) :- methyl(A, _)",
-    "explanation": "Active compounds contain at least one methyl group.",
-    "w0": 0.09445541744409063,
-    "w1": -0.30048109055401057
+    "rule": "active(A) :- lumo(A, Energy), Energy < -2.0.",
+    "explanation": "Molecules with a very low LUMO energy (less than -2.0 eV) tend to be more susceptible to reduction and electrophilic attack, which can lead to DNA adduct formation and mutagenicity.",
+    "w0": -0.09686914977192579,
+    "w1": 0.2963116060060693
   },
   {
-    "rule": "active(A) :- ind1(A, 0.0), max_atom_partial_charge(A, MaxCharge), MaxCharge > 0.2",
-    "explanation": "Active compounds lacking three or more benzyl rings and having at least one atom with a partial charge greater than 0.2.",
-    "w0": 0.270965663263065,
-    "w1": -0.26468870103483927
+    "rule": "active(A) :- \\+ inda(A, 1.0), lumo(A, Energy), Energy < -1.9.",
+    "explanation": "Molecules not belonging to the acenaphthylene subclass and possessing a low LUMO energy (less than -1.9 eV) are indicative of increased electrophilicity and potential for mutagenic activity.",
+    "w0": -0.07231656808371913,
+    "w1": 0.21673268825637865
   },
   {
-    "rule": "active(A) :- ind1(A, 0.0), aggregate_all(count, nitro(A, _), 1), (atm(A, _, c, 10, _) ; atm(A, _, cl, 93, _))",
-    "explanation": "Active compounds lacking three or more benzyl rings, possessing exactly one nitro group, and having either an atom of type 'c,10' or an atom of type 'cl,93'.",
-    "w0": 0.09658189826198021,
-    "w1": -0.31044279239186245
+    "rule": "active(A) :- ind1(A, 1.0), logp(A, LogP), LogP < 6.0, lumo(A, Energy), Energy > -2.5.",
+    "explanation": "Activity is predicted for molecules with three or more fused benzyl rings (ind1), a logP value below 6.0, and a LUMO energy greater than -2.5 eV, suggesting a specific balance of hydrophobicity and electronic properties.",
+    "w0": -0.1721397214894638,
+    "w1": 0.24625049829077292
   },
   {
-    "rule": "active(A) :- ind1(A, 0.0), aggregate_all(count, nitro(A, _), 1), \\+ atm(A, _, f, _, _)",
-    "explanation": "Active compounds lack three or more benzyl rings, possess exactly one nitro group, and do not contain any fluorine atoms.",
-    "w0": 0.1607154175284786,
-    "w1": -0.29914300743510513
+    "rule": "active(A) :- ind1(A, 1.0), lumo(A, Energy), Energy < -2.0.",
+    "explanation": "Molecules possessing three or more fused benzyl rings and a low LUMO energy (below -2.0 eV) are indicative of increased electrophilicity and mutagenic potential.",
+    "w0": -0.02686088126990666,
+    "w1": 0.17358750365985334
   },
   {
-    "rule": "active(A) :- ind1(A, 0.0), num_atoms_in_compound(A, Count), Count =< 14",
-    "explanation": "Active compounds lacking three or more benzyl rings and having a total of 14 or fewer distinct atoms.",
-    "w0": 0.053054841076574405,
-    "w1": -0.4946376277521765
+    "rule": "active(A) :- has_nitro_group(A), num_double_bonds(A, Count), Count >= 4, lumo(A, Energy), Energy < -2.0.",
+    "explanation": "The presence of a nitro group, combined with a high number of double bonds (four or more) and a low LUMO energy (less than -2.0 eV), indicates a highly reactive molecule with increased mutagenic potential.",
+    "w0": -0.04098097679083157,
+    "w1": 0.21349939038075405
   }
 ]

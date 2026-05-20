@@ -1,5 +1,0 @@
-mkdir -p "data/${1}/model"
-cat "data/${1}/train/modes.pl" > "data/${1}/model/bkmodes.pl"
-cat "data/${1}/train/bk.pl" >> "data/${1}/model/bkmodes.pl"
-python gen_bc.py "data/${1}/model/bkmodes.pl" "data/${1}/train/pos.pl" "data/${1}/train/neg.pl" "data/${1}/model/pos_bc.json"
-python gen_bc.py "data/${1}/model/bkmodes.pl" "data/${1}/train/neg.pl" "data/${1}/train/pos.pl" "data/${1}/model/neg_bc.json"

@@ -1,0 +1,34 @@
+You are given examples of entities described by their properties and structural features.
+Your task is to propose 5 distinct SWI-Prolog Horn clause rules that predict {target}.
+
+{desc}
+
+{existing_rules}
+{library}
+
+### EXAMPLES
+
+Entities where {target} is true:
+{pos}
+
+Entities where {target} is false:
+{neg}
+
+### INSTRUCTIONS
+
+1. Propose rules that fire either on the first group or not the second, but not both.
+2. Use only predicates that appear in the examples, the rule library, or standard SWI-Prolog.
+3. Prefer short rule bodies (1-3 literals); use more only if necessary for precision.
+4. Do not repeat existing rules.
+5. The head of every rule must be: {target}
+6. Prefer rules grounded in domain knowledge over rules that merely memorize the examples.
+
+Return ONLY a valid JSON object matching this schema:
+{{
+    "rules": [
+        {{
+            "rule": "full Prolog rule in head :- body syntax",
+            "explanation": "One sentence describing the structural pattern this rule captures."
+        }}
+    ]
+}}

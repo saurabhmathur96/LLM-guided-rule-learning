@@ -1,16 +1,7 @@
-#!/usr/bin/env python3
-import os
-import re
-import sys
-import tempfile
-from pathlib import Path
-from typing import Dict, List, Optional
+import argparse, json, os, tempfile
+from utils import get_paths, parse_facts
 from pyswip import Prolog
-
-
-# ---------------------------------------------------------------------------
-# Build a single .pl file the Aleph SWI pack understands
-# ---------------------------------------------------------------------------
+from typing import Dict, List, Optional
 
 ALEPH_HEADER = """\
 :- use_module(library(aleph)).
@@ -18,13 +9,11 @@ ALEPH_HEADER = """\
 :- aleph_set(verbose, 0).
 """
 
-def build_kb(background: str, positives: str, negatives: str) -> str:
-    """
-    Wrap the three file contents in the begin/end directives that the
-    Aleph SWI-Prolog pack expects in a single-file KB.
-    """
+def build_kb(background: str, modes: str, library: str, positives: str, negatives: str) -> str:
     return (
         ALEPH_HEADER
+        + modes.strip() + "\n\n"
+        + library.strip() + "\n\n"
         + background.strip() + "\n\n"
         + ":- begin_in_pos.\n"
         + positives.strip() + "\n"
@@ -35,73 +24,18 @@ def build_kb(background: str, positives: str, negatives: str) -> str:
     )
 
 
-# ---------------------------------------------------------------------------
-# Parse positive examples from the .f file text
-# ---------------------------------------------------------------------------
-
-def parse_positive_examples(positives: str) -> List[str]:
-    """
-    Extract Prolog facts from the positive examples file.
-    Returns them in source order; index 0 == Aleph example 1.
-    """
-    return [
-        fact.strip().rstrip('.')
-        for fact in re.findall(r'[^\n%][^\n]*\.', positives)
-    ]
-
-
-# ---------------------------------------------------------------------------
-# Saturate an example and capture the bottom clause text
-# ---------------------------------------------------------------------------
-
-def capture_bottom_clause(prolog: Prolog, idx: int) -> Optional[str]:
-    """
-    Call sat(N) to build the bottom clause for the Nth positive example,
-    capturing what show(bottom) prints via with_output_to(string(S), ...).
-    Returns the text as a str, or None if sat/1 fails.
-    """
-    query = f"sat({idx}), with_output_to(string(S), show(bottom))"
-    for sol in prolog.query(query):
-        raw = sol['S']
-        return raw.decode() if isinstance(raw, bytes) else raw
-    return None
-
-
-# ---------------------------------------------------------------------------
-# Parse Aleph's show(bottom) output into head + body literals
-# ---------------------------------------------------------------------------
-
 def parse_bottom_clause(text: str) -> dict:
-    """
-    Parse the text produced by show(bottom) into:
-      { 'head': str, 'body': [str, ...], 'raw': str }
-
-    Aleph prints:
-      [bottom clause]
-      grandparent(A,B) :-
-         parent(A,C),
-         parent(C,B).
-      [literals] [3]
-      [saturation time] [...]
-    """
     clause_lines = [
         line.strip() for line in text.strip().splitlines()
         if not (line.strip().startswith('[') and line.strip().endswith(']'))
     ]
     clause_text = ' '.join(clause_lines).rstrip('.')
-
     if ':-' in clause_text:
-        head_part, body_part = clause_text.split(':-', 1)
-        return {
-            'head': head_part.strip(),
-            'body': _split_top_level(body_part.strip()),
-            'raw':  text,
-        }
-    return {'head': clause_text.strip(), 'body': [], 'raw': text}
-
+        head, body = clause_text.split(':-', 1)
+        return {'head': head.strip(), 'body': _split_top_level(body.strip())}
+    return {'head': clause_text.strip(), 'body': []}
 
 def _split_top_level(s: str) -> List[str]:
-    """Split a Prolog conjunction on commas not inside parentheses."""
     parts, depth, buf = [], 0, []
     for ch in s:
         if ch == '(':
@@ -116,70 +50,64 @@ def _split_top_level(s: str) -> List[str]:
         parts.append(''.join(buf).strip())
     return [p for p in parts if p]
 
+def capture_bottom_clause(prolog: Prolog, idx: int) -> Optional[str]:
+    query = f"sat({idx}), with_output_to(string(S), show(bottom))"
+    for sol in prolog.query(query):
+        raw = sol['S']
+        return raw.decode() if isinstance(raw, bytes) else raw
+    return None
 
-# ---------------------------------------------------------------------------
-# Main driver
-# ---------------------------------------------------------------------------
-
-def get_bottom_clauses(background, positives, negatives, max_clauses=1000) -> List[Dict]:
-    
-    examples = parse_positive_examples(positives)
-    # print(f"Positive examples ({len(examples)}): {examples}\n")
-
-    kb = build_kb(background, positives, negatives)
+def get_bottom_clauses(
+    background: str,
+    modes: str,
+    library: str,
+    positives: str,
+    negatives: str,
+) -> List[Dict]:
+    kb = build_kb(background, modes, library, positives, negatives)
 
     prolog = Prolog()
     with tempfile.NamedTemporaryFile(mode='w', suffix='.pl', delete=False) as f:
         f.write(kb)
         kb_path = f.name
-
     try:
         prolog.consult(kb_path.replace('\\', '/'))
-
         results = []
-        for idx, term in enumerate(examples, start=1):
+        
+        for idx, example in enumerate(parse_facts(positives), start=1):
             raw = capture_bottom_clause(prolog, idx)
+            print (raw)
             if raw is None:
-                results.append({'index': idx, 'example': term,
-                                 'error': f'sat({idx}) failed'})
+                print(f"Warning: sat({idx}) failed for {example}")
                 continue
             parsed = parse_bottom_clause(raw)
-            parsed['index']   = idx
-            parsed['example'] = term
+            parsed['example'] = example
             results.append(parsed)
-            if len(results) > max_clauses:
-                break
-
         return results
     finally:
         os.unlink(kb_path)
 
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("dataset_name")
+    parser.add_argument("--reverse", default=False, action="store_true")
+    args = parser.parse_args()
 
+    paths = get_paths(args.dataset_name)
+    background = paths["train_bk"].read_text()
+    modes      = paths["smodes"].read_text()
+    library    = paths["lib_pl"].read_text()
+    positives  = paths["train_pos"].read_text()
+    negatives  = paths["train_neg"].read_text()
 
+    if not args.reverse:
+        pos_results = get_bottom_clauses(background, modes, library, positives, negatives)
+        paths["pos_bc"].write_text(json.dumps(pos_results, indent=2))
+        print(f"Generated {len(pos_results)} positive bottom clauses.")
+    else:
+        neg_results = get_bottom_clauses(background, modes, library, negatives, positives)
+        paths["neg_bc"].write_text(json.dumps(neg_results, indent=2))
+        print(f"Generated {len(neg_results)} negative bottom clauses.")
 
-
-if __name__ == '__main__':
-    if len(sys.argv) != 5:
-        print(f"Usage: python {sys.argv[0]} <background> <pos> <neg> <output>")
-        print(f"  e.g. python {sys.argv[0]} family.b family.f family.n family.json")
-        print(f"  Expects family.b, family.f, family.n in the current directory.")
-        sys.exit(1)
     
-   
-    bg_path, pos_path, neg_path, op_path = [Path(each) for each in sys.argv[1:]]
-
-    for p in (bg_path, pos_path, neg_path):
-        if not p.exists():
-            raise FileNotFoundError(f"Expected file not found: {p}")
-
-
-    background, positives, negatives = bg_path.read_text(), pos_path.read_text(), neg_path.read_text()
-    keys = ["example", "head", "body"]
-    import json, random
-    with open(op_path, 'w') as f:
-        
-        json.dump([
-            {key: each[key] for key in keys}
-            for each in get_bottom_clauses(background, positives, negatives)
-        ], f, indent=2)
-    # print_results(get_bottom_clauses(background, negatives, positives))
+    

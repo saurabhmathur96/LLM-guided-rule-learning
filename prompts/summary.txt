@@ -1,0 +1,33 @@
+You are given an Aleph modefile for an ILP problem, along with aggregation predicates.
+Generate a restricted modefile for constructing brief local summaries of seed examples.
+Instructions:
+1. Set directives:
+   - Keep only i and clauselength.
+   - Preserve values from the original modefile if present,
+     otherwise use aleph_set(i,2) and aleph_set(clauselength,10).
+2. Keep the modeh declaration unchanged.
+3. For modeb declarations:
+   - Drop predicates that act as bare relational joins where the object argument
+     is an opaque intermediate entity with no direct symbolic content.
+   - Keep predicates that attach symbolic or categorical content
+     directly to the seed entity or its constituents.
+   - For predicates that bind opaque intermediate entities but chain to
+     attribute predicates within depth 2, keep them with - mode.
+   - Add modeb declarations for the aggregation predicates, using # mode for
+     their discretized output arguments and multiplicity 1.
+4. Set multiplicities:
+   - Use 1 for all aggregate and attribute predicates.
+   - Use 5 only for predicates that enumerate constituents of the seed entity.
+5. Add a determination/2 declaration for every selected predicate, with the
+   target predicate from modeh as the first argument.
+
+Domain: {desc}
+Target predicate: {target}
+
+Aleph modefile:
+{modes}
+
+Aggregation predicates:
+{aggregation_lib}
+
+Return only the modefile as plain text, no markdown, no code blocks, no explanation.

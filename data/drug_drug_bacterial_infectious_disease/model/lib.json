@@ -1,0 +1,50 @@
+[
+  {
+    "predicate": "num_common_proteins(DrugA, DrugB, Count) :- findall(P, (drug_protein(DrugA, P), drug_protein(DrugB, P)), Proteins), length(Proteins, Count).",
+    "signature": "num_common_proteins/3",
+    "output_arguments": "Drug A (input), Drug B (input), Count (output - integer)",
+    "explanation": "This predicate counts the number of proteins that are targeted by both DrugA and DrugB, capturing the extent of direct overlap in their molecular targets which could be critical for understanding synergistic or antagonistic effects leading to adverse interactions."
+  },
+  {
+    "predicate": "has_common_protein(DrugA, DrugB) :- drug_protein(DrugA, P), drug_protein(DrugB, P).",
+    "signature": "has_common_protein/2",
+    "output_arguments": "Drug A (input), Drug B (input)",
+    "explanation": "This is a boolean predicate that is true if DrugA and DrugB both target at least one common protein, indicating a fundamental shared mechanism or pathway interaction that could underlie drug-drug adverse effects."
+  },
+  {
+    "predicate": "num_common_diseases(DrugA, DrugB, Count) :- findall(D, (drug_disease(DrugA, D), drug_disease(DrugB, D)), Diseases), length(Diseases, Count).",
+    "signature": "num_common_diseases/3",
+    "output_arguments": "Drug A (input), Drug B (input), Count (output - integer)",
+    "explanation": "This predicate counts the number of diseases associated with both DrugA and DrugB, revealing common therapeutic applications or pathological contexts where co-administration might increase the risk of adverse outcomes."
+  },
+  {
+    "predicate": "has_common_disease(DrugA, DrugB) :- drug_disease(DrugA, D), drug_disease(DrugB, D).",
+    "signature": "has_common_disease/2",
+    "output_arguments": "Drug A (input), Drug B (input)",
+    "explanation": "This boolean predicate is true if DrugA and DrugB are associated with at least one common disease, highlighting a shared medical indication or disease pathway that could increase the likelihood of co-administration and thus interaction risk."
+  },
+  {
+    "predicate": "num_common_sideeffects(DrugA, DrugB, Count) :- findall(S, (drug_sideeffect(DrugA, S), drug_sideeffect(DrugB, S)), Sideeffects), length(Sideeffects, Count).",
+    "signature": "num_common_sideeffects/3",
+    "output_arguments": "Drug A (input), Drug B (input), Count (output - integer)",
+    "explanation": "This predicate counts the number of side effects known for both DrugA and DrugB, where a high count suggests similar adverse event profiles that might indicate additive or synergistic toxicity when co-administered."
+  },
+  {
+    "predicate": "has_common_sideeffect(DrugA, DrugB) :- drug_sideeffect(DrugA, S), drug_sideeffect(DrugB, S).",
+    "signature": "has_common_sideeffect/2",
+    "output_arguments": "Drug A (input), Drug B (input)",
+    "explanation": "This boolean predicate is true if DrugA and DrugB share at least one known side effect, identifying a basic level of pharmacological similarity in their adverse effects that could predispose to drug-drug interactions."
+  },
+  {
+    "predicate": "num_common_protein_functions(DrugA, DrugB, Count) :- setof(F, (drug_protein(DrugA, P1), protein_function(P1, F), drug_protein(DrugB, P2), protein_function(P2, F)), CommonFunctions), length(CommonFunctions, Count).",
+    "signature": "num_common_protein_functions/3",
+    "output_arguments": "Drug A (input), Drug B (input), Count (output - integer)",
+    "explanation": "This predicate counts the number of distinct Gene Ontology functions that are associated with proteins targeted by both DrugA and DrugB, identifying functional overlaps in their molecular mechanisms that could contribute to adverse drug-drug interactions."
+  },
+  {
+    "predicate": "interact_via_proteins_reaction(DrugA, DrugB) :- drug_protein(DrugA, P1), drug_protein(DrugB, P2), (protein_protein_reaction(P1, P2) ; protein_protein_reaction(P2, P1)).",
+    "signature": "interact_via_proteins_reaction/2",
+    "output_arguments": "Drug A (input), Drug B (input)",
+    "explanation": "This boolean predicate is true if a protein targeted by DrugA participates in a biochemical reaction with a protein targeted by DrugB, strongly suggesting a direct or indirect mechanistic link for drug-drug interaction."
+  }
+]

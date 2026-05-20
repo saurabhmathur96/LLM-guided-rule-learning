@@ -34,7 +34,7 @@ lib_pl_path = model_path / "lib.pl"
 if not (args.model_name == "rules" and lib_pl_path.exists()):
     lib_pl_path = None
 # Instantiate evaluator
-evaluator = RuleEvaluator(bk, examples=examples, library_path=lib_pl_path)
+evaluator = RuleEvaluator(bk_path=bk_path, library_path=lib_pl_path)
 
 # compute regression output by evaluating rules
 current_reg = np.zeros(len(examples))

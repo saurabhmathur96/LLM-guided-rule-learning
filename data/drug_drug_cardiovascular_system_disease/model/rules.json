@@ -1,0 +1,56 @@
+[
+  {
+    "rule": "drug_drug_cardiovascular_system_disease(A, B)",
+    "w0": 0,
+    "w1": -0.41862126309000547,
+    "explanation": "Base rate: 39.7% of training examples are drug_drug_cardiovascular_system_disease(A, B). All other rules correct from this prior."
+  },
+  {
+    "rule": "drug_drug_cardiovascular_system_disease(A, B) :- num_common_sideeffects(A, B, Count), Count > 20.",
+    "explanation": "Co-administration leads to cardiovascular system disease when the drugs share a significant number of common side effects, indicating overlapping adverse mechanisms.",
+    "w0": -0.17958773545764226,
+    "w1": 0.19431778789680096
+  },
+  {
+    "rule": "drug_drug_cardiovascular_system_disease(A, B) :- num_common_diseases(A, B, Count), Count > 0, has_related_protein_functions(A, B).",
+    "explanation": "When drugs share at least one common disease association and their target proteins have related functions, it suggests a synergistic impact on shared biological pathways leading to cardiovascular issues.",
+    "w0": -0.003414798297317931,
+    "w1": 0.37547767837851354
+  },
+  {
+    "rule": "drug_drug_cardiovascular_system_disease(A, B) :- num_common_protein_targets(A, B, Count), Count > 0.",
+    "explanation": "If drugs A and B share at least one common protein target, it suggests a convergence of their mechanisms, which can lead to adverse cardiovascular effects.",
+    "w0": -0.0063095659792357164,
+    "w1": 0.1002455645665777
+  },
+  {
+    "rule": "drug_drug_cardiovascular_system_disease(A, B) :- has_common_disease_protein_function(A, B).",
+    "explanation": "Cardiovascular disease risk increases if drugs target proteins that share a common function and are both implicated in the same disease, suggesting a convergent effect on a disease-critical pathway.",
+    "w0": -0.00530441320754419,
+    "w1": 0.059274342541596484
+  },
+  {
+    "rule": "drug_drug_cardiovascular_system_disease(A, B) :- has_interacting_target_proteins(A, B), num_common_sideeffects(A, B, Count), Count > 25.",
+    "explanation": "The risk of cardiovascular disease increases when drugs target interacting proteins and also share a substantial number of individual side effects, indicating combined adverse mechanisms.",
+    "w0": -0.007150465788195012,
+    "w1": 0.219965392475745
+  },
+  {
+    "rule": "drug_drug_cardiovascular_system_disease(A, B) :- num_shared_disease_associated_proteins(A, B, Count), Count > 1.",
+    "explanation": "The combined administration poses a cardiovascular risk if drugs share multiple target proteins that are all associated with some disease, indicating multiple convergences on critical disease pathways.",
+    "w0": -0.002178650318566325,
+    "w1": 0.07972958424235353
+  },
+  {
+    "rule": "drug_drug_cardiovascular_system_disease(A, B) :- num_common_sideeffects(A, A, CountA), CountA > 150, num_common_sideeffects(B, B, CountB), CountB > 150, (has_interacting_target_proteins(A,A) ; has_interacting_target_proteins(B,B)).",
+    "explanation": "Co-administration leads to cardiovascular disease if both drugs independently cause a very high number of side effects AND at least one of them exhibits complex self-interacting protein targets, indicating high systemic impact and critical pathway perturbation.",
+    "w0": -0.053558188580903464,
+    "w1": 0.15838834419184478
+  },
+  {
+    "rule": "drug_drug_cardiovascular_system_disease(A, B) :- num_common_diseases(A, A, CountA), CountA > 20, num_common_sideeffects(A, B, CountAB), CountAB > 10.",
+    "explanation": "A high number of disease associations for one drug, combined with a moderate number of shared side effects between both drugs, can indicate cardiovascular risk.",
+    "w0": -0.011304760294903215,
+    "w1": 0.16313386313947734
+  }
+]

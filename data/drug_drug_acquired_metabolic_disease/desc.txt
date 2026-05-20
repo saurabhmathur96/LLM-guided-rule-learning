@@ -1,0 +1,46 @@
+Target: drug-drug_acquired_metabolic_disease(drug_a, drug_b)
+  Co-administration of drug_a and drug_b is associated with adverse effects
+  in the disease category: Drug-Drug: Acquired Metabolic Disease.
+
+Background:
+
+  protein_protein_reaction(protein_a, protein_b)
+    Protein_a and protein_b participate in a shared biochemical reaction.
+
+  protein_protein_binding(protein_a, protein_b)
+    Protein_a physically binds to protein_b.
+
+  protein_protein_activation(protein_a, protein_b)
+    Protein_a activates protein_b (increases its activity or expression).
+
+  protein_protein_inhibition(protein_a, protein_b)
+    Protein_a inhibits protein_b (decreases its activity or expression).
+
+  protein_protein_catalysis(protein_a, protein_b)
+    Protein_a catalyses a reaction involving protein_b.
+
+  protein_protein_ptmod(protein_a, protein_b)
+    Protein_a post-translationally modifies protein_b (e.g. phosphorylation,
+    ubiquitination, acetylation).
+
+  protein_protein_expression(protein_a, protein_b)
+    Protein_a regulates the expression of protein_b.
+
+  protein_function(protein, function)
+    The protein is annotated with the given Gene Ontology (GO) term.
+    Function identifiers are GO accessions, e.g. 'function:go:0003674'.
+
+  function_function(function_a, function_b)
+    Two GO terms are related (e.g. by is-a or part-of in the GO hierarchy).
+
+  drug_protein(drug, protein)
+    The drug targets, binds to, or otherwise interacts with the protein.
+
+  drug_disease(drug, disease)
+    The drug is indicated for, or associated with, the disease.
+
+  drug_sideeffect(drug, sideeffect)
+    The drug is known to cause the given side effect when administered alone.
+
+  disease_protein(disease, protein)
+    The disease is associated with or caused by dysfunction of the protein.

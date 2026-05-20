@@ -1,0 +1,50 @@
+[
+  {
+    "predicate": "num_atoms(Mol, Count) :- aggregate_all(count, atom(Mol, _, _, _, _), Count).",
+    "signature": "num_atoms/2",
+    "output_arguments": "Mol: the molecule identifier, Count: the total number of atoms in the molecule.",
+    "explanation": "This predicate counts the total number of atoms in a molecule, which can indicate molecular complexity or size relevant to activity."
+  },
+  {
+    "predicate": "has_aromatic_atom(Mol) :- atom(Mol, _, _, _, true).",
+    "signature": "has_aromatic_atom/1",
+    "output_arguments": "Mol: the molecule identifier.",
+    "explanation": "This predicate checks for the presence of any aromatic atom in the molecule, as aromaticity is often crucial for binding interactions with nuclear receptors."
+  },
+  {
+    "predicate": "has_charged_atom(Mol) :- atom(Mol, _, _, FormalCharge, _), FormalCharge =\\= 0.",
+    "signature": "has_charged_atom/1",
+    "output_arguments": "Mol: the molecule identifier.",
+    "explanation": "This predicate indicates if a molecule contains any formally charged atoms, which can influence polarity and interactions with a receptor binding site."
+  },
+  {
+    "predicate": "num_rings(Mol, Count) :- aggregate_all(count, ring(Mol, _, _), Count).",
+    "signature": "num_rings/2",
+    "output_arguments": "Mol: the molecule identifier, Count: the total number of rings in the molecule.",
+    "explanation": "This predicate counts the total number of rings in a molecule, which often correlates with rigidity and scaffold shape, highly important for NR-AR ligands."
+  },
+  {
+    "predicate": "has_six_membered_ring(Mol) :- ring(Mol, _, 6).",
+    "signature": "has_six_membered_ring/1",
+    "output_arguments": "Mol: the molecule identifier.",
+    "explanation": "This predicate checks for the presence of a six-membered ring, a common structural motif in many steroid-like NR-AR active compounds."
+  },
+  {
+    "predicate": "has_hydroxyl_fg(Mol) :- fg(Mol, _, hydroxyl).",
+    "signature": "has_hydroxyl_fg/1",
+    "output_arguments": "Mol: the molecule identifier.",
+    "explanation": "This predicate checks for the presence of a hydroxyl functional group, which often participates in hydrogen bonding important for receptor recognition and binding affinity to NR-AR."
+  },
+  {
+    "predicate": "num_double_bonds(Mol, Count) :- aggregate_all(count, bond(Mol, _, _, double), Count).",
+    "signature": "num_double_bonds/2",
+    "output_arguments": "Mol: the molecule identifier, Count: the total number of double bonds in the molecule.",
+    "explanation": "This predicate counts the number of double bonds, which contribute to molecular rigidity and electron density, impacting receptor binding and selectivity."
+  },
+  {
+    "predicate": "num_carbon_atoms(Mol, Count) :- aggregate_all(count, atom(Mol, _, c, _, _), Count).",
+    "signature": "num_carbon_atoms/2",
+    "output_arguments": "Mol: the molecule identifier, Count: the total number of carbon atoms in the molecule.",
+    "explanation": "This predicate counts the total number of carbon atoms, reflecting the organic scaffold size and hydrophobicity, often key for nuclear receptor ligands."
+  }
+]

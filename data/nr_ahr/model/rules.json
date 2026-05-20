@@ -1,0 +1,68 @@
+[
+  {
+    "rule": "nr_ahr(A)",
+    "w0": 0,
+    "w1": -2.019020482205071,
+    "explanation": "Base rate: 11.7% of training examples are nr_ahr(A). All other rules correct from this prior."
+  },
+  {
+    "rule": "nr_ahr(A) :- num_aromatic_rings(A, Count), Count >= 2, \\+ fg(A, _, 'ester').",
+    "explanation": "This rule indicates AhR activity for compounds with at least two aromatic rings, provided they do not possess an ester functional group, characteristic of some polycyclic aromatic hydrocarbon (PAH) derivatives.",
+    "w0": -0.05428143143210247,
+    "w1": 0.1498292202845899
+  },
+  {
+    "rule": "nr_ahr(A) :- fg(A, _, 'aniline'), \\+ fg(A, _, 'ketone').",
+    "explanation": "AhR activity is indicated for molecules featuring an aniline functional group, especially when a ketone group is absent, allowing for specific interactions.",
+    "w0": -0.031460969967317544,
+    "w1": 0.15641830540887489
+  },
+  {
+    "rule": "nr_ahr(A) :- fg(A, _, 'aromatic_oh').",
+    "explanation": "The presence of an aromatic hydroxyl group is a strong indicator of AhR activity, facilitating hydrogen bonding interactions with the receptor.",
+    "w0": -0.010545144553671218,
+    "w1": 0.09539446902132834
+  },
+  {
+    "rule": "nr_ahr(A) :- num_rings(A, RCount), RCount >= 2, num_aromatic_atoms(A, ACount), ACount >= 6.",
+    "explanation": "AhR activity is predicted for molecules possessing at least two rings and a significant number of aromatic atoms, suggesting a polycyclic aromatic structure.",
+    "w0": -0.054758646078421895,
+    "w1": 0.08879613132888098
+  },
+  {
+    "rule": "nr_ahr(A) :- num_aromatic_atoms(A, Count), Count >= 6, \\+ fg(A, _, 'nitro').",
+    "explanation": "AhR activity is predicted for compounds with at least six aromatic atoms, especially when they lack a nitro functional group which can often act as an antagonist.",
+    "w0": -0.07372626849617131,
+    "w1": 0.05616239212253671
+  },
+  {
+    "rule": "nr_ahr(A) :- num_aromatic_rings(A, Count), Count >= 2, \\+ fg(A, _, 'ester'), \\+ fg(A, _, 'sulfone'), \\+ fg(A, _, 'amide').",
+    "explanation": "AhR activity is indicated for molecules with at least two aromatic rings, excluding those that contain an ester, sulfone, or amide functional group, as these can be deactivating features for typical AhR ligands.",
+    "w0": -0.03335270645135329,
+    "w1": 0.1251216315389332
+  },
+  {
+    "rule": "nr_ahr(A) :- num_aromatic_rings(A, Count), Count >= 1, \\+ fg(A, _, 'aromatic_nh').",
+    "explanation": "AhR activity is predicted for compounds with at least one aromatic ring, provided they do not contain an aromatic NH group, which can be a deactivating feature.",
+    "w0": -0.05815148852777737,
+    "w1": 0.03751704393316948
+  },
+  {
+    "rule": "nr_ahr(A) :- fg(A, _, 'aniline'), \\+ fg(A, _, 'nitrile').",
+    "explanation": "While aniline groups can contribute to AhR binding, the presence of a nitrile group might negatively impact activity, possibly due to electronic or steric hindrance.",
+    "w0": -0.030419698961892463,
+    "w1": 0.12926400270688848
+  },
+  {
+    "rule": "nr_ahr(A) :- num_atoms(A, N), N < 20, num_aromatic_atoms(A, Count), Count >= 8, \\+ has_charged_atom(A).",
+    "explanation": "AhR activity is predicted for relatively small molecules (under 20 atoms) with a high proportion of aromatic atoms (at least 8), and no charged atoms, indicating a compact, neutral aromatic ligand.",
+    "w0": -0.023547562881864173,
+    "w1": 0.2018235410425035
+  },
+  {
+    "rule": "nr_ahr(A) :- num_aromatic_atoms(A, Count), Count >= 6, \\+ has_amine_fg(A).",
+    "explanation": "Molecules with at least six aromatic atoms, indicating significant aromatic character, are considered active AhR ligands when free of amine functional groups that might alter their binding profile.",
+    "w0": -0.06748250243528489,
+    "w1": 0.03928515910883234
+  }
+]

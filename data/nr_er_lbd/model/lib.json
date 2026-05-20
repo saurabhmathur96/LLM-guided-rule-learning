@@ -1,0 +1,32 @@
+[
+  {
+    "predicate": "num_c_atoms(Mol, Count) :- aggregate_all(count, atom(Mol, _, c, _, _), Count).",
+    "signature": "num_c_atoms/2",
+    "output_arguments": "Mol: identifier for the molecule; Count: the total number of carbon atoms in the molecule.",
+    "explanation": "This counts all carbon atoms in a molecule, providing a basic structural descriptor that influences overall size and hydrophobicity, which can be discriminative for binding."
+  },
+  {
+    "predicate": "has_aromatic_atom(Mol) :- atom(Mol, _, _, _, true).",
+    "signature": "has_aromatic_atom/1",
+    "output_arguments": "Mol: identifier for the molecule.",
+    "explanation": "This is a boolean flag indicating the presence of at least one aromatic atom, a key feature for pi-pi stacking interactions often seen in ligand binding."
+  },
+  {
+    "predicate": "num_six_membered_rings(Mol, Count) :- aggregate_all(count, ring(Mol, _, 6), Count).",
+    "signature": "num_six_membered_rings/2",
+    "output_arguments": "Mol: identifier for the molecule; Count: the number of 6-membered rings in the molecule.",
+    "explanation": "This counts 6-membered rings, which are very common in organic and medicinal chemistry and contribute to molecular rigidity and hydrophobic interactions, making them discriminative."
+  },
+  {
+    "predicate": "has_fluorine(Mol) :- atom(Mol, _, f, _, _).",
+    "signature": "has_fluorine/1",
+    "output_arguments": "Mol: identifier for the molecule.",
+    "explanation": "This is a boolean flag indicating the presence of fluorine, an atom often used in drug design to modulate physicochemical properties like lipophilicity and metabolic stability."
+  },
+  {
+    "predicate": "num_ketone_fgs(Mol, Count) :- aggregate_all(count, fg(Mol, _, ketone), Count).",
+    "signature": "num_ketone_fgs/2",
+    "output_arguments": "Mol: identifier for the molecule; Count: the number of ketone functional groups.",
+    "explanation": "This counts ketone functional groups, which are potential hydrogen bond acceptors and can interact with active site residues, making their presence and count discriminative for binding."
+  }
+]

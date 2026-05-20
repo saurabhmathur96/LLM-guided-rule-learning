@@ -1,0 +1,44 @@
+[
+  {
+    "predicate": "num_atoms(Mol, Count) :- aggregate_all(count, atom(Mol, _, _, _, _), Count).",
+    "signature": "num_atoms/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the total number of atoms.",
+    "explanation": "This predicate captures the total number of atoms in a molecule; molecular size is often correlated with biological activity."
+  },
+  {
+    "predicate": "has_aromatic_atom(Mol) :- atom(Mol, _, _, _, true).",
+    "signature": "has_aromatic_atom/1",
+    "output_arguments": "Mol is the molecule identifier.",
+    "explanation": "This predicate indicates whether a molecule contains at least one aromatic atom, which influences rigidity, hydrophobicity, and specific binding interactions."
+  },
+  {
+    "predicate": "num_carbon_atoms(Mol, CountC) :- aggregate_all(count, (atom(Mol, _, c, _, _)), CountC).",
+    "signature": "num_carbon_atoms/2",
+    "output_arguments": "Mol is the molecule identifier, CountC is the number of carbon atoms.",
+    "explanation": "This predicate quantifies the number of carbon atoms, reflecting the molecule's carbon skeleton size, which is a fundamental structural property that influences overall shape and lipophilicity."
+  },
+  {
+    "predicate": "num_rings(Mol, Count) :- aggregate_all(count, ring(Mol, _, _), Count).",
+    "signature": "num_rings/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the total number of rings.",
+    "explanation": "This predicate captures the total number of rings (SSSR) present in a molecule, which affects its rigidity, shape, and potential for specific interactions with protein binding sites."
+  },
+  {
+    "predicate": "has_six_membered_ring(Mol) :- ring(Mol, _, 6).",
+    "signature": "has_six_membered_ring/1",
+    "output_arguments": "Mol is the molecule identifier.",
+    "explanation": "This predicate indicates the presence of a six-membered ring, a common and often significant structural motif in biologically active molecules that is crucial for many drug-like compounds."
+  },
+  {
+    "predicate": "num_functional_groups(Mol, Count) :- aggregate_all(count, fg(Mol, _, _), Count).",
+    "signature": "num_functional_groups/2",
+    "output_arguments": "Mol is the molecule identifier, Count is the total number of functional group occurrences.",
+    "explanation": "This predicate quantifies the total occurrences of functional groups, which are key determinants of a molecule's chemical properties and biological activity."
+  },
+  {
+    "predicate": "has_hydroxyl_group(Mol) :- fg(Mol, _, 'hydroxyl').",
+    "signature": "has_hydroxyl_group/1",
+    "output_arguments": "Mol is the molecule identifier.",
+    "explanation": "This predicate detects the presence of a hydroxyl functional group, which is important for hydrogen bonding, polarity, and can be critical for receptor recognition and metabolism."
+  }
+]

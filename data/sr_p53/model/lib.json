@@ -1,0 +1,32 @@
+[
+  {
+    "predicate": "num_atoms_of_element(Mol, Element, Count) :- findall(AtomKey, atom(Mol, AtomKey, Element, _, _), Atoms), length(Atoms, Count).",
+    "signature": "num_atoms_of_element/3",
+    "output_arguments": "The molecule identifier, the element symbol (e.g., 'c', 'n'), and the count of atoms of that element in the molecule.",
+    "explanation": "This predicate counts the number of atoms of a specified element within a molecule. The quantity of specific elements can be a discriminative feature for a molecule's biological activity, including its stress response pathway interaction."
+  },
+  {
+    "predicate": "has_ring_of_size(Mol, Size) :- ring(Mol, _, Size).",
+    "signature": "has_ring_of_size/2",
+    "output_arguments": "The molecule identifier and the size of the ring (number of atoms/bonds).",
+    "explanation": "This predicate checks for the presence of any ring of a specific size in a molecule. The existence of rings, especially of certain dimensions, significantly impacts molecular rigidity, shape, and potential for receptor binding, which could be relevant for p53 pathway modulation."
+  },
+  {
+    "predicate": "num_functional_group_occurrences(Mol, FunctionalGroup, Count) :- findall(FgOcc, fg(Mol, FgOcc, FunctionalGroup), FgOccurrences), length(FgOccurrences, Count).",
+    "signature": "num_functional_group_occurrences/3",
+    "output_arguments": "The molecule identifier, the type of functional group, and the total count of occurrences of that functional group.",
+    "explanation": "This predicate counts how many times a particular functional group appears in a molecule. The multiplicity of certain functional groups can modulate a molecule's polarity, hydrogen bonding capacity, and overall reactivity, which are important factors for biological interactions like with the p53 pathway."
+  },
+  {
+    "predicate": "has_aromatic_atom(Mol) :- atom(Mol, _, _, _, true).",
+    "signature": "has_aromatic_atom/1",
+    "output_arguments": "The molecule identifier.",
+    "explanation": "This predicate determines if a molecule contains at least one aromatic atom. Aromaticity is a key structural feature that confers stability, modulates electronic properties, and influences \u03c0-stacking interactions, all of which are relevant for drug-target binding and biological activity related to p53."
+  },
+  {
+    "predicate": "num_distinct_bond_types(Mol, Count) :- findall(BondType, bond(Mol, _, _, BondType), AllBondTypes), sort(AllBondTypes, DistinctBondTypes), length(DistinctBondTypes, Count).",
+    "signature": "num_distinct_bond_types/2",
+    "output_arguments": "The molecule identifier and the number of unique bond types (e.g., single, double, triple) present.",
+    "explanation": "This predicate counts the number of distinct bond types present in a molecule. The variety of bond types can indicate structural diversity and saturation levels, which affect a molecule's flexibility and chemical reactivity, potentially impacting its interaction with biological pathways."
+  }
+]

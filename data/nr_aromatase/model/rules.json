@@ -1,0 +1,62 @@
+[
+  {
+    "rule": "nr_aromatase(A)",
+    "w0": 0,
+    "w1": -2.91235066461494,
+    "explanation": "Base rate: 5.2% of training examples are nr_aromatase(A). All other rules correct from this prior."
+  },
+  {
+    "rule": "nr_aromatase(A) :- fg(A,_,secondary_amine), num_aromatic_carbons(A,0), \\+ fg(A,_,aliphatic_oh).",
+    "explanation": "This rule identifies molecules with a secondary amine group and no aromatic carbons, specifically excluding those that also possess an aliphatic hydroxyl group.",
+    "w0": 0.0014822303907552816,
+    "w1": -0.04483498235660415
+  },
+  {
+    "rule": "nr_aromatase(A) :- num_6_membered_rings(A, Count), Count >= 3.",
+    "explanation": "This rule identifies molecules with a high degree of cyclicity, specifically having three or more six-membered rings, which often contributes to the structural rigidity and binding affinity relevant to Aromatase.",
+    "w0": -0.010595517404963763,
+    "w1": 0.0682000448144099
+  },
+  {
+    "rule": "nr_aromatase(A) :- num_aromatic_carbons(A, 6), num_6_membered_rings(A, 1).",
+    "explanation": "This rule targets molecules characterized by a single six-membered ring that is fully aromatic, indicating a common structural feature for Aromatase interaction.",
+    "w0": 0.00659608096150032,
+    "w1": -0.022157754203539635
+  },
+  {
+    "rule": "nr_aromatase(A) :- fg(A,_,carbonyl), fg(A,_,halogen), fg(A,_,ether).",
+    "explanation": "This rule captures non-aromatic molecules that feature a combination of a carbonyl group, a halogen, and an ether linkage, suggesting a specific pharmacophore for Aromatase interaction.",
+    "w0": -0.0018835597070278995,
+    "w1": 0.044688735432880704
+  },
+  {
+    "rule": "nr_aromatase(A) :- num_aromatic_carbons(A, Count), Count >= 10, num_6_membered_rings(A, RingCount), RingCount >= 2, \\+ fg(A,_,halogen).",
+    "explanation": "Targets large polycyclic aromatic molecules with at least 10 aromatic carbons and two or more 6-membered rings, specifically excluding those containing halogens.",
+    "w0": -0.008504390975398193,
+    "w1": 0.04726063844883634
+  },
+  {
+    "rule": "nr_aromatase(A) :- num_aromatic_carbons(A, Count), Count >= 10, fg(A,_,ether), \\+ has_amine_group(A).",
+    "explanation": "This rule targets large molecules with at least 10 aromatic carbons and an ether functional group, specifically excluding those that contain any type of amine group, suggesting a bulky, non-basic aromatic structure.",
+    "w0": -0.006813420456864429,
+    "w1": 0.06770359690140185
+  },
+  {
+    "rule": "nr_aromatase(A) :- ring(A,_,5), has_double_bond(A), \\+ fg(A,_,aliphatic_oh).",
+    "explanation": "This rule identifies molecules possessing a 5-membered ring and at least one double bond, while specifically excluding those with an aliphatic hydroxyl group, indicating a potentially rigid and non-polar cyclic scaffold.",
+    "w0": -0.009698166926667907,
+    "w1": 0.042833506818339244
+  },
+  {
+    "rule": "nr_aromatase(A) :- num_aromatic_carbons(A, Count), Count >= 10, num_6_membered_rings(A, RingCount), RingCount >= 2, \\+ fg(A,_,carbonyl).",
+    "explanation": "This rule targets highly aromatic molecules with at least ten aromatic carbons and two or more six-membered rings, specifically excluding those that contain a carbonyl group.",
+    "w0": -0.008261077615195516,
+    "w1": 0.07710274357924755
+  },
+  {
+    "rule": "nr_aromatase(A) :- num_aromatic_carbons(A, Count), Count >= 6, fg(A,_,halogen).",
+    "explanation": "This rule identifies molecules that possess a significant aromatic character (at least six aromatic carbons) and also contain at least one halogen atom.",
+    "w0": -0.010800912612741801,
+    "w1": 0.05983409222005085
+  }
+]

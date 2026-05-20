@@ -1,0 +1,10 @@
+num_common_protein_targets(DrugA, DrugB, Count) :- setof(P, (drug_protein(DrugA, P), drug_protein(DrugB, P)), Proteins), length(Proteins, Count).
+has_interacting_target_proteins(DrugA, DrugB) :- drug_protein(DrugA, P1), drug_protein(DrugB, P2), (protein_protein_binding(P1, P2) ; protein_protein_activation(P1, P2) ; protein_protein_inhibition(P1, P2) ; protein_protein_catalysis(P1, P2) ; protein_protein_ptmod(P1, P2) ; protein_protein_expression(P1, P2) ; protein_protein_reaction(P1, P2) ).
+num_common_diseases(DrugA, DrugB, Count) :- setof(D, (drug_disease(DrugA, D), drug_disease(DrugB, D)), Diseases), length(Diseases, Count).
+num_common_sideeffects(DrugA, DrugB, Count) :- setof(S, (drug_sideeffect(DrugA, S), drug_sideeffect(DrugB, S)), SideEffects), length(SideEffects, Count).
+has_related_protein_functions(DrugA, DrugB) :- drug_protein(DrugA, P1), drug_protein(DrugB, P2), protein_function(P1, F1), protein_function(P2, F2), (function_function(F1, F2) ; function_function(F2, F1)).
+num_shared_disease_associated_proteins(DrugA, DrugB, Count) :- setof(P, (drug_protein(DrugA, P), drug_protein(DrugB, P), disease_protein(_, P)), Proteins), length(Proteins, Count).
+num_binding_target_proteins(DrugA, DrugB, Count) :- setof( (P1, P2), (drug_protein(DrugA, P1), drug_protein(DrugB, P2), (protein_protein_binding(P1, P2) ; protein_protein_binding(P2, P1))), Pairs), length(Pairs, Count).
+num_activation_target_proteins(DrugA, DrugB, Count) :- setof( (P1, P2), (drug_protein(DrugA, P1), drug_protein(DrugB, P2), (protein_protein_activation(P1, P2) ; protein_protein_activation(P2, P1))), Pairs), length(Pairs, Count).
+num_inhibition_target_proteins(DrugA, DrugB, Count) :- setof( (P1, P2), (drug_protein(DrugA, P1), drug_protein(DrugB, P2), (protein_protein_inhibition(P1, P2) ; protein_protein_inhibition(P2, P1))), Pairs), length(Pairs, Count).
+has_common_disease_protein_function(DrugA, DrugB) :- drug_protein(DrugA, P1), protein_function(P1, F), disease_protein(D, P1), drug_protein(DrugB, P2), protein_function(P2, F), disease_protein(D, P2).

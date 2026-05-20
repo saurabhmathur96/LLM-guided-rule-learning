@@ -1,50 +1,44 @@
 [
   {
-    "predicate": "num_atoms_in_compound(Compound, Count) :- findall(AtomID, atm(Compound, AtomID, _, _, _), Atoms), list_to_set(Atoms, UniqueAtoms), length(UniqueAtoms, Count).",
-    "signature": "num_atoms_in_compound/2",
-    "output_arguments": "Compound is the compound identifier, Count is the total number of distinct atoms in that compound.",
-    "feature_type": "cardinality",
-    "grounding_query": "num_atoms_in_compound(Compound, Count)",
-    "explanation": "This predicate counts the total number of distinct atoms present in a given compound. The size of a molecule often correlates with its complexity and potential binding sites, which can influence its biological activity."
+    "predicate": "num_atoms(Drug, Count) :- findall(AtomID, atm(Drug, AtomID, _, _, _), Atoms), length(Atoms, Count).",
+    "signature": "num_atoms/2",
+    "output_arguments": "First argument is the drug molecule, second argument is the total count of atoms in the molecule.",
+    "explanation": "This predicate captures the total number of atoms present in a drug molecule, providing a basic measure of its size and complexity, which can be discriminative for mutagenicity."
   },
   {
-    "predicate": "num_distinct_bond_types_in_compound(Compound, Count) :- findall(BondType, bond(Compound, _, _, BondType), BondTypes), list_to_set(BondTypes, UniqueBondTypes), length(UniqueBondTypes, Count).",
-    "signature": "num_distinct_bond_types_in_compound/2",
-    "output_arguments": "Compound is the compound identifier, Count is the number of distinct bond types found in the compound.",
-    "feature_type": "cardinality",
-    "grounding_query": "num_distinct_bond_types_in_compound(Compound, Count)",
-    "explanation": "This predicate counts the number of unique bond types present in a compound. A higher variety of bond types can indicate structural diversity or specific functional groups, which may be relevant for predicting a compound's activity."
+    "predicate": "has_nitrogen(Drug) :- atm(Drug, _, n, _, _).",
+    "signature": "has_nitrogen/1",
+    "output_arguments": "First argument is the drug molecule. The predicate succeeds if the molecule contains at least one nitrogen atom.",
+    "explanation": "This predicate indicates the presence of nitrogen atoms within the molecule, a common feature in many organic compounds, with specific nitrogen-containing groups (like nitro) being linked to mutagenic activity."
   },
   {
-    "predicate": "max_atom_partial_charge(Compound, MaxCharge) :- findall(Charge, atm(Compound, _, _, _, Charge), Charges), Charges \\= [], max_member(MaxCharge, Charges).",
-    "signature": "max_atom_partial_charge/2",
-    "output_arguments": "Compound is the compound identifier, MaxCharge is the highest partial charge of any atom in that compound.",
-    "feature_type": "extreme_value",
-    "grounding_query": "max_atom_partial_charge(Compound, MaxCharge)",
-    "explanation": "This predicate identifies the maximum partial charge among all atoms within a compound. High partial charges often indicate areas of reactivity or strong electrostatic interactions, which are crucial for molecular recognition and biological activity."
+    "predicate": "num_benzene_rings(Drug, Count) :- findall(Ring, benzene(Drug, Ring), Rings), length(Rings, Count).",
+    "signature": "num_benzene_rings/2",
+    "output_arguments": "First argument is the drug molecule, second argument is the count of 6-membered fully aromatic carbocyclic rings.",
+    "explanation": "This predicate quantifies the number of benzene rings in a molecule, a feature indicative of aromaticity and polycyclic aromatic hydrocarbon structures, which are often associated with mutagenicity."
   },
   {
-    "predicate": "has_carbon_carbon_double_bond(Compound) :- bond(Compound, AtomID1, AtomID2, 7), atm(Compound, AtomID1, c, _, _), atm(Compound, AtomID2, c, _, _).",
-    "signature": "has_carbon_carbon_double_bond/1",
-    "output_arguments": "Compound is the compound identifier.",
-    "feature_type": "existence",
-    "grounding_query": "has_carbon_carbon_double_bond(Compound)",
-    "explanation": "This predicate determines if a compound contains at least one double bond (bond type 7, as per example) between two carbon atoms ('c'). The presence of specific functional groups like C=C double bonds can significantly impact a compound's chemical properties, reactivity, and biological activity."
+    "predicate": "has_nitro_group(Drug) :- nitro(Drug, _).",
+    "signature": "has_nitro_group/1",
+    "output_arguments": "First argument is the drug molecule. The predicate succeeds if the molecule contains at least one nitro group.",
+    "explanation": "This predicate directly checks for the existence of a nitro group (--NO2) in the molecule, which is a known electron-withdrawing and often mutagenic functional group."
   },
   {
-    "predicate": "num_common_atom_types_between_compounds(Compound1, Compound2, Count) :- Compound1 \\= Compound2, findall(Type, atm(Compound1, _, Type, _, _), Types1_list), list_to_set(Types1_list, Types1), findall(Type, atm(Compound2, _, Type, _, _), Types2_list), list_to_set(Types2_list, Types2), intersection(Types1, Types2, CommonTypes), length(CommonTypes, Count).",
-    "signature": "num_common_atom_types_between_compounds/3",
-    "output_arguments": "Compound1 and Compound2 are identifiers for two distinct compounds, Count is the number of distinct atom types they share.",
-    "feature_type": "set_overlap",
-    "grounding_query": "num_common_atom_types_between_compounds(Compound1, Compound2, Count)",
-    "explanation": "This predicate counts the number of distinct atom types that two different compounds share. Compounds with a higher number of shared atom types may possess similar structural motifs, suggesting they could exhibit similar biological activities."
+    "predicate": "num_double_bonds(Drug, Count) :- findall(1, bond(Drug, _, _, 2), Ones), length(Ones, Count).",
+    "signature": "num_double_bonds/2",
+    "output_arguments": "First argument is the drug molecule, second argument is the total count of double bonds (bond type 2) in the molecule.",
+    "explanation": "This predicate counts the total number of double bonds, which provides insight into the molecule's degree of unsaturation and potential for chemical reactivity, both of which can influence its mutagenic effects."
   },
   {
-    "predicate": "has_atom_path_length_2(Compound, Type1, Type2) :- atm(Compound, Atom1, Type1, _, _), atm(Compound, AtomMid, _, _, _), atm(Compound, Atom2, Type2, _, _), Atom1 \\= AtomMid, AtomMid \\= Atom2, Atom1 \\= Atom2, ( bond(Compound, Atom1, AtomMid, _) ; bond(Compound, AtomMid, Atom1, _) ), ( bond(Compound, AtomMid, Atom2, _) ; bond(Compound, Atom2, AtomMid, _) ).",
-    "signature": "has_atom_path_length_2/3",
-    "output_arguments": "Compound is the compound identifier, Type1 is the atom type of the starting atom, Type2 is the atom type of the ending atom.",
-    "feature_type": "path",
-    "grounding_query": "has_atom_path_length_2(Compound, Type1, Type2)",
-    "explanation": "This predicate checks for the existence of a path of length 2 between an atom of Type1 and an atom of Type2 within a compound. Specific short-range spatial arrangements of different atom types are fundamental to forming functional groups and pharmacophores, which are critical for a compound's activity."
+    "predicate": "has_hetero_aromatic_5_ring(Drug) :- hetero_aromatic_5_ring(Drug, _).",
+    "signature": "has_hetero_aromatic_5_ring/1",
+    "output_arguments": "First argument is the drug molecule. The predicate succeeds if the molecule contains at least one 5-membered aromatic ring with a heteroatom.",
+    "explanation": "This predicate indicates the presence of specific 5-membered heteroaromatic rings, a structural motif common in many biologically active molecules that can contribute to mutagenicity through various interactions."
+  },
+  {
+    "predicate": "num_methyl_groups(Drug, Count) :- findall(MethylGroup, methyl(Drug, MethylGroup), MethylGroups), length(MethylGroups, Count).",
+    "signature": "num_methyl_groups/2",
+    "output_arguments": "First argument is the drug molecule, second argument is the total count of methyl groups (--CH3) in the molecule.",
+    "explanation": "This predicate counts the number of methyl groups, which can influence a molecule's lipophilicity, steric properties, and metabolic pathways, all of which are factors in its overall mutagenic potential."
   }
 ]

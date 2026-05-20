@@ -1,0 +1,74 @@
+[
+  {
+    "rule": "sr_mmp(A)",
+    "w0": 0,
+    "w1": -1.6735505935958968,
+    "explanation": "Base rate: 15.8% of training examples are sr_mmp(A). All other rules correct from this prior."
+  },
+  {
+    "rule": "sr_mmp(A) :- total_num_atoms(A, Count), Count > 15, has_aromatic_atom(A).",
+    "explanation": "This rule focuses on larger molecules (more than 15 atoms) that possess aromaticity, as such compounds can be highly lipophilic and prone to non-specific interactions with and disruption of mitochondrial membranes.",
+    "w0": -0.06050512991385358,
+    "w1": 0.10775778972090252
+  },
+  {
+    "rule": "sr_mmp(A) :- num_element_atoms(A, n, NCount), NCount >= 2, \\+ has_aromatic_atom(A).",
+    "explanation": "This rule captures molecules with two or more nitrogen atoms that are not explicitly aromatic, as the combined basicity and non-aromatic character might contribute to mitochondrial disruption.",
+    "w0": 0.00663929617422901,
+    "w1": -0.1254793791517624
+  },
+  {
+    "rule": "sr_mmp(A) :- total_num_atoms(A, Count), Count > 20, aggregate_all(count, ring(A,_,_), RingCount), RingCount >= 5.",
+    "explanation": "Very large and structurally complex molecules (over 20 atoms) with five or more ring systems may cause non-specific membrane interactions and mitochondrial dysfunction due to their bulky nature.",
+    "w0": -0.005983098275959524,
+    "w1": 0.13289095553709426
+  },
+  {
+    "rule": "sr_mmp(A) :- num_rings_size(A, 6, Count), Count >= 2, total_num_atoms(A, Total), Total >= 18.",
+    "explanation": "Molecules possessing two or more six-membered rings and a total atom count of at least 18 are identified, as larger, multicyclic aromatic systems can be potent disruptors of mitochondrial membrane potential.",
+    "w0": -0.037235838518436856,
+    "w1": 0.10578388888681188
+  },
+  {
+    "rule": "sr_mmp(A) :- has_functional_group(A, nitro).",
+    "explanation": "The presence of a nitro functional group is a strong indicator for mitochondrial membrane potential disruption, as nitro compounds are often involved in redox cycling leading to oxidative stress.",
+    "w0": -0.010928500176127922,
+    "w1": 0.23319905257397602
+  },
+  {
+    "rule": "sr_mmp(A) :- has_functional_group(A, halogen), total_num_atoms(A, Count), Count >= 10, has_aromatic_atom(A).",
+    "explanation": "Halogenated aromatic compounds of medium size (at least 10 atoms) are identified as potential disruptors of mitochondrial membrane potential due to their lipophilicity and electrophilic properties.",
+    "w0": -0.01782329000309494,
+    "w1": 0.09745879240672331
+  },
+  {
+    "rule": "sr_mmp(A) :- num_rings_size(A, 6, Count), Count >= 2, has_aromatic_atom(A), has_functional_group(A, aromatic_oh).",
+    "explanation": "This rule targets molecules having at least two six-membered aromatic rings and an aromatic hydroxyl group, indicating compounds that can interfere with mitochondrial function potentially through redox cycling or membrane interactions.",
+    "w0": -0.02137637699171779,
+    "w1": 0.3481780091159439
+  },
+  {
+    "rule": "sr_mmp(A) :- has_functional_group(A, ketone), \\+ has_aromatic_atom(A).",
+    "explanation": "This rule identifies non-aromatic molecules containing a ketone functional group, suggesting that accessible carbonyls in non-conjugated systems may contribute to mitochondrial membrane potential disruption.",
+    "w0": 0.001119945826368874,
+    "w1": -0.05232828363955237
+  },
+  {
+    "rule": "sr_mmp(A) :- has_functional_group(A, aryl_methyl), total_num_atoms(A, Count), Count >= 14.",
+    "explanation": "This rule identifies larger molecules (at least 14 atoms) possessing an aryl_methyl functional group, suggesting that bulky, lipophilic aryl-alkyl structures can contribute to mitochondrial membrane disruption.",
+    "w0": -0.006999413076625282,
+    "w1": 0.05224983800681481
+  },
+  {
+    "rule": "sr_mmp(A) :- has_functional_group(A, aromatic_oh), has_functional_group(A, ether).",
+    "explanation": "The simultaneous presence of an aromatic hydroxyl group and an ether linkage often indicates a compound with combined redox cycling capacity and lipophilicity, leading to mitochondrial membrane potential disruption.",
+    "w0": -0.006970580306868535,
+    "w1": 0.19303031247090968
+  },
+  {
+    "rule": "sr_mmp(A) :- has_functional_group(A, nitro), total_abs_formal_charge(A, Charge), Charge > 2.",
+    "explanation": "Molecules containing a nitro functional group and a significant total absolute formal charge (greater than 2) are often associated with mitochondrial toxicity due to their reactivity and potential for redox cycling.",
+    "w0": -0.005042554301350612,
+    "w1": 0.43933611875348744
+  }
+]
